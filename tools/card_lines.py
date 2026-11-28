@@ -47,6 +47,16 @@ def series(a, b, before=None):  # all-time W-L-T for a vs b (regular + playoffs)
         else: t += 1
     return w, l, t
 def rec(w, l, t=0): return f"{w}–{l}" + (f"–{t}" if t else "")
+def standing(a, b, before=None):  # a's all-time series vs b in words, from a's side (11/28: raw "8–14" got read backwards)
+    w, l, t = series(a, b, before)
+    if w + l + t == 0: return "first meeting"
+    tie = f"–{t}" if t else ""
+    if w > l: return f"leads {w}–{l}{tie}"
+    if l > w: return f"trails {w}–{l}{tie} (behind by {l - w})"
+    return f"even at {w}–{l}{tie}"
+def streak_words(st):
+    n = int(st[1:]); kind = {"W": "won", "L": "lost", "T": "tied"}[st[0]]
+    return f"{kind} {n} straight" if n > 1 else f"{kind} last game"
 
 # The table: this season's regular-season games through `week`
 table = {}
@@ -77,11 +87,10 @@ results = []
 for g in wk:
     h, hp, a, ap = g[3], g[4], g[5], g[6]
     win, lose = (h, a) if hp >= ap else (a, h)
-    sw = series(win, lose); before = series(win, lose, (season, week))
+    before = series(win, lose, (season, week))
     results.append({"home": h, "away": a, "home_pts": round(hp, 1), "away_pts": round(ap, 1), "winner": win if hp != ap else "",
                     "margin": round(abs(hp - ap), 1), "tier": g[2],
-                    "series_now": f"{NAME[win]} {rec(*sw)} vs {NAME[lose]} all-time" if win in NAME and lose in NAME else "",
-                    "series_before": rec(*before), "met_before": sum(before)})
+                    "winner_series_now": standing(win, lose) if hp != ap else "", "met_before": sum(before)})
 scores = [(g[3], g[4]) for g in wk] + [(g[5], g[6]) for g in wk]
 season_scores = [(g[3], g[4], g[1]) for g in upto if g[0] == season] + [(g[5], g[6], g[1]) for g in upto if g[0] == season]
 hi, lo = max(scores, key=lambda x: x[1]), min(scores, key=lambda x: x[1])
@@ -94,7 +103,7 @@ nxt = []
 for r in sched:
     if int(r["season"] or 0) == season and int(r["week"] or 0) == week + 1 and r["home_owner"] and r["away_owner"]:
         h, a = r["home_owner"], r["away_owner"]; s = series(h, a)
-        nxt.append({"home": h, "away": a, "tier": TIER.get(r["playoff_tier"], "C"), "series": f"{NAME.get(h, h)} {rec(*s)} vs {NAME.get(a, a)} all-time",
+        nxt.append({"home": h, "away": a, "tier": TIER.get(r["playoff_tier"], "C"), "home_series": standing(h, a),
                     "home_rec": table.get(h, {}).get("rec", ""), "away_rec": table.get(a, {}).get("rec", "")})
 kp27 = {}
 for r in rows("Keeper_Contracts.csv"):
@@ -104,15 +113,35 @@ reg_weeks = None
 for l in open(os.path.join(ROOT, "data", "SPL_Schedule.csv"), encoding="utf-8") if os.path.exists(os.path.join(ROOT, "data", "SPL_Schedule.csv")) else []:
     m = re.search(r"reg_weeks=(\d+)", l)
     if m: reg_weeks = int(m.group(1))
+# Per owner, from THEIR side, in words: Claude writes "you" lines straight from these, no flipping numbers.
+me = {}
+for r in results:
+    for o, opp in ((r["home"], r["away"]), (r["away"], r["home"])):
+        if o not in NAME: continue
+        t = table.get(o, {}); won = r["winner"] == o; tied = not r["winner"]
+        me[o] = {"this_week": {"opponent": NAME.get(opp, opp), "outcome": "tied" if tied else "won" if won else "lost",
+                               "my_pts": r["home_pts"] if o == r["home"] else r["away_pts"], "opp_pts": r["away_pts"] if o == r["home"] else r["home_pts"],
+                               "series_with_opponent_now": standing(o, opp), "series_with_opponent_before_this_game": standing(o, opp, (season, week))},
+                 "record": t.get("rec"), "rank_now": t.get("rank"), "rank_last_week": prev_rank.get(o),
+                 "streak": streak_words(t["streak"]) if t.get("streak") else None,
+                 "last_3_games": "%d won, %d lost" % (t.get("last3", "").count("W"), t.get("last3", "").count("L")) if t else None}
+for n in nxt:
+    for o, opp in ((n["home"], n["away"]), (n["away"], n["home"])):
+        if o in me:
+            ot = table.get(opp, {})
+            me[o]["next_game"] = {"opponent": NAME.get(opp, opp), "opponent_record": ot.get("rec"), "opponent_rank": ot.get("rank"),
+                                  "opponent_streak": streak_words(ot["streak"]) if ot.get("streak") else None,
+                                  "my_series_with_opponent": standing(o, opp)}
 facts = {"league": "SPL (State Penn League), 12 owners, keeper league, half-PPR, Super Flex. Top 6 make the playoffs (Weeks 15–17); Week 14 is the SPL Shoot Out.",
          "season": season, "week": week, "regular_season_weeks": reg_weeks or 14,
          "owners": {k: {"name": NAME[k], "team": TEAM[k]} for k in NAME},
          "results": results,
-         "table": [{k: t[k] for k in ("rank", "owner", "rec", "pf", "pa", "avg", "streak", "last3")} | {"rank_last_week": prev_rank.get(t["owner"])} for t in order],
+         "table": [{k: t[k] for k in ("rank", "owner", "rec", "pf", "pa", "avg")} | {"streak": streak_words(t["streak"]), "last_3_won": t["last3"].count("W"),
+                    "rank_last_week": prev_rank.get(t["owner"])} for t in order],
          "high_score": {"owner": hi[0], "pts": round(hi[1], 1)}, "low_score": {"owner": lo[0], "pts": round(lo[1], 1)},
          "season_high": {"owner": season_hi[0], "pts": round(season_hi[1], 1), "week": season_hi[2], "set_this_week": season_hi[2] == week},
          "coach_of_the_week": {"owner": coach["owner"], "pts": round(coach_pts, 1), "season_avg": coach["avg"], "over_avg": round(coach_pts - coach["avg"], 1)} if coach else None,
-         "next_week": nxt, "keeper_kp_2027": kp27}
+         "next_week": nxt, "keeper_kp_2027": kp27, "per_owner": me}
 
 PROMPT = """You write the short lines on the SPL HQ Home screen cards (never call them a "reel"; SPL = State Penn League: 12 old friends, keeper league, half-PPR,
 Super Flex; top 6 make the playoffs, Week 14 is the SPL Shoot Out). The app shows plain facts if you don't write, so a missing line is fine
@@ -125,14 +154,18 @@ Return ONLY a JSON object (no markdown fence):
 
 - headline: the league's story after this week. NEVER the week's top score or high scorer (the Week awards card owns that fact: one fact,
   one card). Lead with the race, a streak, an upset, a rank swing. Shared card: never say "you".
-- hot / cold: the hottest and coldest team right now (streak, last3, points).
+- hot / cold: the hottest and coldest team right now (streak, recent form, points).
 - owners.<id>.result: one line on that owner's game this week, from their side ("you"). next: one line on their next game (facts.next_week).
   Every owner id in facts.owners gets a result line; next only if they have a game in facts.next_week.
 - The card already shows both scores and both records. Don't restate them. Give the one angle the numbers alone don't: the streak it
   started or snapped, the rank move, the all-time series, the season high, the opponent's form.
   Good: "Snapped a three-game skid, and Pete still owns you 16-6 all-time." Bad: "You lost 98.1-113.2; now 5-6."
-- power3: the three best teams right now, best first, judged on record, points and last3. "take" is ONE punchy sentence on why
+- power3: the three best teams right now, best first, judged on record, points and recent form. "take" is ONE punchy sentence on why
   they're here (<= 80 chars). The card already shows record, streak, points rank and next game as tiles: give the angle those don't.
+- Owner lines come from facts.per_owner.<id>, which is already written from that owner's side: "leads 14–8" means YOU lead,
+  "trails 8–14" means YOU trail. Copy the wording's direction exactly; never flip, recompute or re-order a series. Say who leads
+  in words ("Pete owns you 16–6", "you lead Al 20–14"), never a bare score that could read either way.
+- Never write record or streak codes (W, L, LLW, W4): words only ("four straight wins").
 - Only facts in the JSON. No players, injuries, news or quotes. No guessing beyond "a win would..." arithmetic.
 - Short: every line <= 110 characters, one sentence, no hashtags, at most one emoji at the start. Owners by first name.
 - Voice: a commissioner who knows everyone: dry, a little teasing, never mean about a person. Spread the spotlight.
