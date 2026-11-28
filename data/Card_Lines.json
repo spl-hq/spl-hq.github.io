@@ -1,0 +1,80 @@
+{
+ "weeks": [
+  {
+   "season": 2026,
+   "week": 11,
+   "at": "2026-11-28T21:08+00:00",
+   "writer": "claude",
+   "league": {
+    "headline": "🏁 Three teams share 8–3, and the top six haven't budged in weeks.",
+    "hot": "🔥 Glen has won four straight and leads the league in points.",
+    "cold": "🧊 Owen has lost five in a row and sits alone at 2–9."
+   },
+   "owners": {
+    "murello": {
+     "result": "Pete's win over you makes it 16–6 for him all-time, and your skid is now two.",
+     "next": "Al comes in at 8–3, and you lead the series 20–14."
+    },
+    "reilly": {
+     "result": "That's three straight losses, and Amit is back to even with you at 10–10 all-time.",
+     "next": "Owen is 2–9 and has you 11–8 all-time, so this one matters."
+    },
+    "farrington": {
+     "result": "You edged Seth in the series to 9–12 and keep a grip on second place.",
+     "next": "Mike has the 20–14 series edge, but you're the one at 8–3."
+    },
+    "glen": {
+     "result": "That's four straight wins, and you're still sitting on top of the table.",
+     "next": "Amit is hot too, and you trail him 14–19 all-time."
+    },
+    "chappie": {
+     "result": "Glen now leads the series 8–14, and the 3–8 hole just got deeper.",
+     "next": "Pete is 6–5 and trails you 15–19 all-time, so there's a chance."
+    },
+    "sikora": {
+     "result": "You've turned LLW into a win and moved to 16–6 over Mike all-time.",
+     "next": "Drew is 3–8, and a win would keep you in the top six."
+    },
+    "hoosier": {
+     "result": "Three straight wins, and Owen is now 13–7 down in the series.",
+     "next": "Rich has the 13–7 series edge, but you're 8–3 and he's 4–7."
+    },
+    "patel": {
+     "result": "Three straight wins, and you leveled the Joe series at 10–10.",
+     "next": "Glen leads the series 14–19, and the winner is in great shape at the top."
+    },
+    "salerno": {
+     "result": "That's five losses in a row, and Hoos now leads the series 7–13.",
+     "next": "Joe is 5–6 and you lead the series 11–8, so here's your shot."
+    },
+    "moyer": {
+     "result": "Matt's win ties the series at 11–10 in his favor, and your WWL is now a loss.",
+     "next": "Hoos is 8–3 and you lead the series 13–7, so a win would be a big one."
+    },
+    "bucher": {
+     "result": "That's four straight losses, and Al now leads the series 9–12.",
+     "next": "Matt is 6–5 and leads you 20–18 all-time."
+    },
+    "smith": {
+     "result": "Two straight wins, and you now lead Rich 11–10 all-time.",
+     "next": "Seth is on a four-game skid, and you lead the series 20–18."
+    }
+   },
+   "power3": [
+    {
+     "owner": "glen",
+     "take": "Four straight wins and the league's top scoring team."
+    },
+    {
+     "owner": "patel",
+     "take": "Highest average in the league and three wins in a row."
+    },
+    {
+     "owner": "hoosier",
+     "take": "Three straight wins, and the fewest points allowed of any top team."
+    }
+   ]
+  }
+ ],
+ "_": "GOLD, robot-written by tools/card_lines.py (card-lines.yml). Newest first. A week is published once and kept; --force rewrites."
+}
