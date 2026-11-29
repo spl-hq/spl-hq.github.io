@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,9 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.3 · 🔁 **Trade cards lower profile** (Mike: "too tall, wasted space"). Offer cards roughly half the height: tighter
+  padding, 14 px player lines without the 🏈 (🎟️ stays on picks), and the buttons, 💬 chat link (now just the owner's name) and time share
+  one footer row instead of three stacked lines. SW `splhq-v118`.
 - 2026-11-29 · v0.34.2 · 💬 **Chat rooms: way back without scrolling + quieter robot posts** (Mike: "scroll all the way back up to the tiny back
   button"; "SPL HQ on every automated entry is excessive"). The room header (‹ Chats + room name) is now sticky at the top of the room while
   messages scroll, and a swipe right from the left edge goes back to Chats. Automated posts drop the "SPL HQ" label (the centered gold-bordered

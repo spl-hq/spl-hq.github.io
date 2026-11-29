@@ -542,6 +542,17 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 .tbpl{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)} .tbpl b{color:var(--chalk,#0B1F3A)}
 .tbg{padding:8px 0;border-top:1px solid #D9DCE0} .tbg:first-of-type{border-top:0} .tbg .sc{font:700 14px var(--mono)} .tbg small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .tl .tbs{display:block;font:700 13px var(--mono);margin-top:2px} .tl .tbw{display:block;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Compact trade cards (Mike 11/29: "lower profile, too tall") */
+.card.offer{padding:12px 14px;margin-bottom:10px}
+.offer .grid{gap:10px;margin-top:8px}
+.offer .eyebrow{margin-bottom:2px;font-size:10px}
+.offer .pl,.offer .pl b{font-size:14px;line-height:1.35} .offer .pl small{font-size:11px;white-space:nowrap}
+.offer .pe{display:none}
+.offer p{font-size:13px}
+.ofoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ofoot .btn{padding:5px 12px;font-size:13px;border-radius:10px;min-height:0;line-height:1.3}
+.ofoot .back{margin:0;font-size:13px;white-space:nowrap}
+.ofoot .ots{margin-left:auto;font-size:11px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -584,7 +595,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.34.1";
+var APP_VERSION = "0.34.3";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -1385,7 +1396,7 @@ function contractOf(name) { // the keeper contract that travels with this player
 }
 function kpTag(name) { var c = contractOf(name); if (!c) return ""; var f = Object.keys(c.kp).filter(function (y) { return +y >= 2027; }); return ' <span class="tag">🔒 ' + f.map(function (y) { return "'" + y.slice(2) + " " + c.kp[y]; }).join(" · ") + ' KP</span>'; }
 function sideList(side, holder) {
-  var a = (side.players || []).map(function (p) { return '<div>🏈 <b>' + esc(p.n) + '</b> <small class="muted">' + esc(p.pos || "") + '</small>' + kpTag(p.n) + '</div>'; })
+  var a = (side.players || []).map(function (p) { return '<div class="pl"><i class="pe">🏈 </i><b>' + esc(p.n) + '</b> <small class="muted">' + esc(p.pos || "") + '</small>' + kpTag(p.n) + '</div>'; })
     .concat((side.picks || []).map(function (pid) { return '<div>🎟️ <b>' + esc(pickLabel(pid, holder)) + '</b></div>'; }));
   return a.join("") || '<div class="muted">nothing</div>';
 }
@@ -1403,16 +1414,16 @@ function offerCard(o) {
   if (o.status === "APPROVED" && o.espn === "todo" && isDesk()) btns = '<button class="btn" onclick="deskTrade(\'' + o.id + '\',\'espndone\')">✓ Done on ESPN</button>';
   var other = o.from === me ? o.to : o.from;
   return '<div class="card offer" id="o-' + esc(o.id) + '"><div class="row" style="justify-content:space-between"><div class="eyebrow" style="margin:0">' + (o.counterOf ? "↩️ Counter · " : "🔁 ") + esc(oname(o.from)) + ' ⇄ ' + esc(oname(o.to)) + '</div><span class="' + st[1] + '" style="font:700 11px var(--mono)">' + st[0] + '</span></div>' +
-    '<div class="grid" style="margin-top:10px;gap:12px"><div><div class="eyebrow">' + esc(oname(o.from)) + ' sends</div>' + sideList(o.give, o.from) + '</div><div><div class="eyebrow">' + esc(oname(o.to)) + ' sends</div>' + sideList(o.get, o.to) + '</div></div>' +
+    '<div class="grid"><div><div class="eyebrow">' + esc(oname(o.from)) + ' sends</div>' + sideList(o.give, o.from) + '</div><div><div class="eyebrow">' + esc(oname(o.to)) + ' sends</div>' + sideList(o.get, o.to) + '</div></div>' +
     (o.note ? '<p style="font-size:13px">“' + esc(o.note) + '”</p>' : '') + (o.reason && o.status !== "PROPOSED" ? '<p class="muted" style="font-size:13px">' + esc(o.reason) + '</p>' : '') +
     (o.status === "APPROVED" && o.espn === "todo" ? '<p class="gold" style="font-size:13px">Players still to move on ESPN' + (o.mode === "test" ? " (test league)" : "") + '.' + (o.espnNote ? ' <span class="muted">' + esc(o.espnNote) + '</span>' : '') + '</p>' : '') +
     (o.status === "APPROVED" && o.espn === "done" ? '<p class="lime" style="font-size:13px">🏈 Done on ESPN' + (o.mode === "test" ? " · test league" : "") + '</p>' : '') +
     dropsLine(o) + reviewLine(o) +
     (o.status === "VETOED" && o.vetoes ? '<p class="muted" style="font-size:13px">🚫 Vetoed by ' + o.vetoes.map(function (x) { return esc(oname(x)); }).join(", ") + '. Nothing moved.</p>' : '') +
     (o.status === "ACCEPTED" && isDesk() && o.lock && /#(desk|ops)/.test(location.hash) ? '<p class="muted" style="font-size:13px;margin-top:10px">👀 ' + esc(o.lock) + '</p>' : '') +
-    (btns ? '<div class="row" style="margin-top:12px;flex-wrap:wrap">' + btns + '</div>' : '') +
-    (other !== me && (o.from === me || o.to === me) ? '<p style="margin-top:8px"><button class="back" onclick="go(\'chat\',\'' + dmRoom(other) + '\')">💬 Talk it over with ' + esc(oname(other)) + '</button></p>' : '') +
-    '<p class="muted" style="font-size:11px;margin-top:6px">' + new Date(o.updated || o.ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (o.mode === "test" ? " · test" : "") + '</p></div>';
+    '<div class="ofoot">' + btns +
+    (other !== me && (o.from === me || o.to === me) ? '<button class="back" onclick="go(\'chat\',\'' + dmRoom(other) + '\')">💬 ' + esc(oname(other)) + '</button>' : '') +
+    '<span class="muted ots">' + new Date(o.updated || o.ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (o.mode === "test" ? " · test" : "") + '</span></div></div>';
 }
 // ⏳ Review + 🚫 vetoes + 📏 drops (Mike 11/28, rulebook D): an accepted trade sits on the wire (24 h in season, 72 h off-season), owners
 // not in it can veto (6 kills it), and it goes through by itself when the review ends. Joe steps in only if needed (desk: Approve now / Negate).
