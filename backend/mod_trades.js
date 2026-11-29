@@ -67,7 +67,8 @@ function cleanSide_(side) {
     picks: (Array.isArray(side.picks) ? side.picks : []).slice(0, 10).map(function (x) { return clip_(x, 30); }) };
 }
 function trades_(me) {
-  tradeTick_();
+  // The draft room reads this every 10 s from every phone: take the write lock (tradeTick_) only when a review is actually over.
+  if (offers_().some(function (r) { return r.status === "ACCEPTED" && Date.now() >= reviewEnds_(r); })) { tradeTick_(); dirty_("Offers"); }
   var picks = seedPicks_(), all = offers_(), desk = isRole_(me, "commish") || isRole_(me, "ops");
   var mine = all.filter(function (r) { return r.from === me.owner || r.to === me.owner || (desk && r.status === "ACCEPTED") || r.status === "APPROVED" || r.status === "ACCEPTED" || r.status === "VETOED"; });
   // contracts follow their player through approved trades
