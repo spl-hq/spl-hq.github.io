@@ -1,5 +1,5 @@
 {
- "at": "2026-11-29T21:19+00:00",
+ "at": "2026-11-29T21:55+00:00",
  "votes": 0,
  "keeperDecls": 0,
  "signingDay": [],
@@ -16,7 +16,5 @@
   "contracts": "travels",
   "contractsFrom": "commish"
  },
- "contractMoves": [
-  "Cam Skattebo: traded glen -> farrington (TMX227ZFHWH)"
- ]
+ "contractMoves": []
 }
