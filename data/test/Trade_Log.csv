@@ -1,3 +1,5 @@
 # TEST MODE (practice trades) -- Trade_Log.csv -- GOLD, robot-written by tools/ledger_sync.py: every trade approved in the app.
-# Synced 2026-11-28T13:52+00:00.
+# Synced 2026-11-29T21:19+00:00.
 trade_id,approved,from_owner,to_owner,from_sends,to_sends,drops,approved_by
+TMX1YOZ9GFT,2026-11-29,farrington,hoosier,2027 R2 (farrington),2027 R3 (hoosier),,murello
+TMX227ZFHWH,2026-11-29,farrington,glen,T.J. Hockenson; Trey McBride,Joe Burrow; Cam Skattebo,,murello
