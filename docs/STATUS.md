@@ -35,6 +35,14 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.0 (backend v0.30.2) · 👀 **Usage gets its own page** + desk pills (Mike: "Needs you just duplicates the sections").
+  Ops sees three pills on top of every desk: 🛠️ Ops desk · 📥 Commish (Joe) · 👀 Usage (`#usage`). The page reads the raw Usage rows once
+  (action `usage` + `raw`, ops only, last 90 days, ≤ 25k rows) and filters on the phone: range (Today / 7 / 30 / 90 days), one owner or
+  everyone, a page (tap a Top pages row), "Include me" (ops left out by default). Shows: at a glance (owners active, visits, time in app,
+  taps, avg visit, % from the Home Screen app), time in app by day (by hour for Today; tap a bar), when they come in (hour of day, ET),
+  👑 top users (tap = filter) or one owner's profile (last/first seen, days in a row, app vs browser), 📄 top pages, 👆 most tapped,
+  😴 missing (never signed in / not in this range), 🕒 latest 60. 🎯 Needs you and the 👀 Who's using it section are gone from the Ops
+  desk: section badges still say gold = needs a look, and a red one opens itself. First-open + 7 AM recap emails now link to `#usage`.
 - 2026-11-29 · v0.33.2 (backend v0.30.1) · 💾 **Sheet backup retries hourly after a failure** (Mike: "seems to be failing"). A failed backup used to
   stamp its check time, so one hiccup (this morning ~7:45) sat red for 20 h. Now a failure keeps the last good check time, retries on the next
   hourly tick (logged as "try N"), and the Ops desk row says when it failed, the error and "retries hourly" instead of "checked, no changes".

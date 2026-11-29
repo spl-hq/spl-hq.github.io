@@ -769,6 +769,9 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   x = w.post({ action: "usage", token: wm }); const uj = x.owners.filter(u => u.owner === "reilly")[0];
   ok(x.ok && uj && uj.opens === 2 && uj.min === 1.2 && uj.taps === 2 && uj.screens[0].s === "home" && uj.tapped.some(t => t.w === "team · Keepers") && x.never.some(o => o.owner === "glen"), "Ops desk usage: visits, minutes, top screens + taps, never opened");
   ok(w.sheets.Usage.rows.some(r => r[3] === "'=HYPERLINK(1)"), "usage rows are formula-guarded");
+  x = w.post({ action: "usage", token: wm, raw: 1 });
+  ok(x.ok && x.rows.length >= 4 && x.rows.every(r => typeof r[0] === "number" && /^[ovt]$/.test(r[2])) && x.people.some(p => p.owner === "glen") && x.people.some(p => p.ops), "Usage page: raw rows + everyone, ops flagged");
+  ok(w.post({ action: "usage", token: joeT, raw: 1 }).ok === false, "raw usage is ops only too");
   { const U = w.sheets.Usage.rows, yd = new Date(Date.now() - 5 * 3.6e6 - 864e5); yd.setUTCHours(17);
     U.splice(1, 0, [new Date(Date.now() - 200 * 864e5), "reilly", "open", "app", "", 0]); U.push([new Date(yd.getTime() + 5 * 3.6e6), "reilly", "view", "", "match", 300]);
     delete w.props.USAGE_DIGEST; const nd = w.mails.length; w.M.tick();

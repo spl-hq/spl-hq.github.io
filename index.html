@@ -330,7 +330,7 @@ details.sec{padding:0} details.sec>summary{list-style:none;cursor:pointer;paddin
 details.sec>summary::-webkit-details-marker{display:none}
 .opsgrp{font:800 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 4px 6px}
 .rrow{cursor:pointer;align-items:center} .rrow>span:last-child{white-space:nowrap;flex:none} .rrow:active{background:rgba(30,64,124,.06)} .rrow .chev{color:var(--muted);margin-left:8px;font-size:18px;vertical-align:middle}
-.opsneed{border-left:4px solid var(--gold,#B88A2E)} .opsneed.allgood{border-left-color:var(--lime)} .rbrun{padding:12px 14px} .rbf{font-size:13px;margin-top:3px}
+.usgbars{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;height:96px;align-items:end;margin-top:6px} .usgb{height:100%;display:flex;align-items:flex-end;cursor:pointer} .usgb i{display:block;width:100%;background:var(--lime);border-radius:3px 3px 0 0;min-height:0} .usgb.on i{background:var(--gold)} .usgax{display:flex;justify-content:space-between;font:500 10px var(--mono);color:var(--muted);margin-top:4px;border-top:1px solid var(--line);padding-top:3px} .usgm{height:5px;background:var(--line);border-radius:3px;margin:5px 0 3px;overflow:hidden} .usgm i{display:block;height:100%;background:var(--lime);border-radius:3px} .rbrun{padding:12px 14px} .rbf{font-size:13px;margin-top:3px}
 details.sec.ops>summary b{font-size:14px} details.ops .rbody p.coral{color:var(--coral)} details.ops .rbody .kv:first-child{border-top:0}
 details.sec>summary b{flex:1;font:800 16px/1.15 var(--head);text-transform:uppercase;letter-spacing:.03em}
 details.sec>summary::after{content:"›";color:var(--muted);font-size:20px;transition:transform .15s} details.sec[open]>summary::after{transform:rotate(90deg)}
@@ -580,7 +580,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.33.1";
+var APP_VERSION = "0.34.0";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -638,8 +638,10 @@ function isOps() { return isRole("ops"); }
 function goDesk() { go(isOps() ? "ops" : "desk"); }
 function deskTop(which) {
   if (!isOps()) return '<h2>📥 Commish desk</h2>';
-  return '<div class="hscroll" style="margin-bottom:4px"><button class="chip' + (which === "ops" ? " on" : "") + '" onclick="go(\'ops\')">🛠️ Ops desk</button><button class="chip' + (which === "desk" ? " on" : "") + '" onclick="go(\'desk\')">📥 Commish · Joe\'s view' + (joeN() ? ' <span class="st confirm">' + joeN() + '</span>' : '') + '</button></div>' +
-    '<h2>' + (which === "ops" ? "🛠️ Ops desk" : "📥 Commish desk") + '</h2>';
+  // Mike 11/29: three pills on top: 🛠️ Ops desk · 📥 Commish (Joe) · 👀 Usage
+  var pill = function (k, label) { return '<button class="chip' + (which === k ? " on" : "") + '" onclick="go(\'' + k + '\')">' + label + '</button>'; };
+  return '<div class="hscroll" style="margin-bottom:4px">' + pill("ops", "🛠️ Ops desk") + pill("desk", "📥 Commish (Joe)" + (joeN() ? ' <span class="st confirm">' + joeN() + '</span>' : '')) + pill("usage", "👀 Usage") + '</div>' +
+    '<h2>' + ({ ops: "🛠️ Ops desk", desk: "📥 Commish desk · Joe's view", usage: "👀 Usage" })[which] + '</h2>';
 }
 function authed(action, body) {
   body = body || {}; body.token = store("token");
@@ -672,7 +674,7 @@ function flushOutbox() { // chat typed offline never reached the backend, so sen
 }
 // ---- 👀 Usage (Mike 11/28: see what Joe opens and taps). First-party only: signed-in owners' screen visits (with time on them) and
 // button/chip/link taps queue on the phone and post to our own backend ("track") every minute and when the app goes to the background.
-// Never typed text, never anything for a signed-out visitor. Ops reads it on the Ops desk → 👀 Who's using it (mod_usage.js).
+// Never typed text, never anything for a signed-out visitor. Ops reads it on the 👀 Usage page (#usage, mod_usage.js).
 var UV = { s: "", at: 0, opened: 0, away: 0 };
 function uvPush(e) {
   if (!ME || !API_URL) return; var q = store("uq") || [], now = Date.now();
@@ -705,7 +707,7 @@ function needSignIn(what) {
 }
 
 // ---- router
-var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "" };
+var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "", usage: "" };
 // SPL HQ bot posts carry a ref; the button follows what it points at (T… trade offer, D… draft room unless cancelled, K…/keep: Signing Day). Unknown refs get no button.
 function hqLink(ref, text) {
   ref = String(ref || ""); if (/^D/.test(ref) && / cancelled by /.test(String(text || ""))) return ""; // a cancelled draft's room is gone
@@ -732,7 +734,7 @@ function render() {
   uvView(name); // 👀 first, so a screen that errors still counts
   var tab = name === "keepers" && ME && (!arg || arg === ME.owner || /^@|!$/.test(arg)) ? "team" : TAB_OF[name]; // your keepers = your GM desk
   document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === tab); });
-  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot");
+  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot" || name === "usage");
   $("#view").innerHTML = SCREENS[name](arg); $("#view").scrollTop = 0;
   if (SCREENS[name].after) SCREENS[name].after(arg);
   if (isOps()) paintMe(); // the header Desk button follows Ops desk ↔ Joe's view
@@ -1597,7 +1599,7 @@ SCREENS.desk = function () {
     '<div id="dsk"><div class="card"><p class="muted">Loading…</p></div></div>';
 };
 // Ops: refresh Joe's Desk number when either desk opens (throttled), so Joe's view shows his count as it stands.
-function meRefresh() { if (!isOps() || meRefresh.at > Date.now() - 20000) return; meRefresh.at = Date.now(); authed("me").then(function (r) { if (r.ok) { setMe(r); var c = document.querySelector(".hscroll .chip:nth-child(2)"); if (c && /#(desk|ops)\b/.test(location.hash)) c.innerHTML = "📥 Commish · Joe's view" + (joeN() ? ' <span class="st confirm">' + joeN() + '</span>' : ''); } }).catch(function () {}); }
+function meRefresh() { if (!isOps() || meRefresh.at > Date.now() - 20000) return; meRefresh.at = Date.now(); authed("me").then(function (r) { if (r.ok) { setMe(r); var c = document.querySelector(".hscroll .chip:nth-child(2)"); if (c && /#(desk|ops|usage)\b/.test(location.hash)) c.innerHTML = "📥 Commish (Joe)" + (joeN() ? ' <span class="st confirm">' + joeN() + '</span>' : ''); } }).catch(function () {}); }
 SCREENS.desk.after = function () { meRefresh();
   if (!$("#dsk")) return;
   authed("desk").then(function (d) {
@@ -3914,8 +3916,7 @@ SCREENS.feedback.after = function () {
 };
 
 // ---- 🛠️ Ops desk (Mike): is everything connected and working?
-// v0.30 (Mike 11/28: "bring my attention where it needs to be"): 🎯 Needs you on top (every section whose badge is gold or red, tap to
-// jump), then the sections in four groups (League · Owners · System · Test kit). System + robots are one section; every robot opens its
+// v0.30 (Mike 11/28) sections; 11/29: 🎯 Needs you retired (it repeated the badges: gold = needs a look, red opens itself); then the sections in four groups (League · Owners · System · Test kit). System + robots are one section; every robot opens its
 // own page (#robot=…): what it does, when, what it reads and writes, and what it did on each of its last runs.
 SCREENS.ops = function () {
   if (!ME) return '<h2>🛠️ Ops desk</h2>' + needSignIn("to open the desk");
@@ -3923,7 +3924,6 @@ SCREENS.ops = function () {
   var load = '<p class="muted">Loading…</p>', grp = function (t) { return '<div class="opsgrp">' + t + '</div>'; };
   return deskTop("ops") +
     '<div id="issued"></div>' +
-    '<div class="card opsneed" id="opsNeed"><div class="eyebrow">🎯 Needs you</div><p class="muted" style="margin:6px 0 0">Checking every section…</p></div>' +
     '<div class="row" style="justify-content:flex-end;margin:-4px 0 0"><button class="chip" onclick="opsAll(true)">Open all</button><button class="chip" onclick="opsAll(false)">Close all</button></div>' +
     grp("🏈 League") +
     opsSec("answers", "📋 Q&A with Joe", "opsAns", load, "…") +
@@ -3932,7 +3932,6 @@ SCREENS.ops = function () {
     opsSec("keep", "🔒 Keeper Signing Day", "opsKp", load, "…") +
     grp("👥 Owners") +
     opsSec("owners", "🔑 Passphrases", "opsOwners", load, "…") +
-    opsSec("usage", "👀 Who's using it", "opsUse", load, "…") +
     opsSec("feedback", "💡 Feedback", "opsFb", load, "…") +
     opsSec("tour", "👋 Welcome tour", "opsTour", tourDeskHTML(), "replay", "ok") +
     grp("⚙️ System") +
@@ -3953,8 +3952,7 @@ window.opsToggle = function (el) { if (el.dataset.auto) { delete el.dataset.auto
 window.opsAll = function (on) { var o = {}; document.querySelectorAll("details.ops").forEach(function (d) { o[d.dataset.k] = on; if (d.open !== on) { d.dataset.auto = 1; d.open = on; } }); store("opsOpen", o); };
 function opsBadge(id, text, cls) { // cls: ok (blue) · confirm (gold, needs a look) · stale (red, broken → opens itself)
   var b = $("#" + id + "St"); if (!b) return; b.className = "st " + (cls || "ok"); b.textContent = text;
-  var d = b.closest("details"); if (cls === "stale" && d && !d.open && !$("#opsNeed")) { d.dataset.auto = 1; d.open = true; } // the Ops desk lists red ones in 🎯 Needs you instead
-  if ($("#opsNeed")) { clearTimeout(opsBadge.t); opsBadge.t = setTimeout(opsNeedPaint, 60); }
+  var d = b.closest("details"); if (cls === "stale" && d && !d.open) { d.dataset.auto = 1; d.open = true; } // broken → opens itself (🎯 Needs you retired 11/29: it repeated the badges)
 }
 function ago(ts) {
   if (!ts) return "never"; var m = Math.round((Date.now() - new Date(ts).getTime()) / 60000);
@@ -4065,37 +4063,142 @@ function tlMirror(d) {
       .catch(function (e) { prog('<span class="coral">Stopped: ' + esc(e.message) + '</span>'); if (b) b.disabled = false; });
   })(0);
 }
-// 👀 Who's using it (Mike 11/28): per owner, last seen, visits + minutes (7 / 30 days), where the time goes, what gets tapped, and a
-// timeline of the latest 40 things. Ops' own rows sit last as "(you)". Fed by action "usage" (mod_usage.js); ops also gets an email
-// the first time each owner opens the app and a morning recap of yesterday.
+// 👀 screen names for the Usage page (and anything else that names a screen).
 var SCR_NAME = { home: "Home", match: "Match", team: "Team", chat: "Chat", league: "League", standings: "Standings", keepers: "Keepers", trades: "Trades", trade: "Trade builder",
   droom: "Draft room", calendar: "SPL Calendar", offseason: "SPL Calendar", history: "History", rules: "Constitution", gm: "GM Report", desk: "Commish desk", ops: "Ops desk", joe: "Questions",
-  signin: "Sign in", you: "You", settings: "Settings", feedback: "Ideas", rivalry: "Rivalry", draft: "Draft boards" };
+  signin: "Sign in", you: "You", settings: "Settings", feedback: "Ideas", rivalry: "Rivalry", draft: "Draft boards", usage: "Usage", robot: "Robot page", votes: "Votes", gmRankings: "GM rankings" };
 function scrName(s) { return SCR_NAME[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "?"); }
 function durTxt(sec) { sec = Number(sec) || 0; return sec < 60 ? sec + "s" : sec < 3600 ? Math.round(sec / 60) + "m" : (Math.round(sec / 360) / 10) + "h"; }
-function loadUsage() {
-  authed("usage", { days: 30 }).then(function (d) {
-    if (!d.ok) throw new Error(d.error); var el = $("#opsUse"); if (!el) return;
-    var them = d.owners.filter(function (u) { return !u.ops; }), top = them[0];
-    opsBadge("opsUse", top ? top.name + " · " + ago(top.last) : "no one yet", top ? "ok" : "confirm");
-    el.innerHTML = '<div class="muted" style="font-size:12px">Last 30 days, signed-in owners only: screens opened (and for how long) and buttons tapped. You get an email the first time each owner opens it, and a morning recap of yesterday.</div>' +
-      (d.owners.length ? d.owners.map(function (u) {
-        var when = function (t) { return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); };
-        return '<details class="kv" style="display:block"><summary style="cursor:pointer"><b>' + esc(u.name) + '</b>' + (u.ops ? ' <small class="muted">(you)</small>' : '') +
-          ' <small class="muted">· last seen ' + ago(u.last) + '</small><br><small>This week: <b>' + u.opens7 + '</b> visit' + (u.opens7 === 1 ? '' : 's') + ' · <b>' + u.min7 + '</b> min</small>' +
-          '<br><small class="muted">30 days: ' + u.opens + ' visits · ' + u.min + ' min · ' + u.activeDays + ' day' + (u.activeDays === 1 ? '' : 's') + ' · ' + u.taps + ' taps</small></summary>' +
-          (u.screens.length ? '<div class="eyebrow" style="margin-top:10px">Where the time goes</div>' + u.screens.map(function (s) {
-            return '<div class="kv" style="font-size:13px"><span>' + esc(scrName(s.s)) + '</span><span>' + s.v + '× · ' + durTxt(s.sec) + '</span></div>'; }).join("") : '') +
-          (u.tapped.length ? '<div class="eyebrow" style="margin-top:10px">What gets tapped</div>' + u.tapped.map(function (t) {
-            var p = t.w.split(" · "), sc = p.length > 1 ? p.shift() : ""; return '<div class="kv" style="font-size:13px"><span>' + esc(p.join(" · ")) + (sc ? ' <small class="muted">on ' + esc(scrName(sc)) + '</small>' : '') + '</span><span>' + t.n + '×</span></div>'; }).join("") : '') +
-          '<div class="eyebrow" style="margin-top:10px">Latest</div>' + u.recent.slice(0, 40).map(function (r) {
-            var what = r.k === "open" ? '🚪 Opened SPL HQ' + (r.w === "browser" ? ' <small class="muted">(browser)</small>' : '') : r.k === "view" ? '👁 ' + esc(scrName(r.s)) + (r.n ? ' <small class="muted">' + durTxt(r.n) + '</small>' : '') : '👆 ' + esc(r.w) + ' <small class="muted">on ' + esc(scrName(r.s)) + '</small>';
-            return '<div style="font-size:12px;padding:2px 0"><span class="muted" style="display:inline-block;min-width:92px">' + esc(when(r.t)) + '</span>' + what + '</div>'; }).join("") +
-          '</details>';
-      }).join("") : '<p style="margin:8px 0 0">Nobody has opened it signed in yet.</p>') +
-      (d.never.length ? '<div class="kv" style="display:block;font-size:13px"><span class="muted">Not in yet:</span> ' + d.never.map(function (o) { return esc(o.name) + (o.hasPass ? '' : ' <small class="muted">(no passphrase)</small>'); }).join(", ") + '</div>' : '');
-  }).catch(function (e) { var el = $("#opsUse"); if (el) el.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; opsBadge("opsUse", "error", "stale"); });
+// 👀 Usage (Mike 11/29: "its own page, as much app telemetry as possible: filters, quick-glance top users, top pages"). Third pill on
+// the desk (🛠️ Ops desk · 📥 Commish (Joe) · 👀 Usage). One read of the raw rows (action "usage" raw, ops only, mod_usage.js), then every
+// filter and count runs on the phone: range (today/7/30/90 days), one owner or everyone, a page (tap a row), and you (ops) left out unless
+// "Include me". Visits = app opens (a new visit after 30+ min away); time = seconds on screens; taps = buttons/chips/links.
+var USG = { d: null, at: 0, busy: 0, sel: -1 };
+function usf() { var f = store("usf") || {}; return { days: f.days || 7, who: f.who || "", me: !!f.me, scr: f.scr || "" }; }
+window.usfSet = function (k, v) { var f = usf(); f[k] = f[k] === v && k !== "days" ? (k === "me" ? false : "") : v; store("usf", f); USG.sel = -1; usgPaint(); var el = $("#view"); if (el && k !== "scr") el.scrollTop = 0; };
+SCREENS.usage = function () {
+  if (!ME) return '<h2>👀 Usage</h2>' + needSignIn("to see usage");
+  if (!isOps()) return back(isDesk() ? "desk" : "home", isDesk() ? "Commish desk" : "Home") + '<h2>👀 Usage</h2><div class="card"><p style="margin:0">Ops only (Mike).</p></div>';
+  return deskTop("usage") + '<div id="usgF"></div><div id="usgB"><div class="card"><p class="muted" style="margin:0">Loading usage…</p></div></div>';
+};
+SCREENS.usage.after = function () {
+  if (!$("#usgB")) return;
+  if (USG.d) usgPaint();
+  if (USG.busy || (USG.d && Date.now() - USG.at < 60000)) return;
+  USG.busy = 1;
+  authed("usage", { raw: 1, days: 90 }).then(function (d) { if (!d.ok) throw new Error(d.error); USG.d = d; USG.at = Date.now(); usgPaint(); })
+    .catch(function (e) { var el = $("#usgB"); if (el && !USG.d) el.innerHTML = '<div class="card"><p class="coral" style="margin:0">' + esc(e.message) + '</p></div>'; })
+    .then(function () { USG.busy = 0; });
+};
+function etDay(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); } // 2026-11-29
+function etHour(t) { return +new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }) % 24; }
+function usgPaint() {
+  var F = $("#usgF"), B = $("#usgB"), d = USG.d; if (!F || !B || !d) return;
+  var f = usf(), P = {}, now = Date.now(); d.people.forEach(function (p) { P[p.owner] = p; });
+  var nm = function (id) { return (P[id] && P[id].name) || oname(id); }, isMe = function (id) { return P[id] && P[id].ops; };
+  var today = etDay(now), since = f.days === 1 ? 0 : now - f.days * 864e5;
+  var inWin = d.rows.filter(function (r) { return f.days === 1 ? etDay(r[0]) === today : r[0] >= since; });
+  var base = inWin.filter(function (r) { return f.me || !isMe(r[1]) || f.who === r[1]; });
+  var rows = base.filter(function (r) { return (!f.who || r[1] === f.who) && (!f.scr || (r[2] !== "o" && r[4] === f.scr)); });
+  // ---- filters: one row above everything (range · who · you · page)
+  var whoIds = {}; inWin.forEach(function (r) { if (f.me || !isMe(r[1])) whoIds[r[1]] = 1; });
+  var chip = function (on, label, js) { return '<button class="chip' + (on ? " on" : "") + '" onclick="' + js + '">' + label + '</button>'; };
+  F.innerHTML = '<div class="hscroll" style="margin-bottom:6px">' + [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(function (x) { return chip(f.days === x[0], x[1], "usfSet('days'," + x[0] + ")"); }).join("") +
+    chip(f.me, "🛠️ Include me", "usfSet('me',true)") + '</div>' +
+    '<div class="hscroll" style="margin-bottom:6px">' + chip(!f.who, "👥 Everyone", "usfSet('who','" + (f.who ? esc(f.who) : "") + "')") +
+    Object.keys(whoIds).sort(function (a, b) { return nm(a) < nm(b) ? -1 : 1; }).map(function (id) { return chip(f.who === id, esc(nm(id)), "usfSet('who','" + esc(id) + "')"); }).join("") + '</div>' +
+    (f.scr ? '<div class="row" style="margin:0 0 8px"><button class="chip on" onclick="usfSet(\'scr\',\'' + esc(f.scr) + '\')">📄 ' + esc(scrName(f.scr)) + ' ✕</button></div>' : '');
+  [].slice.call(F.querySelectorAll(".hscroll"), 1).forEach(function (hs) { var c = hs.querySelector(".chip.on:not(:first-child)"); if (c) hs.scrollLeft = Math.max(0, c.offsetLeft - 60); });
+  // ---- quick glance
+  var opens = rows.filter(function (r) { return r[2] === "o"; }), views = rows.filter(function (r) { return r[2] === "v"; }), taps = rows.filter(function (r) { return r[2] === "t"; });
+  var sec = views.reduce(function (a, r) { return a + r[5]; }, 0), act = {}; rows.forEach(function (r) { act[r[1]] = 1; });
+  var nOwners = d.people.filter(function (p) { return f.me || !p.ops; }).length, nAct = Object.keys(act).length;
+  var visits = f.scr ? views.length : opens.length, appN = opens.filter(function (r) { return r[3] === "app"; }).length;
+  var tile = function (v, l, sub) { return '<div class="tile" style="min-height:0;cursor:default;padding:12px"><div class="mono" style="font-size:22px;font-weight:700;color:var(--text)">' + v + '</div><small class="muted">' + l + '</small>' + (sub ? '<div style="font-size:11px" class="muted">' + sub + '</div>' : '') + '</div>'; };
+  var rangeTxt = f.days === 1 ? "today" : "last " + f.days + " days";
+  var h = '<div class="eyebrow" style="margin-top:2px">At a glance · ' + rangeTxt + (f.who ? ' · ' + esc(nm(f.who)) : '') + (f.scr ? ' · ' + esc(scrName(f.scr)) : '') + '</div>' +
+    '<div class="tiles2" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px">' +
+    tile(f.who ? (nAct ? "✓" : "–") : nAct + '<small class="muted" style="font-size:13px">/' + nOwners + '</small>', f.who ? "active" : "owners active") +
+    tile(visits, f.scr ? "page views" : "visits") + tile(durTxt(sec), "time in app") +
+    tile(taps.length, "taps") + tile(visits && !f.scr ? durTxt(Math.round(sec / visits)) : views.length ? durTxt(Math.round(sec / views.length)) : "–", f.scr ? "avg view" : "avg visit") +
+    tile(opens.length ? Math.round(appN * 100 / opens.length) + "%" : "–", "Home Screen app", opens.length ? appN + " of " + opens.length + " opens" : "") + '</div>';
+  // ---- activity over time: one series (time in app), one hue; tap a bar for its numbers
+  var bins = [], lab = [], key;
+  if (f.days === 1) { for (var i = 0; i < 24; i++) { bins.push({ k: i, sec: 0, v: 0, who: {} }); } key = function (r) { return etHour(r[0]); }; }
+  else { for (var j = f.days - 1; j >= 0; j--) bins.push({ k: etDay(now - j * 864e5), sec: 0, v: 0, who: {} }); key = function (r) { return etDay(r[0]); }; }
+  var bi = {}; bins.forEach(function (b, i) { bi[b.k] = i; });
+  rows.forEach(function (r) { var b = bins[bi[key(r)]]; if (!b) return; if (r[2] === "v") b.sec += r[5]; if (r[2] === (f.scr ? "v" : "o")) b.v++; b.who[r[1]] = 1; });
+  var mx = Math.max.apply(null, bins.map(function (b) { return b.sec; }).concat([60]));
+  var binLab = function (b) { if (f.days === 1) { var hh = b.k % 12 || 12; return hh + (b.k < 12 ? " AM" : " PM"); } var dt = new Date(b.k + "T12:00:00"); return dt.toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" }); };
+  USG.bins = bins.map(function (b) { return binLab(b) + ": " + b.v + (f.scr ? " view" : " visit") + (b.v === 1 ? "" : "s") + " · " + durTxt(b.sec) + (f.who ? "" : " · " + Object.keys(b.who).length + " owner" + (Object.keys(b.who).length === 1 ? "" : "s")); });
+  var sel = USG.sel >= 0 && USG.sel < bins.length ? USG.sel : -1;
+  var lastIdx = -1; bins.forEach(function (b, i) { if (b.sec || b.v) lastIdx = i; });
+  h += '<div class="card"><div class="eyebrow">' + (f.days === 1 ? "Time in app by hour (ET)" : "Time in app by day") + '</div>' +
+    '<div class="usgbars" id="usgDay" style="--n:' + bins.length + '">' + bins.map(function (b, i) { var pct = b.sec ? Math.max(3, b.sec * 100 / mx) : 0;
+      return '<div class="usgb' + (i === sel ? " on" : "") + '" onclick="usgSel(' + i + ')" title="' + esc(USG.bins[i]) + '"><i style="height:' + pct + '%"></i></div>'; }).join("") + '</div>' +
+    '<div class="usgax"><span>' + esc(binLab(bins[0])) + '</span><span>peak ' + durTxt(mx === 60 && !bins.some(function (b) { return b.sec; }) ? 0 : mx) + '</span><span>' + esc(binLab(bins[bins.length - 1])) + '</span></div>' +
+    '<div id="usgSelT" class="muted" style="font-size:12px;margin-top:6px">' + esc(sel >= 0 ? USG.bins[sel] : lastIdx >= 0 ? "Tap a bar · latest: " + USG.bins[lastIdx] : "Nothing in this range yet.") + '</div></div>';
+  // ---- when they come in (hour of day, ET): only over more than one day
+  if (f.days > 1) {
+    var hr = []; for (var k = 0; k < 24; k++) hr.push(0);
+    (f.scr ? views : opens).forEach(function (r) { hr[etHour(r[0])]++; });
+    var hm = Math.max.apply(null, hr.concat([1])), pk = hr.indexOf(Math.max.apply(null, hr));
+    h += '<div class="card"><div class="eyebrow">When they come in · hour of day (ET)</div><div class="usgbars" style="--n:24;height:56px">' + hr.map(function (n, i) {
+      var t = (i % 12 || 12) + (i < 12 ? "a" : "p") + ": " + n + (f.scr ? " view" : " visit") + (n === 1 ? "" : "s");
+      return '<div class="usgb" title="' + t + '" onclick="usgHr(this)" data-t="' + t + '"><i style="height:' + (n ? Math.max(4, n * 100 / hm) : 0) + '%"></i></div>'; }).join("") + '</div>' +
+      '<div class="usgax"><span>12a</span><span>6a</span><span>noon</span><span>6p</span><span>11p</span></div>' +
+      '<div id="usgHrT" class="muted" style="font-size:12px;margin-top:6px">' + (hr[pk] ? 'Busiest: ' + ((pk % 12) || 12) + (pk < 12 ? " AM" : " PM") + ' (' + hr[pk] + ')' : 'No visits in this range.') + '</div></div>';
+  }
+  // ---- top users (everyone view) or this owner's profile
+  var by = {};
+  rows.forEach(function (r) { var u = by[r[1]] = by[r[1]] || { id: r[1], o: 0, sec: 0, t: 0, v: 0, days: {}, last: 0, first: Infinity }; if (r[2] === "o") u.o++; if (r[2] === "v") { u.sec += r[5]; u.v++; } if (r[2] === "t") u.t++; u.days[etDay(r[0])] = 1; if (r[0] > u.last) u.last = r[0]; if (r[0] < u.first) u.first = r[0]; });
+  var ul = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.sec - a.sec || b.o - a.o; });
+  var umx = Math.max.apply(null, ul.map(function (u) { return u.sec; }).concat([1]));
+  var meter = function (v, m) { return '<div class="usgm"><i style="width:' + (v ? Math.max(3, v * 100 / m) : 0) + '%"></i></div>'; };
+  if (!f.who) {
+    h += '<div class="card"><div class="eyebrow">👑 Top users · tap one to filter</div>' + (ul.length ? ul.map(function (u, i) {
+      return '<div class="kv rrow" style="display:block;cursor:pointer" onclick="usfSet(\'who\',\'' + esc(u.id) + '\')"><div style="display:flex;justify-content:space-between;gap:8px"><span><b class="mono muted" style="display:inline-block;min-width:22px">' + (i + 1) + '</b><b>' + esc(nm(u.id)) + '</b>' + (isMe(u.id) ? ' <small class="muted">(you)</small>' : '') + '</span><span class="mono" style="font-size:13px">' + durTxt(u.sec) + '</span></div>' +
+        meter(u.sec, umx) + '<small class="muted">' + (f.scr ? u.v + ' views' : u.o + ' visit' + (u.o === 1 ? '' : 's')) + ' · ' + u.t + ' taps · ' + Object.keys(u.days).length + ' day' + (Object.keys(u.days).length === 1 ? '' : 's') + ' · last ' + ago(new Date(u.last).toISOString()) + '</small></div>'; }).join("") : '<p class="muted" style="margin:0">Nobody in this range.</p>') + '</div>';
+  } else {
+    var all = base.filter(function (r) { return r[1] === f.who; }), first = d.rows.filter(function (r) { return r[1] === f.who; })[0], u = by[f.who];
+    var str = 0; for (var z = 0; z < 90; z++) { var dd = etDay(now - z * 864e5); if (d.rows.some(function (r) { return r[1] === f.who && etDay(r[0]) === dd; })) str++; else if (z) break; }
+    var vis = d.rows.filter(function (r) { return r[1] === f.who && r[2] === "o"; }), apps = vis.filter(function (r) { return r[3] === "app"; }).length;
+    h += '<div class="card"><div class="eyebrow">👤 ' + esc(nm(f.who)) + '</div>' +
+      '<div class="kv"><span>Last seen</span><span>' + (u || all.length ? ago(new Date(Math.max.apply(null, all.map(function (r) { return r[0]; }).concat([u ? u.last : 0]))).toISOString()) : 'not in this range') + '</span></div>' +
+      '<div class="kv"><span>First seen (90 days)</span><span>' + (first ? new Date(first[0]).toLocaleDateString([], { month: "short", day: "numeric" }) : '–') + '</span></div>' +
+      '<div class="kv"><span>Days in a row</span><span>' + str + '</span></div>' +
+      '<div class="kv"><span>Opens it from</span><span>' + (vis.length ? (apps ? 'Home Screen app' + (apps < vis.length ? ' + browser' : '') : 'browser only') : '–') + '</span></div>' +
+      '<div class="kv" style="border:0"><span>Days active · ' + rangeTxt + '</span><span>' + (u ? Object.keys(u.days).length : 0) + '</span></div></div>';
+  }
+  // ---- top pages
+  var pg = {}; views.forEach(function (r) { var p = pg[r[4]] = pg[r[4]] || { s: r[4], v: 0, sec: 0, who: {} }; p.v++; p.sec += r[5]; p.who[r[1]] = 1; });
+  var pl = Object.keys(pg).map(function (k) { return pg[k]; }).sort(function (a, b) { return b.sec - a.sec || b.v - a.v; }).slice(0, 15), pmx = Math.max.apply(null, pl.map(function (p) { return p.sec; }).concat([1]));
+  if (!f.scr) h += '<div class="card"><div class="eyebrow">📄 Top pages · by time · tap one to filter</div>' + (pl.length ? pl.map(function (p) {
+    return '<div class="kv rrow" style="display:block;cursor:pointer" onclick="usfSet(\'scr\',\'' + esc(p.s) + '\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(scrName(p.s)) + '</b><span class="mono" style="font-size:13px">' + durTxt(p.sec) + '</span></div>' + meter(p.sec, pmx) +
+      '<small class="muted">' + p.v + ' view' + (p.v === 1 ? '' : 's') + ' · avg ' + durTxt(Math.round(p.sec / p.v)) + (f.who ? '' : ' · ' + Object.keys(p.who).length + ' owner' + (Object.keys(p.who).length === 1 ? '' : 's')) + '</small></div>'; }).join("") : '<p class="muted" style="margin:0">No page views in this range.</p>') + '</div>';
+  // ---- top taps
+  var tp = {}; taps.forEach(function (r) { var k = r[4] + "\u0001" + r[3], t = tp[k] = tp[k] || { w: r[3], s: r[4], n: 0, who: {} }; t.n++; t.who[r[1]] = 1; });
+  var tl = Object.keys(tp).map(function (k) { return tp[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 15);
+  h += '<div class="card"><div class="eyebrow">👆 Most tapped</div>' + (tl.length ? tl.map(function (t) {
+    return '<div class="kv" style="font-size:13px"><span>' + esc(t.w) + (f.scr ? '' : ' <small class="muted">on ' + esc(scrName(t.s)) + '</small>') + '</span><span class="mono">' + t.n + '×' + (f.who ? '' : ' <small class="muted">' + Object.keys(t.who).length + '👤</small>') + '</span></div>'; }).join("") : '<p class="muted" style="margin:0">No taps in this range.</p>') + '</div>';
+  // ---- not in yet (everyone view): never opened it signed in, in the last 90 days
+  if (!f.who && !f.scr) {
+    var ever = {}; d.rows.forEach(function (r) { ever[r[1]] = 1; });
+    var never = d.people.filter(function (p) { return !ever[p.owner] && (f.me || !p.ops); }), quiet = d.people.filter(function (p) { return ever[p.owner] && !act[p.owner] && (f.me || !p.ops); });
+    if (never.length || quiet.length) h += '<div class="card"><div class="eyebrow">😴 Missing</div>' +
+      (never.length ? '<div class="kv" style="display:block;font-size:13px"><span class="muted">Never signed in:</span> ' + never.map(function (p) { return esc(p.name) + (p.hasPass ? '' : ' <small class="muted">(no passphrase)</small>'); }).join(", ") + '</div>' : '') +
+      (quiet.length ? '<div class="kv" style="display:block;font-size:13px;border:0"><span class="muted">Not in ' + rangeTxt + ':</span> ' + quiet.map(function (p) { return esc(p.name); }).join(", ") + '</div>' : '') + '</div>';
+  }
+  // ---- the log: latest 60 things in the filter
+  var when = function (t) { return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); };
+  h += '<div class="card"><div class="eyebrow">🕒 Latest</div>' + (rows.length ? rows.slice(-60).reverse().map(function (r) {
+    var what = r[2] === "o" ? '🚪 Opened SPL HQ' + (r[3] === "browser" ? ' <small class="muted">(browser)</small>' : '') : r[2] === "v" ? '👁 ' + esc(scrName(r[4])) + (r[5] ? ' <small class="muted">' + durTxt(r[5]) + '</small>' : '') : '👆 ' + esc(r[3]) + ' <small class="muted">on ' + esc(scrName(r[4])) + '</small>';
+    return '<div style="font-size:12px;padding:3px 0;border-bottom:1px solid var(--line)"><span class="muted" style="display:inline-block;min-width:88px">' + esc(when(r[0])) + '</span>' + (f.who ? '' : '<b>' + esc(nm(r[1])) + '</b> ') + what + '</div>'; }).join("") : '<p class="muted" style="margin:0">Nothing yet.</p>') + '</div>' +
+    '<p class="muted" style="font-size:11px;margin:4px 2px 16px">Signed-in owners only, first-party (no outside trackers), never typed text. Kept ' + 120 + ' days; this page reads the last 90' + (d.capped ? ' (newest 25,000 rows)' : '') + '. You also get an email the first time an owner opens it and a 7 AM recap of yesterday.</p>';
+  B.innerHTML = h;
 }
+window.usgSel = function (i) { USG.sel = USG.sel === i ? -1 : i; document.querySelectorAll("#usgDay .usgb").forEach(function (b, j) { b.classList.toggle("on", j === USG.sel); }); var t = $("#usgSelT"); if (t) t.textContent = USG.sel >= 0 ? USG.bins[i] : "Tap a bar"; };
+window.usgHr = function (el) { var t = $("#usgHrT"); if (t) t.textContent = el.dataset.t; };
 // ---- 📋 Q&A with Joe (Mike 11/28: "a running Q&A with him"). The questions live in the Sheet (backend mod_qa.js). Mike asks, parks,
 // closes and re-asks from this section; Joe answers on his "Questions from the Ops Manager" screen (#joe) and gets an email if he's
 // turned commish emails on. Groups: ✅ Joe answered (Mike's move: close it, ask again or follow up) · ⏳ waiting on Joe · 🅿️ saved for later · 📁 closed.
@@ -4256,28 +4359,10 @@ function loadConn() {
     SYSB.con = { bad: bad }; sysBadge();
   }).catch(function (e) { var el = $("#opsSysCon"); if (el) el.innerHTML = sysSub("Connections") + ok(false, e.message); SYSB.con = { bad: 1 }; sysBadge(); });
 }
-// 🎯 Needs you: every Ops section whose badge is gold (needs a look) or red (broken), in desk order; tap = open it and scroll there.
-function opsNeedPaint() {
-  var box = $("#opsNeed"); if (!box) return;
-  var secs = [].slice.call(document.querySelectorAll("details.ops")), wait = 0, hit = [];
-  secs.forEach(function (d) { var b = d.querySelector("summary .st"); if (!b) return; if (b.textContent === "…") wait++;
-    if (/\b(confirm|stale)\b/.test(b.className)) hit.push({ k: d.dataset.k, t: d.querySelector("summary b").innerHTML, s: b.textContent, red: /stale/.test(b.className) }); });
-  hit.sort(function (a, b) { return b.red - a.red; });
-  box.classList.toggle("allgood", !hit.length && !wait);
-  box.innerHTML = '<div class="eyebrow">🎯 Needs you' + (hit.length ? ' · ' + hit.length : '') + '</div>' +
-    (hit.length ? hit.map(function (h) { return '<div class="kv rrow" onclick="opsJump(\'' + h.k + '\')"><span>' + h.t + '</span><span><span class="st ' + (h.red ? "stale" : "confirm") + '">' + esc(h.s) + '</span><span class="chev">›</span></span></div>'; }).join("") : '') +
-    (wait ? '<p class="muted" style="margin:6px 0 0;font-size:12px">Still checking ' + wait + ' section' + (wait > 1 ? "s" : "") + '…</p>' : !hit.length ? '<p style="margin:6px 0 0">✅ Nothing needs you. Everything below is green.</p>' : '');
-}
-window.opsJump = function (k) {
-  var d = document.querySelector('details.ops[data-k="' + k + '"]'); if (!d) return;
-  if (!d.open) { d.dataset.auto = 1; d.open = true; }
-  setTimeout(function () { d.scrollIntoView({ block: "start", behavior: "smooth" }); }, 30);
-};
 SCREENS.ops.after = function () {
   if (!$("#opsSys")) return; SYSB = {}; meRefresh();
-  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); loadUsage(); deskDraftsFill("#opsDr");
+  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); deskDraftsFill("#opsDr");
   loadKeep(true).then(function () { var k = $("#opsKp"); if (!k) return; k.innerHTML = kdeskBody(false); var st = kdeskState(false); opsBadge("opsKp", st.badge, st.cls); }).catch(function () {});
-  opsNeedPaint();
 };
 
 // 🔎 A robot's page (Mike 11/28: "click on each robot and understand exactly what it is doing each run"). GitHub robots: what it does,

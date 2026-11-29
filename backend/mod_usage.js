@@ -5,7 +5,7 @@
 //   open  = the app opened (or came back after 30+ min away) · what = "app" (Home Screen) | "browser"
 //   view  = one visit to a screen, logged when it ends · where = screen (hash name) · n = seconds on it
 //   tap   = a button / chip / link · what = its label (≤ 40 chars) · where = the screen it was on
-// Typed text is never sent. Ops reads it on the Ops desk (action "usage", ops only).
+// Typed text is never sent. Ops reads it on the 👀 Usage page (#usage, action "usage" raw, ops only).
 // Upkeep (robot, hourly tick): rows older than USAGE_KEEP_D days are trimmed; ops gets one email the first time each owner opens
 // the app, and a morning digest of yesterday's visits by everyone but ops (nothing on a quiet day).
 HEADS.Usage = ["ts", "who", "kind", "what", "where", "n"];
@@ -24,7 +24,7 @@ function track_(me, b) {
     var first = jsonProp_("USAGE_FIRST", {});
     if (!first[me.owner]) {
       first[me.owner] = new Date().toISOString(); setProp_("USAGE_FIRST", JSON.stringify(first));
-      mail_("SPL HQ · " + me.name + " just opened the app for the first time", me.name + " (" + me.team + ") is in SPL HQ now.\n\nWatch what he looks at: " + APP_URL + "#ops → 👀 Who's using it");
+      mail_("SPL HQ · " + me.name + " just opened the app for the first time", me.name + " (" + me.team + ") is in SPL HQ now.\n\nWatch what he looks at: " + APP_URL + "#usage");
     }
   }
   return { ok: true, n: n };
@@ -36,6 +36,7 @@ function usageRows_(days) {
 }
 // Visits = opens. Minutes = seconds on screens. Top screens + taps over the window, plus each owner's latest 60 rows for the timeline.
 function usage_(me, b) {
+  if (b && b.raw) return usageRaw_(b);
   var days = Math.max(1, Math.min(90, Number(b && b.days) || 30)), wk = Date.now() - 7 * 864e5, by = {};
   usageRows_(days).forEach(function (r) {
     var u = by[r.who] = by[r.who] || { owner: r.who, last: 0, opens: 0, opens7: 0, sec: 0, sec7: 0, taps: 0, days: {}, screens: {}, tapped: {}, recent: [] },
@@ -60,6 +61,17 @@ function usage_(me, b) {
   return { ok: true, days: days, owners: list, never: never };
 }
 
+// 👀 Usage page (Mike 11/29: its own page with filters, top users, top pages): the raw rows for the window, compact, newest last;
+// the app does every count and filter itself so a filter change never waits on the backend. [ms, who, kind o/v/t, what, where, n].
+var USAGE_RAW_MAX = 25000;
+function usageRaw_(b) {
+  var days = Math.max(1, Math.min(USAGE_KEEP_D, Number(b && b.days) || 90));
+  var rows = usageRows_(days).map(function (r) { return [new Date(r.ts).getTime(), String(r.who), String(r.kind).charAt(0), String(r.what || ""), String(r.where || ""), Number(r.n) || 0]; });
+  if (rows.length > USAGE_RAW_MAX) rows = rows.slice(rows.length - USAGE_RAW_MAX);
+  var people = owners_().map(function (o) { return { owner: o.owner, name: o.name, ops: isRole_(o, "ops"), hasPass: !!o.pin_hash }; });
+  return { ok: true, days: days, rows: rows, people: people, capped: rows.length >= USAGE_RAW_MAX };
+}
+
 // Robot (hourly tick): trim old rows, and after 7 AM ET send yesterday's digest once.
 function usageTick_() {
   var sh = sheet_("Usage"), v = sh.getDataRange().getValues(), cut = Date.now() - USAGE_KEEP_D * 864e5, old = 0;
@@ -79,6 +91,6 @@ function usageTick_() {
     var top = Object.keys(u.scr).sort(function (a, c) { return u.scr[c] - u.scr[a]; }).slice(0, 4).map(function (s) { return s + " " + Math.max(1, Math.round(u.scr[s] / 60)) + "m"; });
     lines.push("• " + o.name + ": " + u.opens + " visit" + (u.opens === 1 ? "" : "s") + " · " + Math.round(u.sec / 60) + " min · " + u.taps + " taps" + (top.length ? " · " + top.join(", ") : ""));
   });
-  if (lines.length) mail_("SPL HQ · who was in yesterday (" + lines.length + ")", lines.join("\n") + "\n\nDetails: " + APP_URL + "#ops → 👀 Who's using it");
+  if (lines.length) mail_("SPL HQ · who was in yesterday (" + lines.length + ")", lines.join("\n") + "\n\nDetails: " + APP_URL + "#usage");
   return { trimmed: old, digest: lines.length };
 }
