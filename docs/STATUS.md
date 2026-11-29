@@ -35,6 +35,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-28 · v0.30.1 · 🏠 **Last Home card: just two links** (Mike). Dropped the 💬 Chat and ⚔️ Your game buttons; the "That's everything" card now has only Back to the top and How Home works. SW `splhq-v106`.
 - 2026-11-28 · robot · ✍️ **Card lines: token live + series read right.** First Claude run (Week 11) garbled head-to-heads ("Glen leads 8–14"
   when Drew leads 14–8; "edged Seth to 9–12"; "turned LLW into a win"). `tools/card_lines.py` now hands Claude a `per_owner` block written
   from each owner's side in words ("leads 14–8", "trails 9–12 (behind by 3)"), streaks/form in words (no W/L codes), and the prompt
