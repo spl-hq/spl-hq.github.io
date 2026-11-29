@@ -76,6 +76,7 @@ function rehearse_(me, b) {
       try { body = JSON.parse(r.getContentText()); } catch (e) { body = null; }
       if (!body || r.getResponseCode() >= 400) { a.err++; st.stats.err++; if (st.stats.errs.length < 12) st.stats.errs.push(tag + ": HTTP " + r.getResponseCode() + " " + String(r.getContentText() || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) + " (if this is a Google sign-in page: set Script property EXEC_URL to the web app's /exec URL)"); return; }
       if (body._ms != null) { a.ms.push(body._ms); if (a.ms.length > 300) a.ms.shift(); }
+      if (body._lw != null && !/^(drafts|trades|chat|splpool)$/.test(tag)) { var L = st.stats.lw = st.stats.lw || []; L.push(body._lw); if (L.length > 300) L.shift(); } // writes: time waiting for the lock
       if (Array.isArray(body._rc)) { st.stats.rh = (st.stats.rh || 0) + body._rc[0]; st.stats.rm = (st.stats.rm || 0) + body._rc[1]; st.stats.rms = (st.stats.rms || 0) + body._rc[2]; }
       if (body.busy) { a.busy++; st.stats.busy++; return; }
       if (!body.ok && !/Refreshing|is gone|isn't open|on the clock/.test(body.error || "")) { a.err++; st.stats.err++; if (st.stats.errs.length < 12) st.stats.errs.push(tag + ": " + String(body.error).slice(0, 100)); }
@@ -122,6 +123,7 @@ function rhPub_(st) {
   var S = st.stats, act = {}; Object.keys(S.act).forEach(function (k) { var a = S.act[k]; act[k] = { n: a.n, p50: pctl_(a.ms, 0.5), p95: pctl_(a.ms, 0.95), max: pctl_(a.ms, 1), busy: a.busy, err: a.err }; });
   return { id: st.id, t0: st.t0, secs: Math.round((Date.now() - st.t0) / 1000), steps: st.steps, n: S.n, busy: S.busy, err: S.err, picks: S.picks, late: S.late,
     batchP50: pctl_(S.batches, 0.5), batchP95: pctl_(S.batches, 0.95), batchMax: pctl_(S.batches, 1), act: act, errs: S.errs.slice(0, 12),
+    lockP50: pctl_(S.lw || [], 0.5), lockP95: pctl_(S.lw || [], 0.95),
     cache: (S.rh || 0) + (S.rm || 0) ? { hits: S.rh || 0, reads: S.rm || 0, ms: S.rm ? Math.round(S.rms / S.rm) : 0 } : null };
 }
 function rhStop_(me, st) {

@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.30.3";
+var VERSION = "0.31.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -76,9 +76,9 @@ function doGet(e) {
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
 var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
 var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
-var BOT_T0_ = 0, T0_ = 0;
+var BOT_T0_ = 0, T0_ = 0, LW_ = 0;
 function doPost(e) {
-  SH_ = {}; ROWS_ = {}; rcReset_(); T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
+  SH_ = {}; ROWS_ = {}; rcReset_(); LATER_ = null; LW_ = 0; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
   var b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   var lock = null;
@@ -88,7 +88,7 @@ function doPost(e) {
     var me = auth_(b.token) || botAuth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
     if (me._bot) { var gate = botGate_(b); if (gate) return json({ ok: false, error: gate }); QUIET_ = true; BOT_T0_ = T0_; } // 🎭 rehearsal bots (mod_rehearse)
     if (WRITES[b.action] && !me._bot && !rate_(me.owner)) return json({ ok: false, error: "Slow down a little: too many sends this hour." });
-    if (!READS[b.action]) { lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
+    if (!READS[b.action]) { lock = LockService.getScriptLock(); LATER_ = []; var tl = Date.now(); try { lock.waitLock(10000); LW_ = Date.now() - tl; } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
     var desk = isRole_(me, "commish") || isRole_(me, "ops");
     switch (b.action) {
       case "me":       return json({ ok: true, me: pub_(me), myAnswers: myAnswers_(me.owner), tour: tourStampOf_(me.owner), handles: handles_(), phase: phase_(), review: reviewCount_(me), questions: desk ? openQs_() : [], joeDesk: isRole_(me, "ops") ? joeDesk_() : null });
@@ -157,10 +157,10 @@ function doPost(e) {
       default:         return json({ ok: false, error: "unknown action" });
     }
   } catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
-  finally { genCommit_(); if (lock) lock.releaseLock(); }
+  finally { genCommit_(); if (lock) lock.releaseLock(); runLater_(); }
 }
 
-function json(o) { if (BOT_T0_ && o && typeof o === "object") { o._ms = Date.now() - BOT_T0_; o._rc = [RC_.h, RC_.m, RC_.ms]; } return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function json(o) { if (BOT_T0_ && o && typeof o === "object") { o._ms = Date.now() - BOT_T0_; o._rc = [RC_.h, RC_.m, RC_.ms]; o._lw = LW_; } return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // ---------------------------------------------------------------- Sheet helpers
 var HEADS = {
@@ -236,14 +236,24 @@ function rows_(name) {
   var v = ROWS_[name].slice(), h = v.shift();
   return v.map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i]; }); return o; });
 }
+// ⚡ A write keeps this request's memo of the tab (no Sheet re-read for the rest of the request; 11/29 rehearsal: a pick re-read the
+// tabs it had just written, ~0.5 s each, while holding the lock). The memo gets the values as written (safe_ applied).
+function memoSet_(name, i, row) { var m = ROWS_[name]; DIRTY_[name] = 1; rcBump_(name); if (!m) return;
+  row = row.map(function (v) { return v == null ? "" : typeof v === "string" ? safe_(v) : v; });
+  if (i == null) m.push(row); else if (m[i + 1]) { var r = m[i + 1].slice(); row.forEach(function (v, k) { r[k] = v; }); m[i + 1] = r; } else delete ROWS_[name]; }
 function setRow_(name, idx, obj) { // idx = 0-based data row (row idx+2 in the Sheet)
-  var sh = sheet_(name), h = HEADS[name]; dirty_(name);
+  var sh = sheet_(name), h = HEADS[name]; memoSet_(name, idx, h.map(function (k) { return obj[k]; }));
   sh.getRange(idx + 2, 1, 1, h.length).setValues([h.map(function (k) { var v = obj[k]; return typeof v === "string" ? safe_(v) : (v == null ? "" : v); })]);
 }
 function safe_(s) { s = String(s == null ? "" : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function clip_(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n); }
-function append_(name, row) { dirty_(name); sheet_(name).appendRow(row.map(function (v) { return typeof v === "string" ? safe_(v) : v; })); }
-function log_(kind, detail) { try { append_("Log", [new Date(), kind, clip_(detail, 500)]); } catch (e) {} }
+function append_(name, row) { memoSet_(name, null, row); sheet_(name).appendRow(row.map(function (v) { return typeof v === "string" ? safe_(v) : v; })); }
+function log_(kind, detail) { try { later_("Log", [new Date(), kind, clip_(detail, 500)]); } catch (e) {} }
+// ⚡ Appends nothing in this request reads back (Log lines, HQ chat posts) wait until the write lock is released (doPost → runLater_),
+// so the next owner's pick isn't queued behind them. appendRow is safe without the lock. Outside a locked write: written right away.
+var LATER_ = null;
+function later_(name, row) { if (LATER_) LATER_.push([name, row]); else append_(name, row); }
+function runLater_() { var L = LATER_; LATER_ = null; if (!L || !L.length) return; L.forEach(function (x) { try { append_(x[0], x[1]); } catch (e) {} }); genCommit_(); }
 function rate_(who) {
   var c = CacheService.getScriptCache(), k = "rate:" + who + ":" + Math.floor(Date.now() / 3.6e6), n = Number(c.get(k) || 0);
   if (n >= 150) return false; c.put(k, String(n + 1), 3700); return true;

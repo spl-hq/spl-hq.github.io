@@ -580,7 +580,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.34.0";
+var APP_VERSION = "0.34.1";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -3984,6 +3984,7 @@ function rhReport(t, live) {
   return (live ? '' : '<p style="margin:0 0 6px"><b class="' + (v ? "gold" : "lime") + '">' + (v ? "⚠️ Needs a look" : "✅ Held up") + '</b> <small class="muted">' + (t.ended ? ago(t.ended) : "") + '</small></p>' +
       ((t.why || []).length ? '<p style="margin:0 0 6px;font-size:13px">Why: ' + t.why.map(esc).join(" · ") + '.</p>' : '')) +
     (C ? '<p class="muted" style="margin:0 0 6px;font-size:12px">⚡ Sheet cache: ' + Math.round(100 * C.hits / (C.hits + C.reads)) + '% of tab reads skipped the Sheet' + (C.reads ? ' (a Sheet read took ' + C.ms + ' ms)' : '') + '.</p>' : '') +
+    (t.lockP50 != null ? '<p class="muted" style="margin:0 0 6px;font-size:12px">🚦 Writes (picks, trades, stars, chat) waited in line ' + t.lockP50 + ' ms typical, ' + t.lockP95 + ' ms slow, before their turn at the Sheet.</p>' : '') +
     '<p style="margin:0 0 6px;font-size:13px">' + Math.round(t.secs / 60 * 10) / 10 + ' min · ' + t.n + ' calls · ' + t.picks + ' picks (' + t.late + ' late) · ' + (t.busy ? '<span class="gold">' + t.busy + ' busy</span>' : '0 busy') + ' · ' + (t.err ? '<span class="coral">' + t.err + ' errors</span>' : '0 errors') + '</p>' +
     '<p class="muted" style="margin:0 0 6px;font-size:12px">12 calls at once came back in ' + (t.batchP50 || "–") + ' ms typical, ' + (t.batchP95 || "–") + ' ms slow (worst ' + (t.batchMax || "–") + ' ms). Per call, time inside the backend (typical / slow):</p>' +
     Object.keys(t.act || {}).sort().map(function (k) { return row(k, t.act[k]); }).join("") +

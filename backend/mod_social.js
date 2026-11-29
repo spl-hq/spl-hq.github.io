@@ -98,7 +98,7 @@ function vote_(me, b) {
 }
 function botPost_(room, text, ref) { // 🤖 HQ posts (trade cards) into a room
   if (typeof BOT_T0_ !== "undefined" && BOT_T0_) room = "rehearsal"; // 🎭 anything a rehearsal bot sets off stays in the rehearsal room
-  append_("Chat", ["M" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), new Date(), room, "hq", clip_(text, 500), "", ref || ""]);
+  later_("Chat", ["M" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), new Date(), room, "hq", clip_(text, 500), "", ref || ""]); // after the lock (logic.js later_)
 }
 function chatDel_(me, b) {
   var list = rows_("Chat"), idx = -1; list.forEach(function (r, i) { if (r.msg_id === b.id) idx = i; });
