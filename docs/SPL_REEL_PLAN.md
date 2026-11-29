@@ -6,6 +6,8 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · Throwback cards name the players, not just the owners** (Mike). Every past game on the card shows its score, and each team is remembered by its first SPL Draft pick that year (or its best keeper). No weekly player scores on file, so "headliner" = draft capital, not who scored that week.
+
 - **2026-11-28 · 🧠 SPL Trivia cards** (Mike: "fun facts that turn into a question to post the league"). A Home card asks the
   question; answering reveals the fact. One new card every Wednesday 7 AM, plus Saturday in the off-season; same card for everyone,
   one shot, "x of y got it right". Deck = lore (gold `data/Trivia.csv`, hand-edited, frozen-in-time facts) + record cards computed by

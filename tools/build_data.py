@@ -110,6 +110,35 @@ for r in opt_rows("Keeper_Matrix_History.csv"):
     if (int(r["season"]), pl) in drafted: continue
     keep.append([int(r["season"]), r["owner_id"], pl, r["position"], "F" if r["franchise"] == "Y" else "", r["contract_length"]])
 
+# ---- 📼 Faces (Mike 11/29: the Throwback card names who a team had that year, not just the owner). Per season, per owner:
+#   [first pick (earliest round/overall, not a keeper), its pos, its round, best keeper (cheapest round), its pos]. "" where not on file.
+#   Boards: gold Draft_Picks.csv for its seasons, ESPN boards for the rest; keepers from the board flags + the Keeper Matrix.
+faces = {}
+def face(y, o): return faces.setdefault(str(y), {}).setdefault(o, ["", "", 0, "", "", 99, (999, 999)])
+def kround(kp, y):
+    v = str(dict(p.split(":", 1) for p in (kp or "").split("|") if ":" in p).get(str(y), "")).rstrip("*")
+    try: return float(v)
+    except ValueError: return 0.5 if v == "F" else 99
+for d in draft:
+    if not d[4]: continue
+    f = face(d[0], d[4])
+    if "K" in d[7] or "F" in d[7]:
+        if d[1] < f[5]: f[3], f[4], f[5] = d[6], d[8], d[1]
+    elif d[6] and (d[1], d[3] or 999) < f[6]: f[0], f[1], f[2], f[6] = d[6], d[8], d[1], (d[1], d[3] or 999)
+for r in opt_rows("ESPN_Draft_Boards.csv"):
+    y = int(r["season"])
+    if y in {d[0] for d in draft} or not r["player"] or not r["owner_id"]: continue
+    f = face(y, r["owner_id"]); ov = int(r["overall_pick"] or 0)
+    if r["keeper"] == "Y":
+        if int(r["round"]) < f[5]: f[3], f[4], f[5] = r["player"], r["position"], int(r["round"])
+    elif (int(r["round"]), ov or 999) < f[6]: f[0], f[1], f[2], f[6] = r["player"], r["position"], int(r["round"]), (int(r["round"]), ov or 999)
+for r in opt_rows("Keeper_Matrix_History.csv"):
+    if r["cut"] == "Y": continue
+    y = int(r["season"]); f = face(y, r["owner_id"]); kr = kround(r["kp_by_season"], y)
+    if kr < f[5]: f[3], f[4], f[5] = r["player"] or r["player_raw"], r["position"], kr
+for y in faces:
+    for o in faces[y]: faces[y][o] = faces[y][o][:5]
+
 # ---- 📇 Player files (DERIVED → player-history.js, loaded by the app only when a player file opens; ~300 KB kept out of the launch).
 # d = SPL Draft picks [season, round, overall, owner, slot owner, player, src (p = Packet/gold board, e = ESPN), flags, pos (ESPN rows)]
 #   The League → Draft boards screen also shows the ESPN-only seasons (2006-2018) from these rows.
@@ -412,7 +441,7 @@ print(len(trivia), "trivia cards (", len([t for t in trivia if t["id"].startswit
 
 payload = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes'), 'owners': owners, 'contracts': contracts,
            'seasons': seasons, 'ledger': ledger, 'games': games, 'history': history, 'draft': draft, 'keep': keep, 'rules': rules,
-           'calendar': calendar, 'timeline': timeline, 'offseason': offseason, 'schedule': schedule, 'lines': lines, 'trivia': trivia}
+           'calendar': calendar, 'timeline': timeline, 'offseason': offseason, 'schedule': schedule, 'lines': lines, 'trivia': trivia, 'faces': faces}
 out = ("// DERIVED DATA -- DO NOT HAND-EDIT. Regenerate: python3 tools/build_data.py\n"
        "// Sources: data/Keeper_Contracts.csv, SPL_Owner_Registry.csv, SPL_Matchups.csv, Season_Results_Manual.csv, Draft_Picks.csv, Keeper_Matrix_History.csv,\n"
        f"//   SPL_Rulebook.md, Season_Calendar.csv, Offseason_Drafts.csv,\n"

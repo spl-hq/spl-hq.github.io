@@ -532,6 +532,11 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 .yrtag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#041E42;color:#fff;font:700 13px var(--mono);letter-spacing:.04em;vertical-align:middle}
 .yrtag.sm{margin:0 4px 0 0;font-size:11px;padding:1px 6px}
 .tl b.yr{color:var(--ink,#0B1F3A);font-family:var(--mono)}
+/* 📼 Throwback scores + who they had (Mike 11/29) */
+.tbx{font:600 14px/1.4 var(--body);color:var(--chalk);margin:8px 0 0} .tbx .sc{font-family:var(--mono);font-weight:700}
+.tbpl{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)} .tbpl b{color:var(--chalk,#0B1F3A)}
+.tbg{padding:8px 0;border-top:1px solid #D9DCE0} .tbg:first-of-type{border-top:0} .tbg .sc{font:700 14px var(--mono)} .tbg small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tl .tbs{display:block;font:700 13px var(--mono);margin-top:2px} .tl .tbw{display:block;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -3255,16 +3260,35 @@ function weekCards(season, wk, me) {
         chips([h.po.W + h.po.L + h.po.T ? ["🏆 Playoffs " + esc(oname(A)) + " " + recTxt(h.po), "hi"] : "Never met in the playoffs", h.streak.n > 1 ? esc(oname(h.streak.r === "W" ? A : B)) + " won the last " + h.streak.n : "",
           lm ? "Last: " + wkTxt(lm) + " · " + fmtPts(lm.ap) + "–" + fmtPts(lm.bp) : "", "Avg " + fmtPts(h.pa / Math.max(1, h.main.length)) + "–" + fmtPts(h.pb / Math.max(1, h.main.length))]),
       action: ["The rivalry", "go('rivalry','" + A + "," + B + "')"] }); }
-  // 📅 This week in SPL history (vault · Thu): next week's number in past seasons
+  // 📅 This week in SPL history (vault · Thu): next week's number in past seasons. Every game shows its score, and each team
+  // the player it's remembered by that year (first pick or best keeper: LEAGUE_DATA.faces, built from the draft boards; Mike 11/29).
   var N = wk + 1, past = LD("games").filter(function (g) { return g[1] === N && g[0] < season && g[2] !== "C"; });
-  if (past.length) { var top = null, cl = null; past.forEach(function (g) { [[g[3], g[4]], [g[5], g[6]]].forEach(function (x) { if (!top || x[1] > top[1]) top = [x[0], x[1], g[0]]; }); if (!cl || Math.abs(g[4] - g[6]) < Math.abs(cl[4] - cl[6])) cl = g; });
+  if (past.length) {
+    var FC = (window.LEAGUE_DATA || {}).faces || {}, ORD = ["", "1st", "2nd", "3rd"];
+    var fc = function (y, o) { return (FC[y] || {})[o] || null; };
+    var star = function (y, o) { var f = fc(y, o); return f ? f[0] || f[3] : ""; };          // one name: the first pick, else the keeper
+    var had = function (y, o) { var f = fc(y, o); if (!f) return ""; var p = [];                // the full line: "1st-round pick X · kept Y"
+      if (f[0]) p.push((ORD[f[2]] || f[2] + "th") + "-round pick <b>" + esc(f[0]) + "</b>");
+      if (f[3] && f[3] !== f[0]) p.push("kept <b>" + esc(f[3]) + "</b>");
+      return p.join(" · "); };
+    var side = function (g) { var aw = g[4] >= g[6]; return { w: aw ? g[3] : g[5], ws: aw ? g[4] : g[6], l: aw ? g[5] : g[3], ls: aw ? g[6] : g[4] }; };
+    var sc = function (x) { return '<span class="sc">' + fmtPts(x.ws) + '–' + fmtPts(x.ls) + '</span>'; };
+    var top = null, cl = null; past.forEach(function (g) { [[g[3], g[4]], [g[5], g[6]]].forEach(function (x) { if (!top || x[1] > top[1]) top = [x[0], x[1], g[0], g]; }); if (!cl || Math.abs(g[4] - g[6]) < Math.abs(cl[4] - cl[6])) cl = g; });
     var bw = past.slice().sort(function (x, y) { return Math.abs(y[4] - y[6]) - Math.abs(x[4] - x[6]); })[0], ago10 = past.filter(function (g) { return g[0] === season - 10; });
     var y1 = past.reduce(function (m, g) { return Math.min(m, g[0]); }, 9999), ny = {}; past.forEach(function (g) { ny[g[0]] = 1; }); ny = Object.keys(ny).length;
+    var tg = side(top[3]), tw = tg.w === top[0], th = had(top[2], top[0]);
+    var tl = function (lab, num, g) { var x = side(g), st = star(g[0], x.w);
+      return tile(lab, num, x.w, '<b class="yr">' + g[0] + '</b> · over ' + esc(oname(x.l)) + '<span class="tbs">' + fmtPts(x.ws) + '–' + fmtPts(x.ls) + '</span>' + (st ? '<span class="tbw">w/ ' + esc(st) + '</span>' : '')); };
     out.push({ id: "history", scope: "league", flag: ["📼", "Throwback", "This week in SPL history · Week " + N, "tb"], eb: "Week " + N + " · " + ny + " seasons since " + y1,
       body: '<div class="sub" style="margin-top:0">The Week ' + N + ' record</div><div class="big">' + fmtPts(top[1]) + '</div><div class="byline">' + av(top[0], "sm") + '<b>' + esc(oname(top[0])) + '</b><span class="yrtag">' + top[2] + '</span></div>' +
-        '<div class="tiles2" style="margin-top:12px">' + tile("😬 Closest ever", fmtPts(Math.abs(cl[4] - cl[6])), cl[4] > cl[6] ? cl[3] : cl[5], '<b class="yr">' + cl[0] + '</b> · over ' + esc(oname(cl[4] > cl[6] ? cl[5] : cl[3]))) +
-          tile("🔨 Biggest beatdown", "+" + fmtPts(Math.abs(bw[4] - bw[6])), bw[4] > bw[6] ? bw[3] : bw[5], '<b class="yr">' + bw[0] + '</b> · over ' + esc(oname(bw[4] > bw[6] ? bw[5] : bw[3]))) + '</div>' +
-        (ago10.length ? '<p class="muted" style="font-size:12.5px;margin-top:10px"><span class="yrtag sm">' + (season - 10) + '</span> 10 years ago this week: ' + ago10.map(function (g) { var w = g[4] >= g[6] ? g[3] : g[5], l = w === g[3] ? g[5] : g[3]; return esc(oname(w)) + " over " + esc(oname(l)); }).slice(0, 3).join(" · ") + '.</p>' : '<p class="muted" style="font-size:12.5px;margin-top:10px">' + past.length + ' Week ' + N + ' games on file since ' + y1 + '.</p>') }); }
+        '<p class="tbx">' + (tw ? 'Beat ' + esc(oname(tg.l)) + ' ' : 'And still lost to ' + esc(oname(tg.w)) + ' ') + '<span class="sc">' + fmtPts(tw ? tg.ws : tg.ls) + '–' + fmtPts(tw ? tg.ls : tg.ws) + '</span>' + (top[3][2] === "P" ? ' in the playoffs' : '') + '.' +
+          (th ? '<span class="tbpl">' + esc(oname(top[0])) + "'s " + top[2] + ' team: ' + th + '</span>' : '') + '</p>' +
+        '<div class="tiles2" style="margin-top:12px">' + tl("😬 Closest ever", fmtPts(Math.abs(cl[4] - cl[6])), cl) + tl("🔨 Biggest beatdown", "+" + fmtPts(Math.abs(bw[4] - bw[6])), bw) + '</div>' +
+        (ago10.length ? '<div class="sub" style="margin-top:14px"><span class="yrtag sm">' + (season - 10) + '</span> 10 years ago this week</div>' +
+          ago10.map(side).sort(function (a, b) { return (a.ws - a.ls) - (b.ws - b.ls); }).slice(0, 3).map(function (x) { var a = star(season - 10, x.w), b = star(season - 10, x.l);
+            return '<div class="tbg"><b>' + esc(oname(x.w)) + '</b> ' + sc(x) + ' ' + esc(oname(x.l)) + (a || b ? '<small>' + (a ? esc(a) : esc(oname(x.w)) + "'s team") + ' vs ' + (b ? esc(b) : esc(oname(x.l)) + "'s team") + '</small>' : '') + '</div>'; }).join("") +
+          (ago10.length > 3 ? '<p class="muted" style="font-size:12px;margin-top:4px">Closest ' + 3 + ' of ' + ago10.length + ' games.</p>' : '')
+        : '<p class="muted" style="font-size:12.5px;margin-top:10px">' + past.length + ' Week ' + N + ' games on file since ' + y1 + '.</p>') }); }
   return out;
 }
 

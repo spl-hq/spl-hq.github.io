@@ -35,6 +35,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.30.3 · 📼 **Throwback card shows scores + who they had** (Mike: "Joe over Al isn't exciting"). The record says who it beat and the score, plus that team's 1st-round pick and best keeper that year; Closest / Beatdown tiles show the final and the winner's headliner; "10 years ago" lists the 3 closest games with scores and each side's headliner. New `faces` in `league-data.js` (built by `tools/build_data.py` from the draft boards + Keeper Matrix, so build-data.yml keeps it current). SW `splhq-v108`.
 - 2026-11-28 · v0.30.2 · 🏠 Last Home card: "Swipe each one: ← done, → save." starts on its own line (Mike); the "needs you" and "saved" notes get their own lines too. SW `splhq-v107`.
 - 2026-11-28 · v0.30.1 · 🏠 **Last Home card: just two links** (Mike). Dropped the 💬 Chat and ⚔️ Your game buttons; the "That's everything" card now has only Back to the top and How Home works. SW `splhq-v106`.
 - 2026-11-28 · robot · ✍️ **Card lines: token live + series read right.** First Claude run (Week 11) garbled head-to-heads ("Glen leads 8–14"
