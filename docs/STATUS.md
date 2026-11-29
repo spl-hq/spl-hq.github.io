@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,10 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.33.2 (backend v0.30.1) · 💾 **Sheet backup retries hourly after a failure** (Mike: "seems to be failing"). A failed backup used to
+  stamp its check time, so one hiccup (this morning ~7:45) sat red for 20 h. Now a failure keeps the last good check time, retries on the next
+  hourly tick (logged as "try N"), and the Ops desk row says when it failed, the error and "retries hourly" instead of "checked, no changes".
+  Tick journal reports "err" for a fresh failure. SW `splhq-v114`.
 - 2026-11-29 · v0.33.1 (backend v0.30.0) · ⚡ **Draft-night speed, from Mike's first 🎭 rehearsal** (1.6 min, 0 busy, 0 errors, but "Needs a look":
   12 calls at once 4.7 s typical / 8.2 s slow; board reads 2.0 s inside the backend, trades 3.0 s, a pick 6.9 s). Where it went: every call opened
   each Sheet tab it needed (Owners for sign-in, Drafts, DraftPicks, Picks, Offers, Answers…) and the loader read 12 backend parts with 12 cache calls in a row

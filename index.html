@@ -4218,7 +4218,7 @@ function loadRobots(run) {
     var bk = B.error ? li("coral", "❌ failed") : B.sentAt ? li("lime", "✅ " + ago(B.sentAt)) : li("gold", "not yet");
     var hourly = t.by === "trigger" && tAge <= 3 ? '<span class="lime">✅ hourly</span>' : '<span class="muted">with the watchdog</span>';
     var JSUB = { tick: J ? (J.w.length ? "last run started " + esc(J.w.join(", ")) : "last run: no robots late") + (J.p.length ? " · " + J.p.length + " problem" + (J.p.length > 1 ? "s" : "") : "") : "checks every robot, runs the late ones",
-      backup: B.sentAt ? "last emailed " + ago(B.sentAt) + (B.at && B.at !== B.sentAt ? " · checked " + ago(B.at) + ", no changes" : "") : "daily zip of every tab to the ops inbox",
+      backup: B.error ? "failed " + ago(B.failedAt || B.at) + (B.fails > 1 ? " (" + B.fails + " tries)" : "") + ": " + esc(String(B.error).slice(0, 80)) + " · retries hourly" : B.sentAt ? "last emailed " + ago(B.sentAt) + (B.at && B.at !== B.sentAt ? " · checked " + ago(B.at) + ", no changes" : "") : "daily zip of every tab to the ops inbox",
       trades: "finishes trades whose review is over", votes: "closes votes at their deadline, posts results", keepers: "opens + closes Signing Day on its dates", usage: "trims old rows · 7 AM recap of yesterday" };
     var be = (d.jobs || []).map(function (j) { return row(j.id, j.icon, j.name, j.id === "tick" ? tickSt : j.id === "backup" ? bk : hourly, JSUB[j.id] || ""); }).join("");
     var expD = R.tokenExp ? Math.round((new Date(R.tokenExp.replace(" UTC", "Z").replace(" ", "T")).getTime() - Date.now()) / 864e5) : null;
