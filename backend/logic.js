@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.29.0";
+var VERSION = "0.30.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -60,7 +60,7 @@ var WORDS_B = ["HAMMER","TORNADO","EXPRESS","RAMPAGE","CANNON","THUNDER","STAMPE
 
 // ---------------------------------------------------------------- HTTP
 function doGet(e) {
-  SH_ = {}; ROWS_ = {}; // fresh memo per request
+  SH_ = {}; ROWS_ = {}; rcReset_(); // fresh memo per request
   var p = (e && e.parameter) || {};
   try {
     if (p.action === "health") { var hh = health_(p.fresh === "1"); maybeTick_(); return json(hh); } // no tick trigger yet? the health pings drive it (mod_ops)
@@ -69,6 +69,7 @@ function doGet(e) {
     if (p.action === "phase") return json({ ok: true, phase: phase_() }); // 🍂 season / off-season switch (mod_ops), public so every phone + robot can read it
     return json({ ok: true, app: "SPL HQ", version: VERSION });
   } catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
+  finally { genCommit_(); }
 }
 
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
@@ -77,7 +78,7 @@ var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trade
 var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
 var BOT_T0_ = 0, T0_ = 0;
 function doPost(e) {
-  SH_ = {}; ROWS_ = {}; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
+  SH_ = {}; ROWS_ = {}; rcReset_(); T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
   var b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   var lock = null;
@@ -156,10 +157,10 @@ function doPost(e) {
       default:         return json({ ok: false, error: "unknown action" });
     }
   } catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
-  finally { if (lock) lock.releaseLock(); }
+  finally { genCommit_(); if (lock) lock.releaseLock(); }
 }
 
-function json(o) { if (BOT_T0_ && o && typeof o === "object") o._ms = Date.now() - BOT_T0_; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function json(o) { if (BOT_T0_ && o && typeof o === "object") { o._ms = Date.now() - BOT_T0_; o._rc = [RC_.h, RC_.m, RC_.ms]; } return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // ---------------------------------------------------------------- Sheet helpers
 var HEADS = {
@@ -187,7 +188,38 @@ var HEADS = {
 // ⚡ Per-request memo (one backend run = one request): a tab is opened and read once, not once per helper (auth_, rules_, desk_ …
 // each re-read Owners/Answers). Any write through append_/setRow_/dirty_ drops the tab's memo, so reads after a write are fresh.
 var SH_ = {}, ROWS_ = {};
-function dirty_(name) { delete ROWS_[name]; }
+function dirty_(name) { delete ROWS_[name]; DIRTY_[name] = 1; rcBump_(name); }
+// ⚡ Shared row cache (Mike 11/29 draft-night rehearsal: a board read spent ~2 s just opening Sheet tabs, 12 phones at once). The hot tabs'
+// rows live in CacheService under a per-tab generation: every write (dirty_) bumps it right away and again at the end of the request after
+// SpreadsheetApp.flush() (genCommit_, called by doPost/doGet/tick/menuCheck), so no phone reads rows older than the last finished write.
+// A tab this request already wrote reads the Sheet itself. Rows expire after RC_TTL s, so a hand edit in the Sheet shows within 2 min.
+// Dates survive the round trip ({$d: ms}). Too big (> RC_MAXCH chunks) = no cache for that tab, just the Sheet as before.
+var RC_TABS = { Owners: 1, Answers: 1, Chat: 1, Offers: 1, Picks: 1, Drafts: 1, DraftPicks: 1, Reactions: 1, Votes: 1, Block: 1, Ballots: 1, Questions: 1, HomeCards: 1, Matters: 1 };
+var RC_TTL = 120, RC_CH = 30000, RC_MAXCH = 12, GEN_ = null, DIRTY_ = {}, RC_ = { h: 0, m: 0, ms: 0 };
+function rcReset_() { GEN_ = null; DIRTY_ = {}; RC_ = { h: 0, m: 0, ms: 0 }; }
+function rcBump_(name) { if (!RC_TABS[name]) return; var g = Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  try { CacheService.getScriptCache().put("g:" + name, g, 21600); if (GEN_) GEN_[name] = g; } catch (e) {} }
+function genCommit_() { var t = Object.keys(DIRTY_); if (!t.length) return; try { SpreadsheetApp.flush(); } catch (e) {} t.forEach(rcBump_); DIRTY_ = {}; }
+function rcEnc_(v) { return v.map(function (r) { return r.map(function (x) { return Object.prototype.toString.call(x) === "[object Date]" ? { $d: x.getTime() } : x; }); }); }
+function rcDec_(v) { return v.map(function (r) { return r.map(function (x) { return x && typeof x === "object" && x.$d != null ? new Date(x.$d) : x; }); }); }
+function rcRead_(name) {
+  var c = null, g = null, base = "";
+  if (RC_TABS[name] && !DIRTY_[name]) try {
+    c = CacheService.getScriptCache();
+    if (!GEN_) { var ks = Object.keys(RC_TABS), got = c.getAll(ks.map(function (k) { return "g:" + k; })) || {}; GEN_ = {}; ks.forEach(function (k) { if (got["g:" + k]) GEN_[k] = got["g:" + k]; }); }
+    g = GEN_[name]; if (!g) { rcBump_(name); g = GEN_[name]; }
+    base = "r:" + name + ":" + g;
+    var want = [base + ":n"]; for (var i = 0; i < 4; i++) want.push(base + ":" + i);
+    var hit = c.getAll(want) || {}, n = Number(hit[base + ":n"] || 0);
+    if (n > 0) { var more = []; for (var j = 4; j < n; j++) more.push(base + ":" + j); if (more.length) { var h2 = c.getAll(more) || {}; Object.keys(h2).forEach(function (k) { hit[k] = h2[k]; }); }
+      var parts = []; for (var q = 0; q < n; q++) { if (hit[base + ":" + q] == null) { parts = null; break; } parts.push(hit[base + ":" + q]); }
+      if (parts) { RC_.h++; return rcDec_(JSON.parse(parts.join(""))); } }
+  } catch (e) { c = null; }
+  var t0 = Date.now(), v = sheet_(name).getDataRange().getValues(); RC_.m++; RC_.ms += Date.now() - t0;
+  if (c && g) try { var s = JSON.stringify(rcEnc_(v)), m = Math.ceil(s.length / RC_CH) || 1;
+    if (m <= RC_MAXCH) { var put = {}; for (var x = 0; x < m; x++) put[base + ":" + x] = s.slice(x * RC_CH, (x + 1) * RC_CH); put[base + ":n"] = String(m); c.putAll(put, RC_TTL); } } catch (e) {}
+  return v;
+}
 function sheet_(name) {
   if (SH_[name]) return SH_[name];
   var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
@@ -200,7 +232,7 @@ function sheet_(name) {
   return (SH_[name] = sh);
 }
 function rows_(name) {
-  if (!ROWS_[name]) ROWS_[name] = sheet_(name).getDataRange().getValues();
+  if (!ROWS_[name]) ROWS_[name] = rcRead_(name);
   var v = ROWS_[name].slice(), h = v.shift();
   return v.map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i]; }); return o; });
 }
@@ -366,7 +398,7 @@ function health_(fresh) {
   return out;
 }
 function menuCheck() {
-  SH_ = {}; ROWS_ = {};
+  SH_ = {}; ROWS_ = {}; rcReset_();
   var added = seedOwners_(), boot = "";
   var mike = owners_().filter(function (o) { return o.owner === "murello"; })[0];
   // Until Mike has signed in once, every setup check makes him a fresh passphrase (the alert is easy to close by accident).
@@ -380,19 +412,20 @@ function menuCheck() {
     "\nEmails left today: " + h.mailLeft + boot);
 }
 function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup, checks, alerts (mod_ops) + Signing Day clock (mod_keepers) + usage + trade review + votes; one journal line per run (Ops desk)
-  SH_ = {}; ROWS_ = {}; var o = null, x = {};
+  SH_ = {}; ROWS_ = {}; rcReset_(); var o = null, x = {};
   try { o = ops_tick_("trigger"); } catch (e) { o = { error: String(e) }; log_("tick_error", String(e)); }
   try { keepAnnounce_(); keepFinalize_(""); } catch (e) { x.k = "err"; log_("kfinal_error", String(e)); }
   try { var u = usageTick_() || {}; if (u.trimmed) x.ut = u.trimmed; if (u.digest) x.ud = u.digest; } catch (e) { x.u = "err"; log_("usage_error", String(e)); }
   try { x.t = tradeTick_(); x.v = votesTick_(); } catch (e) { x.t = "err"; log_("review_error", String(e)); }
   try { tickJournal_("trigger", o, x); } catch (e) {}
+  genCommit_();
 }
 
 // ---------------------------------------------------------------- parts: the rest of the backend, in this same scope
 // logic.js is the CORE (config, routing, Sheet helpers, sign-in, questions, health). The other parts live next to it as
 // backend/mod_*.js and are evaluated HERE, inside this function scope, so every function stays callable by plain name across
 // files. Why: Apps Script caches a file only under ~95 KB and logic.js had reached 83 KB (MAFFL hit the same wall at 91 KB;
-// this is its pattern, WS6). Each part is cached 5 min under VERSION (bump VERSION when you change any part) with a 6-hour
+// this is its pattern, WS6). Each part is cached 30 min under VERSION (bump VERSION when you change any part; all parts in one cache call, misses fetched in parallel) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
 var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board"];
@@ -401,17 +434,18 @@ function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);
   mail_("SPL HQ: backend/" + name + ".js on main doesn't compile", "The backend is running the last good copy of " + name + ".js (kept 6 hours). Revert or fix the last push to backend/" + name + ".js.");
 }
-function parts_() {
-  var c = CacheService.getScriptCache(), out = [];
-  PARTS.forEach(function (p) {
-    var k = "part_" + p + "@" + VERSION, src = c.get(k);
-    if (!src) {
-      var r = null; try { r = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/backend/" + p + ".js?t=" + Date.now(), { muteHttpExceptions: true }); } catch (e) {}
-      if (r && r.getResponseCode() === 200 && compiles_(r.getContentText())) { src = r.getContentText(); if (src.length < 95000) { c.put(k, src, 300); c.put("part_last_" + p, src, 21600); } }
+function parts_() { // one cache call for all parts; misses fetched in parallel (was 12 calls in a row on every request, 12 fetches in a row on a miss)
+  var c = CacheService.getScriptCache(), keys = PARTS.map(function (p) { return "part_" + p + "@" + VERSION; }), got = c.getAll ? (c.getAll(keys) || {}) : {}, miss = [];
+  PARTS.forEach(function (p, i) { if (got[keys[i]] == null && !c.getAll) got[keys[i]] = c.get(keys[i]); if (got[keys[i]] == null) miss.push(i); });
+  if (miss.length) {
+    var res = []; try { res = UrlFetchApp.fetchAll(miss.map(function (i) { return { url: "https://raw.githubusercontent.com/" + REPO + "/main/backend/" + PARTS[i] + ".js?t=" + Date.now(), muteHttpExceptions: true }; })); }
+    catch (e) { res = miss.map(function (i) { try { return UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/backend/" + PARTS[i] + ".js?t=" + Date.now(), { muteHttpExceptions: true }); } catch (x) { return null; } }); }
+    miss.forEach(function (i, j) { var p = PARTS[i], r = res[j], src = null;
+      if (r && r.getResponseCode() === 200 && compiles_(r.getContentText())) { src = r.getContentText(); if (src.length < 95000) { c.put(keys[i], src, 1800); c.put("part_last_" + p, src, 21600); } }
       else { src = c.get("part_last_" + p); if (!src) throw new Error("Couldn't load " + p + ".js (" + (r ? r.getResponseCode() : "network") + ")"); badPush_(p, r); }
-    }
-    out.push(src);
-  });
+      got[keys[i]] = src; });
+  }
+  var out = keys.map(function (k) { return got[k]; });
   return out.join("\n;\n");
 }
 eval(parts_()); // direct eval at the top level of this scope: the parts' functions and vars join it

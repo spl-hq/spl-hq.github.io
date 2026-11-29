@@ -34,12 +34,13 @@ function makeEnv(props, espn) {
   const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = mkSheet(n)), getSheets: () => Object.values(sheets),
     deleteSheet: s => { delete sheets[s.name]; }, getName: () => "SPL HQ App" };
   const G = {
-    SpreadsheetApp: { getActive: () => ss, getUi: () => ({ alert: m => { alerts.push(m); } }) },
+    SpreadsheetApp: { getActive: () => ss, flush: () => {}, getUi: () => ({ alert: m => { alerts.push(m); } }) },
     ContentService: { createTextOutput: t => ({ t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: { formatDate: (d) => new Date(d).toISOString().slice(0, 16).replace("T", " "), getUuid: () => require("crypto").randomUUID(), sleep: () => {}, newBlob: (t, ty, n) => ({ t, n }), zip: (b, n) => ({ zip: n, files: b.map(x => x.n) }),
       computeHmacSha256Signature: (t, k) => Array.from(require("crypto").createHmac("sha256", k).update(t).digest()).map(b => b > 127 ? b - 256 : b) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; },
+      getAll: ks => { const o = {}; ks.forEach(k => { if (cache[k] != null) o[k] = cache[k]; }); return o; }, putAll: (o) => { Object.assign(cache, o); } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     MailApp: { getRemainingDailyQuota: () => 99, sendEmail: (to, s, b) => mails.push(typeof to === "object" ? { to: to.to, s: to.subject, b: to.body, att: to.attachments } : { to, s, b }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => "spl.hq.ops@gmail.com" }) },
@@ -57,7 +58,7 @@ function makeEnv(props, espn) {
   const M = {};
   new Function(...Object.keys(G), "M", src)(...Object.values(G), M);
   const out = r => JSON.parse(r.t);
-  return { M, sheets, mails, alerts, props, get: p => out(M.doGet({ parameter: p })), post: b => out(M.doPost({ postData: { contents: JSON.stringify(b) } })) };
+  return { M, sheets, mails, alerts, props, cache, bust: () => Object.keys(cache).filter(k => /^[gr]:/.test(k)).forEach(k => delete cache[k]), get: p => out(M.doGet({ parameter: p })), post: b => out(M.doPost({ postData: { contents: JSON.stringify(b) } })) };
 }
 const espnOk = (url) => {
   if (/kona_player_info/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ players: [
@@ -239,7 +240,7 @@ ok(/backup after 48 h/.test(e.post({ action: "tradeact", token: mike, id: b1.off
 r = e.post({ action: "desk", token: mike }); ok(/Joe's call/.test(r.review.find(o => o.id === b1.offer.id).lock) && r.backupWaitH === 48, "desk tells Mike why it's locked");
 ok(e.post({ action: "desk", token: joeTok }).review.find(o => o.id === b1.offer.id).lock === "", "Joe can act on it");
 ok(/Joe's call/.test(e.post({ action: "trades", token: mike }).offers.find(o => o.id === b1.offer.id).lock), "trades feed carries the lock (reel card count)");
-const oc = e.sheets.Offers.rows[0].indexOf("updated_ts"), orow = e.sheets.Offers.rows.find(x => x[0] === b1.offer.id); orow[oc] = new Date(Date.now() - 49 * 36e5);
+const oc = e.sheets.Offers.rows[0].indexOf("updated_ts"), orow = e.sheets.Offers.rows.find(x => x[0] === b1.offer.id); orow[oc] = new Date(Date.now() - 49 * 36e5); e.bust();
 ok(e.post({ action: "tradeact", token: mike, id: b1.offer.id, decision: "approve" }).ok, "after 48 h Mike steps in as backup");
 // 12b · ⏳ trade review + 🚫 owner vetoes + 📏 drops + 🗳️ league votes (Mike 11/28)
 { const tok = id => e.post({ action: "login", pin: e.post({ action: "issue", token: mike, owner: id }).phrase }).token;
@@ -265,7 +266,7 @@ ok(e.post({ action: "tradeact", token: mike, id: b1.offer.id, decision: "approve
   e.post({ action: "respond", token: sm, id: v2.offer.id, decision: "accept" });
   e.post({ action: "tradeveto", token: six[0], id: v2.offer.id, on: true });
   ok(e.post({ action: "me", token: joeTok }).review === 1, "a veto vote Joe can rule on counts on his Desk button");
-  const H = e.sheets.Offers.rows[0], row = e.sheets.Offers.rows.find(x => x[0] === v2.offer.id); row[H.indexOf("review_ends")] = new Date(Date.now() - 6e4);
+  const H = e.sheets.Offers.rows[0], row = e.sheets.Offers.rows.find(x => x[0] === v2.offer.id); row[H.indexOf("review_ends")] = new Date(Date.now() - 6e4); e.bust();
   const t2 = e.post({ action: "trades", token: glen });
   ok(t2.offers.find(o => o.id === v2.offer.id).status === "APPROVED" && t2.picks.find(p => p.pid === "2027-R13-glen").owner === "smith", "review over, 1 veto: it goes through by itself");
   ok(chatHas(/Trade done: Glen gets/), "league chat: trade done");
@@ -285,7 +286,7 @@ ok(e.post({ action: "tradeact", token: mike, id: b1.offer.id, decision: "approve
   ok(e.post({ action: "me", token: joeTok }).review === 1, "…and onto Joe's Desk number");
   ok(e.post({ action: "voteopen", token: joeTok, id: idea.id, decline: true }).ok === false, "declining an idea needs a reason");
   ok(e.post({ action: "voteopen", token: joeTok, id: idea.id, kind: "rule", days: 7 }).ok && e.post({ action: "votes", token: sm }).open.length === 2, "Joe puts the idea to a vote");
-  const MH = e.sheets.Matters.rows[0], mrow = e.sheets.Matters.rows.find(x => x[0] === mv.id); mrow[MH.indexOf("closes")] = new Date(Date.now() - 6e4);
+  const MH = e.sheets.Matters.rows[0], mrow = e.sheets.Matters.rows.find(x => x[0] === mv.id); mrow[MH.indexOf("closes")] = new Date(Date.now() - 6e4); e.bust();
   const vs = e.post({ action: "votes", token: glen }), closed = vs.past.find(m => m.id === mv.id);
   ok(closed && closed.status === "closed" && /^Passed: 6 Yes/.test(closed.result) === false && /^Failed: 6 Yes \(7 needed\)/.test(closed.result) && closed.who.glen === "No", "closed: 6 Yes isn't 7, names show");
   ok(chatHas(/Vote closed: “Bring back the Shoot Out in 2027” · Failed/), "league chat: result");
@@ -474,7 +475,7 @@ r = e.post({ action: "splpool", token: glen, y: 2026 }); ok(r.ok && r.statsYear 
   D3 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp);
   ok(!D3.clk.paused && D3.clk.ends > Date.now() + 115000, "running: round 1 turn gets 2:00");
   const row = e.sheets.Drafts.rows.findIndex(r => r[0] === sp), O = JSON.parse(e.sheets.Drafts.rows[row][6]);
-  O.clock.start = Date.now() - 131000; e.sheets.Drafts.rows[row][6] = JSON.stringify(O); // 2:00 + 10 s grace + 1 s ago
+  O.clock.start = Date.now() - 131000; e.sheets.Drafts.rows[row][6] = JSON.stringify(O); e.bust(); // 2:00 + 10 s grace + 1 s ago
   const was = D3.at; D3 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp);
   ok(D3.late.length === 1 && D3.late[0].n === was.n && D3.at.n !== was.n, "time's up + grace: the turn lapses, the next pick opens");
   ok(e.post({ action: "draftpick", token: joeTok, id: sp, k: D3.at.n - 1, choice: { player: "Next Guy", pos: "WR" } }).ok, "the next pick opens: its turn can be picked");
@@ -494,7 +495,7 @@ e.post({ action: "draftwipe", token: mike });
 { ok(/Ops only/.test(e.post({ action: "rehearse", token: joeTok, op: "start" }).error), "rehearsal: ops only");
   let R = e.post({ action: "rehearse", token: mike, op: "start" }); ok(R.ok && R.running && R.state.id, "ops starts a rehearsal (opens a rehearsal SPL Draft)");
   const mails0 = e.mails.length, chat0 = e.sheets.Chat.rows.length;
-  for (let i = 0; i < 4; i++) R = e.post({ action: "rehearse", token: mike, op: "step", secs: 50, ticks: 12 });
+  for (let i = 0; i < 6; i++) R = e.post({ action: "rehearse", token: mike, op: "step", secs: 50, ticks: 12 });
   ok(R.ok && R.state.n > 100 && R.state.act.drafts && R.state.act.trades, "bots hit drafts + trades (" + R.state.n + " requests)");
   ok(R.state.err === 0 && R.state.busy === 0, "no errors, no busy (" + JSON.stringify(R.state.errs) + ")");
   ok(R.state.picks >= 1 && R.draft.picks === R.state.picks, "bots pick when they're on the clock (" + R.state.picks + "; time stands still here, so a sleepy bot can stall the run)");
@@ -847,6 +848,17 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(e.post({ action: "reqdone", token: joe, id: x.requests[0].id }).error === "Ops only", "only ops dismisses");
   x = e.post({ action: "reqdone", token: mike, id: x.requests[0].id }); ok(x.ok && x.requests.length === 0, "✕ dismisses one");
 }
+// ⚡ Shared row cache (logic.js rcRead_): reads come from cache, writes bump the tab's generation, Dates survive
+{ const e = makeEnv({ ESPN_S2: "abc", SWID: "{X}" }, espnOk); e.M.menuCheck(); const mike = e.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[e.alerts.length - 1]) || [])[1] }).token;
+  e.post({ action: "chatsend", token: mike, room: "league", text: "first" }); e.post({ action: "chat", token: mike, room: "league" });
+  const g0 = e.cache["g:Chat"];
+  ok(Object.keys(e.cache).some(k => /^r:Owners:/.test(k)) && Object.keys(e.cache).some(k => /^r:Chat:/.test(k)), "hot tabs land in the row cache");
+  const cs = e.post({ action: "chatsend", token: mike, room: "league", text: "cache check" });
+  ok(cs.ok && g0 && e.cache["g:Chat"] !== g0, "a write bumps the tab's generation");
+  ok(e.post({ action: "chat", token: mike, room: "league" }).msgs.some(m => m.text === "cache check"), "next read sees the write (no stale rows)");
+  const k = Object.keys(e.cache).find(x => x === "r:Chat:" + e.cache["g:Chat"] + ":0");
+  ok(k && /\{"\$d":\d+\}/.test(e.cache[k]), "Dates kept as {$d} in the cache");
+  ok(e.post({ action: "me", token: mike }).ok, "sign-in check works from cached Owners"); }
 
 // 7 · size limit for the loader cache
 ok(src.length < 90000, "logic.js under 90 KB (" + src.length + ")");

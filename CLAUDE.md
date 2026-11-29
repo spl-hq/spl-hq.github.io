@@ -46,6 +46,7 @@ Never hand-edit robot-written gold: fix at the source (the app) and let the robo
 - Static history data is embedded in the app; the app may call **its own** backend. No other runtime fetches
   (no CDNs, no web fonts, no third-party APIs from the browser).
 - Every Sheet write is formula-guarded (`safe_`). Every user string rendered in the app is escaped (`esc`).
+- **Every Sheet write goes through `append_` / `setRow_` or calls `dirty_(tab)`**: hot tabs are served from a shared row cache (`rcRead_` in logic.js) and `dirty_` is what invalidates it. A new entry point (trigger, menu, doGet action) ends with `genCommit_()`. Hand edits in the Sheet show within 2 min.
 - Structural layout changes (tabs, navigation, page architecture) need Mike's OK. Content inside existing elements doesn't.
 - Keep each backend file under ~90 KB (Apps Script cache limit). The backend is split MAFFL-style: `logic.js` (core) evaluates
   `PARTS` (`mod_espn`, `mod_social`, `mod_trades`, `mod_drafts`, `mod_spldraft`, `mod_ops`, `mod_keepers`, `mod_usage`, `mod_votes`, `mod_qa`, `mod_home`, `mod_rehearse`, `mod_board`) in its own scope; new areas get their own `mod_*.js` + a PARTS entry.

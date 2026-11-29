@@ -580,7 +580,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.33.0";
+var APP_VERSION = "0.33.1";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -3978,11 +3978,14 @@ function issuePass(id, name, had) {
 // in a rehearsal SPL Draft: real parallel calls to itself (board every 4 s, trades every 10 s, chat, stars, picks on a fast clock, late picks,
 // pick trades). This phone drives it in ~40 s steps (stay on this page), shows progress live, then the report: speed, busy, errors per action.
 var RH = { on: false, until: 0 };
+function rhBad(t) { return t.why ? t.why.length > 0 : !!(t.err || t.busy || (t.batchP95 || 0) > 8000); }
 function rhReport(t, live) {
   if (!t) return '<p class="muted" style="margin:0">No rehearsal yet.</p>';
   var row = function (k, a) { return '<div class="kv" style="font-size:13px"><span style="flex:1;text-align:left">' + esc(k) + ' <small class="muted">×' + a.n + '</small></span><span class="mono">' + (a.p50 != null ? a.p50 + " / " + a.p95 + " ms" : "–") + (a.busy ? ' <span class="gold">' + a.busy + ' busy</span>' : '') + (a.err ? ' <span class="coral">' + a.err + ' err</span>' : '') + '</span></div>'; };
-  var v = t.err || t.busy || (t.batchP95 || 0) > 8000;
-  return (live ? '' : '<p style="margin:0 0 6px"><b class="' + (v ? "gold" : "lime") + '">' + (v ? "⚠️ Needs a look" : "✅ Held up") + '</b> <small class="muted">' + (t.ended ? ago(t.ended) : "") + '</small></p>') +
+  var v = rhBad(t), C = t.cache;
+  return (live ? '' : '<p style="margin:0 0 6px"><b class="' + (v ? "gold" : "lime") + '">' + (v ? "⚠️ Needs a look" : "✅ Held up") + '</b> <small class="muted">' + (t.ended ? ago(t.ended) : "") + '</small></p>' +
+      ((t.why || []).length ? '<p style="margin:0 0 6px;font-size:13px">Why: ' + t.why.map(esc).join(" · ") + '.</p>' : '')) +
+    (C ? '<p class="muted" style="margin:0 0 6px;font-size:12px">⚡ Sheet cache: ' + Math.round(100 * C.hits / (C.hits + C.reads)) + '% of tab reads skipped the Sheet' + (C.reads ? ' (a Sheet read took ' + C.ms + ' ms)' : '') + '.</p>' : '') +
     '<p style="margin:0 0 6px;font-size:13px">' + Math.round(t.secs / 60 * 10) / 10 + ' min · ' + t.n + ' calls · ' + t.picks + ' picks (' + t.late + ' late) · ' + (t.busy ? '<span class="gold">' + t.busy + ' busy</span>' : '0 busy') + ' · ' + (t.err ? '<span class="coral">' + t.err + ' errors</span>' : '0 errors') + '</p>' +
     '<p class="muted" style="margin:0 0 6px;font-size:12px">12 calls at once came back in ' + (t.batchP50 || "–") + ' ms typical, ' + (t.batchP95 || "–") + ' ms slow (worst ' + (t.batchMax || "–") + ' ms). Per call, time inside the backend (typical / slow):</p>' +
     Object.keys(t.act || {}).sort().map(function (k) { return row(k, t.act[k]); }).join("") +
@@ -3991,7 +3994,7 @@ function rhReport(t, live) {
 function loadRH() {
   var el = $("#opsRH"); if (!el) return;
   authed("rehearse", { op: "last" }).then(function (d) { if (!d.ok) throw new Error(d.error); var el = $("#opsRH"); if (!el) return;
-    var t = d.last; opsBadge("opsRH", d.running ? "running" : !t ? "not run" : (t.err || t.busy || (t.batchP95 || 0) > 8000) ? "needs a look" : "held up", d.running ? "confirm" : !t ? "current" : (t.err || t.busy) ? "confirm" : "ok");
+    var t = d.last; opsBadge("opsRH", d.running ? "running" : !t ? "not run" : rhBad(t) ? "needs a look" : "held up", d.running ? "confirm" : !t ? "current" : (t.err || t.busy) ? "confirm" : "ok");
     el.innerHTML = '<p style="margin:0 0 8px;font-size:13px">12 bot owners do draft night in a <b>rehearsal</b> SPL Draft: board every 4 s, trades every 10 s, stars, chat, picks on a fast clock (some fall asleep and pick late), pick trades for you to stamp. No emails, nothing in league chat. <b>Keep this page open</b> while it runs; open the draft room on another phone to watch.</p>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap">' + (d.running || RH.on ? '<button class="btn" onclick="rhStop()">⏹️ Stop + report</button>' : [2, 4, 8].map(function (m) { return '<button class="btn' + (m === 4 ? "" : " ghost") + '" onclick="rhStart(' + m + ')">▶️ ' + m + ' min</button>'; }).join("")) +
       (d.state ? '<a class="btn ghost" href="#droom=' + esc(d.state.id) + '">Open the room</a>' : '') + '</div><div id="rhLive" style="margin-top:10px">' + (d.running && d.state ? rhReport(d.state, 1) : '') + '</div>' +

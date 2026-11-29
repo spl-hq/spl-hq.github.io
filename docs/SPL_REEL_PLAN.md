@@ -6,6 +6,10 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · Draft night reads from a shared row cache** (Mike's first rehearsal: board reads ~2 s, a pick ~7 s under 12 phones). Claude's call:
+  cache Sheet rows (not whole responses) so the clock, lapses and the pick ledger still compute fresh on every read; invalidate by per-tab generation
+  on every write, double-bumped after flush. Hand edits in the Sheet show within 2 min. Rule added to CLAUDE.md: Sheet writes go through `append_`/`setRow_`/`dirty_`.
+
 - **2026-11-29 · Announcements + passphrase requests next; draft → ESPN waits for the rollover** (Mike: "let's build now"). Board → ESPN load
   was already built 11/27 (proven LM add, one batch from the desk); it can only be proven once ESPN rolls 19583/test to 2027, so it waits.
   League votes (v0.28) already covered "commish polls". Claude's calls: announcements are Home cards + chat + email (no separate pinned-chat

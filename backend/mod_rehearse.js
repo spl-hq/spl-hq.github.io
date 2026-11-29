@@ -68,7 +68,7 @@ function rehearse_(me, b) {
     });
     if (tk === 0 || !st.pool.length) add(ids[0], { action: "splpool", y: SEASON }, "splpool");
     if (last && last.status === "open") rhPicks_(st, last, add);
-    if (last && last.status === "open" && tk % 25 === 5) rhTrade_(st, last, add);
+    if (last && last.status === "open" && (st.bt || 0) - (st.tradeAt || 0) > 25000) { st.tradeAt = st.bt || 0; rhTrade_(st, last, add); }
     var t1 = Date.now(), res = []; try { res = UrlFetchApp.fetchAll(reqs); } catch (e) { st.stats.errs.push("fetchAll: " + String(e.message || e).slice(0, 120)); st.stats.err += reqs.length; }
     st.stats.batches.push(Date.now() - t1); if (st.stats.batches.length > 400) st.stats.batches.shift();
     res.forEach(function (r, k) {
@@ -76,6 +76,7 @@ function rehearse_(me, b) {
       try { body = JSON.parse(r.getContentText()); } catch (e) { body = null; }
       if (!body || r.getResponseCode() >= 400) { a.err++; st.stats.err++; if (st.stats.errs.length < 12) st.stats.errs.push(tag + ": HTTP " + r.getResponseCode() + " " + String(r.getContentText() || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) + " (if this is a Google sign-in page: set Script property EXEC_URL to the web app's /exec URL)"); return; }
       if (body._ms != null) { a.ms.push(body._ms); if (a.ms.length > 300) a.ms.shift(); }
+      if (Array.isArray(body._rc)) { st.stats.rh = (st.stats.rh || 0) + body._rc[0]; st.stats.rm = (st.stats.rm || 0) + body._rc[1]; st.stats.rms = (st.stats.rms || 0) + body._rc[2]; }
       if (body.busy) { a.busy++; st.stats.busy++; return; }
       if (!body.ok && !/Refreshing|is gone|isn't open|on the clock/.test(body.error || "")) { a.err++; st.stats.err++; if (st.stats.errs.length < 12) st.stats.errs.push(tag + ": " + String(body.error).slice(0, 100)); }
       if (tag === "drafts" && body.ok) last = (body.drafts || []).filter(function (x) { return x.id === st.id; })[0] || last;
@@ -84,6 +85,7 @@ function rehearse_(me, b) {
       if (tag === "offer" && body.ok && body.offer) st.offers.push(body.offer.id);
     });
     var wait = 1000 - (Date.now() - t1); if (wait > 0) Utilities.sleep(wait);
+    st.bt = (st.bt || 0) + Math.max(1000, Date.now() - t1); // bot time: real time, at least 1 s a round (the round sleeps up to 1 s)
   }
   st.steps++; rhPut_(st);
   return { ok: true, running: true, state: rhPub_(st), draft: last ? { status: last.status, picks: last.picks.length, of: last.turns.length } : null };
@@ -92,10 +94,11 @@ function rehearse_(me, b) {
 function rhPicks_(st, d, add) {
   var gone = {}; d.cells.forEach(function (c) { if (c.player) gone[pn_(c.player)] = 1; });
   var best = function () { for (var i = 0; i < st.pool.length; i++) if (!gone[pn_(st.pool[i][1])]) { gone[pn_(st.pool[i][1])] = 1; return st.pool[i]; } return [0, "Bot Player " + Math.floor(Math.random() * 1e5), "WR", "FA"]; };
-  var go = function (cell, tag) { var key = d.id + ":" + (cell.n - 1), now = st.tick;
-    if (st.pickAt[key] == null) { st.pickAt[key] = now + (tag === "late" ? 3 + Math.floor(Math.random() * 8) : 2 + Math.floor(Math.random() * 7)); if (tag === "pick" && Math.random() < RH_SLEEPY) st.asleep[key] = 1; }
-    if (now < st.pickAt[key] || (tag === "pick" && st.asleep[key])) return;
-    var p = best(); add(cell.owner, { action: "draftpick", id: d.id, k: cell.n - 1, choice: { player: p[1], pos: p[2], tm: p[3], pid: p[0] } }, tag); st.pickAt[key] = now + 6; };
+  // Seconds of real time (st.bt), not loop rounds (11/29 run: a round took ~5 s under load, so "2-8 rounds" meant 10-40 s and only 3 picks in 1.6 min).
+  var go = function (cell, tag) { var key = d.id + ":" + (cell.n - 1), now = st.bt || 0;
+    if (st.pickAt[key] == null) { st.pickAt[key] = now + 1000 * (tag === "late" ? 3 + Math.floor(Math.random() * 8) : 2 + Math.floor(Math.random() * 7)); if (tag === "pick" && Math.random() < RH_SLEEPY) st.asleep[key] = 1; }
+    if (now < st.pickAt[key] || (tag === "pick" && st.asleep[key] && now < st.pickAt[key] + 45000)) return; // asleep: the clock lapses him first (≤ 35 s); 45 s = wakes if the clock is paused
+    var p = best(); add(cell.owner, { action: "draftpick", id: d.id, k: cell.n - 1, choice: { player: p[1], pos: p[2], tm: p[3], pid: p[0] } }, tag); st.pickAt[key] = now + 6000; };
   if (d.at) go(d.at, "pick");
   (d.late || []).slice(0, 3).forEach(function (c) { go(c, "late"); });
 }
@@ -108,17 +111,24 @@ function rhTrade_(st, d, add) {
   var waiting = (st.offers || []).slice(-1)[0]; if (waiting) { var tr = offers_().filter(function (r) { return r.offer_id === waiting && r.status === "PROPOSED"; })[0];
     if (tr && st.toks[tr.to]) add(tr.to, { action: "respond", id: waiting, decision: "accept" }, "respond"); }
 }
+// Why a run "needs a look", in words (11/29: the card said "Needs a look" with 0 busy and 0 errors; it was the slow 12-at-once batch).
+function rhWhy_(r) { var w = [], pk = (r.act || {}).pick;
+  if (r.err) w.push(r.err + " call(s) failed"); if (r.busy) w.push(r.busy + " call(s) got \"server busy\"");
+  if ((r.batchP95 || 0) > 8000) w.push("12 phones at once waited " + Math.round(r.batchP95 / 100) / 10 + " s on a slow round (aim: under 8 s)");
+  if (pk && (pk.p95 || 0) > 5000) w.push("a pick took " + Math.round(pk.p95 / 100) / 10 + " s to land (aim: under 5 s)");
+  return w; }
 function pctl_(a, q) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; }
 function rhPub_(st) {
   var S = st.stats, act = {}; Object.keys(S.act).forEach(function (k) { var a = S.act[k]; act[k] = { n: a.n, p50: pctl_(a.ms, 0.5), p95: pctl_(a.ms, 0.95), max: pctl_(a.ms, 1), busy: a.busy, err: a.err }; });
   return { id: st.id, t0: st.t0, secs: Math.round((Date.now() - st.t0) / 1000), steps: st.steps, n: S.n, busy: S.busy, err: S.err, picks: S.picks, late: S.late,
-    batchP50: pctl_(S.batches, 0.5), batchP95: pctl_(S.batches, 0.95), batchMax: pctl_(S.batches, 1), act: act, errs: S.errs.slice(0, 12) };
+    batchP50: pctl_(S.batches, 0.5), batchP95: pctl_(S.batches, 0.95), batchMax: pctl_(S.batches, 1), act: act, errs: S.errs.slice(0, 12),
+    cache: (S.rh || 0) + (S.rm || 0) ? { hits: S.rh || 0, reads: S.rm || 0, ms: S.rm ? Math.round(S.rms / S.rm) : 0 } : null };
 }
 function rhStop_(me, st) {
   var c = CacheService.getScriptCache(); Object.keys(st.toks).forEach(function (o) { c.remove("bot:" + st.toks[o]); }); c.remove("rh:state");
   var n = 0; offers_().forEach(function (r, i) { if (r.status === "PROPOSED" && /Rehearsal bot/.test(String(r.note || ""))) { r.status = "WITHDRAWN"; r.reason = "Rehearsal over"; r.updated_ts = new Date(); delete r.giveO; delete r.getO; setRow_("Offers", i, r); n++; } });
   var rep = rhPub_(st); rep.ended = new Date().toISOString(); rep.by = me.owner; rep.withdrawn = n;
-  rep.verdict = rep.err > 0 || rep.busy > 0 || (rep.batchP95 || 0) > 8000 ? "watch" : "ok";
+  rep.why = rhWhy_(rep); rep.verdict = rep.why.length ? "watch" : "ok";
   setProp_("REHEARSAL_LAST", JSON.stringify(rep)); log_("rehearsal", "stop " + st.id + " · " + rep.n + " requests, " + rep.busy + " busy, " + rep.err + " errors, " + rep.picks + " picks, batch p95 " + rep.batchP95 + " ms");
   return { ok: true, running: false, last: rep };
 }
