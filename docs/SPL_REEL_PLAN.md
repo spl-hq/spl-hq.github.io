@@ -6,6 +6,8 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · Chat room header is sticky; app posts carry no "SPL HQ" label** (Mike). The gold-bordered centered bubble is the marker for
+  automated posts; the room's ‹ Chats stays on screen (sticky inside #view, not fixed) plus edge-swipe back.
 - **2026-11-29 · Desk = three pills; Usage is its own page; 🎯 Needs you retired** (Mike: it duplicated the sections; wants as much
   telemetry as possible with filters, top users, top pages). Ops pills: 🛠️ Ops desk · 📥 Commish (Joe) · 👀 Usage. Counting runs on the
   phone from raw rows so filters are instant; ops excluded by default.

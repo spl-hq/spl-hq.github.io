@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,10 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.2 · 💬 **Chat rooms: way back without scrolling + quieter robot posts** (Mike: "scroll all the way back up to the tiny back
+  button"; "SPL HQ on every automated entry is excessive"). The room header (‹ Chats + room name) is now sticky at the top of the room while
+  messages scroll, and a swipe right from the left edge goes back to Chats. Automated posts drop the "SPL HQ" label (the centered gold-bordered
+  bubble already says it's the app), and the Chats list preview shows just the text for them. SW `splhq-v117`.
 - 2026-11-29 · v0.34.1 (backend v0.31.0) · ⚡ **Rehearsal #2 → writes** (Mike: 4.4 min, 496 calls, 16 picks, 0 busy, 0 errors; ⚡ cache 90%; reads now
   ~0.2 s typical (were 2–3 s), 12-at-once 2.3 s (was 4.7). Still "Needs a look": **a pick took 7.2 s slow / 2.5 s typical**, offers, accepts, stars and
   chat 4–7 s slow). Reads were fixed; writes queue on the one script lock and each held it too long. **Fixes:** ① a write keeps the request's memo of the

@@ -273,6 +273,10 @@ nav.tabs .badge{position:absolute;top:2px;left:55%;background:var(--coral);color
 .msg .t{font:10px var(--mono);opacity:.6;margin-top:3px}
 .msg.del{opacity:.5;font-style:italic}
 .msg.hq{align-self:center;max-width:92%;background:var(--raised);border-color:var(--gold)}
+/* 💬 room header stays put while the messages scroll (Mike 11/29): ‹ Chats + room name, sticky at the top of #view (not fixed). */
+.chead{position:sticky;top:-14px;z-index:9;display:flex;align-items:center;gap:12px;margin:-14px -14px 10px;padding:10px 14px 8px;background:inherit;border-bottom:1px solid var(--line)}
+.chead .back{margin:0;white-space:nowrap;flex:none}
+.chead h2{margin:0;font-size:20px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .offer .grid{grid-template-columns:1fr 1fr}
 .composer{position:sticky;bottom:-28px;margin:0 -14px;background:var(--night);border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;z-index:9}
 .composer textarea{min-height:40px;max-height:120px;height:40px;flex:1;padding:9px 10px}
@@ -1729,7 +1733,7 @@ function takeChat(r) { CHAT.rooms = r.rooms || []; CHAT.mentions = r.mentions ||
 function pollRooms() { if (!ME || !store("token")) return Promise.resolve(); return authed("chat").then(function (r) { if (r.ok) takeChat(r); return r; }); }
 SCREENS.chat = function (room) {
   if (!ME) return '<h2>Chat</h2>' + needSignIn("to chat");
-  if (room) return back("chat", "Chat") + '<h2>' + roomIcon(room) + esc(roomName(room)) + '</h2>' +
+  if (room) return '<div class="chead">' + back("chat", "Chats") + '<h2>' + roomIcon(room) + esc(roomName(room)) + '</h2></div>' +
     (/^div:/.test(room) ? '<p class="muted" style="font-size:12px;margin:-4px 0 8px">Just your division: ' + divMembers().map(function (id) { return esc(ME && id === ME.owner ? "you" : oname(id)); }).join(", ") + '. Follows ESPN, so it changes with the Divisional Draft.</p>' : '') +
     '<div class="msgs" id="msgs"><p class="muted">Loading…</p></div>' +
     '<div class="composer"><div class="atlist" id="atlist" hidden></div><button class="atbtn" id="catb" aria-label="Mention someone">@</button><textarea id="cmsg" placeholder="Message · @ to tag" maxlength="500"></textarea><button class="btn" id="csend">Send</button></div>';
@@ -1762,7 +1766,7 @@ SCREENS.chat.after = function (room) {
       body.innerHTML = '<div class="card rooms"><div class="eyebrow">💬 Rooms</div>' + list.map(function (r) {
         var un = r.who !== ME.owner && r.last && new Date(r.last).getTime() > seen(r.room);
         return '<div class="kv" onclick="go(\'chat\',\'' + esc(r.room) + '\')"><span><b>' + roomIcon(r.room) + esc(roomName(r.room)) + '</b><br><small class="muted">' +
-          (r.text ? (r.who === "hq" ? "SPL HQ" : esc(oname(r.who))) + ': ' + esc(r.text) : /^div:/.test(r.room) ? "Just your division · no messages yet" : "No messages yet") + '</small></span><span>' + (un ? '<span class="unread">new</span>' : (r.last ? '<small class="muted">' + ago(r.last) + '</small>' : '')) + '</span></div>';
+          (r.text ? (r.who === "hq" ? "" : esc(oname(r.who)) + ': ') + esc(r.text) : /^div:/.test(r.room) ? "Just your division · no messages yet" : "No messages yet") + '</small></span><span>' + (un ? '<span class="unread">new</span>' : (r.last ? '<small class="muted">' + ago(r.last) + '</small>' : '')) + '</span></div>';
       }).join("") + '</div>' +
         (fresh.length ? '<div class="card"><div class="eyebrow">✉️ New message</div><div class="chips">' + fresh.map(function (o) {
           return '<button class="chip" onclick="go(\'chat\',\'' + dmRoom(o.id) + '\')">' + esc(o.name) + '</button>'; }).join("") + '</div></div>' : '');
@@ -1778,7 +1782,7 @@ SCREENS.chat.after = function (room) {
     var V = $("#view"), atBottom = V.scrollTop + V.clientHeight >= V.scrollHeight - 80, group = !/^dm:/.test(room);
     el.innerHTML = msgs.length ? msgs.map(function (m) {
       var mine = m.who === ME.owner;
-      if (m.who === "hq") return '<div class="msg hq"><div class="who">SPL HQ</div>' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>';
+      if (m.who === "hq") return '<div class="msg hq">' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>';
       var canDel = !m.del && (mine || (isRole("commish") && room === "league"));
       return '<div class="msg' + (mine ? " me" : "") + (m.del ? " del" : "") + (!mine && !m.del && tagsMe(m.text) ? " tagme" : "") + '"' + (canDel ? ' onclick="delMsg(\'' + esc(m.id) + '\')"' : '') + '>' +
         (!mine && group ? '<div class="who">' + atO(m.who) + '</div>' : '') + (m.del ? "Message deleted" : fmtText(m.text)) +
@@ -1795,6 +1799,10 @@ SCREENS.chat.after = function (room) {
     }).catch(function (e) { if (!navigator.onLine) return draw(); if ($("#msgs")) $("#msgs").innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; });
   };
   pull(); timers.push(setInterval(function () { if (!document.hidden) pull(); }, 8000));
+  // Swipe right from the left edge → back to Chats (Mike 11/29: no more scrolling up to the ‹ button).
+  var sx = null, sy = 0, mEl = $("#msgs");
+  mEl.addEventListener("touchstart", function (e) { var t = e.touches[0]; sx = t.clientX < 40 ? t.clientX : null; sy = t.clientY; }, { passive: true });
+  mEl.addEventListener("touchend", function (e) { if (sx === null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); sx = null; if (dx > 70 && dy < 60) go("chat"); }, { passive: true });
   window.delMsg = function (id) { if (!confirm("Delete this message?")) return; authed("chatdel", { id: id }).then(function (r) { if (!r.ok) throw new Error(r.error); pull(); }).catch(function (e) { toast(e.message); }); };
   // @ picker: tap @ (or type @) → chips of the owners in this room, filtered as you type; tap one → "@Handle ".
   var ta = $("#cmsg"), list = $("#atlist"), forced = false;
