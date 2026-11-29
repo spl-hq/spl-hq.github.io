@@ -35,6 +35,9 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · ops · 🎭 **Rehearsal #3: ✅ Held up** (Mike, 4.4 min, 590 calls, 17 picks (3 late), 0 busy, 0 errors). Pick 1.4 s typical / 2.7 s slow
+  (was 2.5 / 7.2), 12-at-once 2.2 s / 4.7 s, board reads 0.2 s, ⚡ cache 93%, 🚦 lock wait 88 ms typical / 1.9 s slow. Baseline for draft night: re-run
+  🎭 after any backend change that touches drafts, trades or chat. Still the slowest: offers and accepts (~3.4 s slow); fine for now.
 - 2026-11-29 · v0.34.3 · 🔁 **Trade cards lower profile** (Mike: "too tall, wasted space"). Offer cards roughly half the height: tighter
   padding, 14 px player lines without the 🏈 (🎟️ stays on picks), and the buttons, 💬 chat link (now just the owner's name) and time share
   one footer row instead of three stacked lines. SW `splhq-v118`.
