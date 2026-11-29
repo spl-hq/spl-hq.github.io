@@ -6,6 +6,11 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · SPL Draft: no on-the-clock emails; the pick clock waits on Joe** (Mike). Emails are for the other drafts only. The league's
+  SPL Draft clock today: **2 min in round 1, 1 min every round after; if an owner doesn't pick, a 10-second pause, then the next pick opens and
+  either owner can pick.** Not built: Mike asks Joe (Ops desk → 📋 Q&A) whether the app should run that clock. The 72 h review is for trades
+  around the other drafts; draft-day pick trades in the SPL Draft room keep the 10-minute review.
+
 - **2026-11-29 · SPL Draft room: pick trades in the room, board follows the ledger, ⭐ queue** (Mike: "trading of picks accounted for and easy",
   "players need a bit more info… don't crowd it", "a queue? or star a player, then a filter"). Claude's calls: stars *are* the queue (no separate
   ordered queue: the ⭐ filter in ESPN rank order + the top star on your clock card); one extra line per player ('26 points, per game, where he went);

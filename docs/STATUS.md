@@ -35,6 +35,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · backend v0.26.2 · 🔕 **No on-the-clock emails for the SPL Draft** (Mike): `onClock_` skips it; Divisional, Slot and Shoot Out still email.
 - 2026-11-29 · backend v0.26.1 · ⚡ **Trades read takes the write lock only when a review is over** (draft room reads trades every 10 s from every phone; before, each read grabbed the script lock and a draft pick could queue behind them).
 - 2026-11-29 · v0.31.0 (backend v0.26.0) · 📝 **SPL Draft room: pick trades, player lines, ⭐ list** (Mike).
   **🔁 Trade picks** (new room tab, open drafts): pick a team, tap your picks still to come + theirs (future-year picks too), send. Offers to you and

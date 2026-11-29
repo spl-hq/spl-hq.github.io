@@ -11,8 +11,8 @@
  *   · keepers fill each team's last empty cells (packet: "keepers fill each team's empty late-round slots") → skipped ("keeper").
  * Keepers come from gold Keeper_Contracts.csv on main (active, with KP for the draft season), i.e. after Signing Day's ledger run.
  * Every other cell is a turn. A pick = one player (from ESPN's player pool, or typed in when ESPN doesn't list him).
- * Noise control: league chat gets the open, each finished round and the end (not 190 posts); on-the-clock emails go out at most
- * once per 30 minutes per owner (notify_ room throttle), the Home card + room carry the rest.
+ * Noise control: league chat gets the open, each finished round and the end (not 190 posts); no on-the-clock emails at all (Mike 11/29:
+ * everyone is in the room), the room carries it.
  */
 var SPL_ROUNDS = 17;
 // Board cells: [owner, original owner, skip ("" | "keeper" | "tag"), keeper/tag player]. Index = overall pick − 1.

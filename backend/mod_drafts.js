@@ -79,7 +79,9 @@ function draftOpen_(me, b) {
   log_("draftopen", id + " " + kind + " " + mode + " " + season + " by " + me.owner);
   return { ok: true, id: id };
 }
-function onClock_(who, name, season, mode, id, quiet) { // quiet (SPL Draft): at most one email per owner per 30 min
+// No on-the-clock emails for the SPL Draft (Mike 11/29: everyone's in the room; emails are for the Divisional, Slot and Shoot Out drafts).
+function onClock_(who, name, season, mode, id, quiet) {
+  if (name === DRAFT_KINDS.spl.name) return;
   notify_(who, "draft", "You're on the clock: " + season + " " + name + (mode === "test" ? " (rehearsal)" : ""), "It's your pick in the " + season + " " + name + ".\n\nDraft room: " + APP_URL + "#droom=" + id, quiet ? "draft:" + id : undefined);
 }
 // Is this choice legal for the turn? Returns an error string or "".
