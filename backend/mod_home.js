@@ -3,12 +3,12 @@
  * Evaluated by logic.js (parts_) inside the core's own scope: every function and var here is callable by plain name from every
  * other file. Pushing it = deploying it. Bump VERSION in logic.js with any change here. Keep under ~90 KB.
  *
- * HomeCards tab: one row per (owner, kind, week, card id). kind: pin (⭐ Saved) · clr (✓ Done). html = the card as it looked when
+ * HomeCards tab: one row per (owner, kind, week, card id). kind: pin (⭐ Saved) · clr (✓ Done) · star (⭐ draft-room starred player, private). html = the card as it looked when
  * it was swiped (the app built it, values already escaped; only its own owner ever gets it back). Unsave / un-done deletes the row.
  * Done rows older than HOME_KEEP_DAYS are trimmed on write (the app shows Done for 7 days; the extra days keep that week's
  * cards off Home on every phone).
  */
-var HOME_KINDS = { pin: 1, clr: 1 }, HOME_KEEP_DAYS = 30, HOME_MAX = 200;
+var HOME_KINDS = { pin: 1, clr: 1, star: 1 }, HOME_KEEP_DAYS = 30, HOME_MAX = 300; // star = ⭐ a player in the SPL Draft room (w = draft season − 2000, id = player name)
 
 function homeGet_(me) {
   var out = [];

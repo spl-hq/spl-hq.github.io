@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.25.0";
+var VERSION = "0.26.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -25,6 +25,7 @@ function joeAnswer_(qid) { var cm = {}; owners_().forEach(function (o) { if (isR
 function rules_() {
   var py = joeAnswer_("pick_years"), kt = joeAnswer_("keeper_travels"), n = PICK_YEARS_OF[py] || 1, seasons = [];
   for (var i = 0; i < n; i++) seasons.push(FIRST_PICK_SEASON + i);
+  var od = typeof splOpen_ === "function" ? splOpen_() : 0; if (od && seasons.indexOf(od) < 0) seasons.unshift(od); // the SPL Draft on now: its picks trade in the room
   return { pickSeasons: seasons, pickYearsFrom: py ? "commish" : "default", contracts: /resets/i.test(kt || "") ? "resets" : "travels", contractsFrom: kt ? "commish" : "default" };
 }
 var APP_URL = "https://spl-hq.github.io/";
@@ -119,7 +120,7 @@ function doPost(e) {
       case "voteopen": return json(desk ? voteOpen_(me, b) : { ok: false, error: "Commish only" });
       case "votepractice": return json(isRole_(me, "ops") ? votePractice_(me) : { ok: false, error: "Ops only" });
       case "drafts":   return json(drafts_(me));
-      case "splpool":  return json(splPool_());
+      case "splpool":  return json(splPool_(b));
       case "reacts":   return json(reacts_(b.keys));
       case "react":    return json(react_(me, b));
       case "social":   return json(social_(me, b));

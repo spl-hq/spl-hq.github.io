@@ -28,15 +28,32 @@ function splCells_(season, slots) {
     for (var k = cells.length - 1; k >= 0 && left.length; k--) if (cells[k][0] === o && !cells[k][2]) { cells[k][2] = "keeper"; cells[k][3] = left.shift(); } });
   return cells;
 }
+// 🔁 Picks traded after the board opened (Mike 11/29: "trading of picks accounted for and easy"): every turn not yet used follows the
+// live pick ledger (Picks tab) at read time, so a pick trade approved mid-draft moves that cell on the board by itself. A used turn keeps
+// the owner who made the pick (checkSide_ refuses trading a used pick: splUsed_).
+function splLed_(season) { var led = {}; try { rows_("Picks").forEach(function (p) { if (Number(p.season) === Number(season)) led[p.round + ":" + p.original] = p.owner; }); } catch (e) {} return led; }
 function splState_(s, d) {
-  var cells = d.cellsA || [], turnAt = [];
+  var cells = d.cellsA || [], turnAt = [], led = splLed_(s.season);
   cells.forEach(function (c, k) { if (!c[2]) turnAt.push(k); });
+  turnAt.forEach(function (k, i) { var c = cells[k], p = s.picks[i], o = p ? p.owner : led[(Math.floor(k / 12) + 1) + ":" + c[1]]; if (o && o !== c[0]) cells[k] = [o, c[1], c[2], c[3]]; });
   s.rounds = SPL_ROUNDS; s.turns = turnAt.map(function (k) { return cells[k][0]; }); s.turnAt = turnAt;
   s.cells = cells.map(function (c, k) { var r = Math.floor(k / 12) + 1; return { n: k + 1, r: r, p: k % 12 + 1, owner: c[0], orig: c[1], skip: c[2], player: c[3] || "" }; });
   s.picks.forEach(function (p, i) { var c = s.cells[turnAt[i]]; if (c) { c.player = p.choice.player; c.pos = p.choice.pos || ""; c.tm = p.choice.tm || ""; c.by = p.by; } });
   s.clock = s.status === "open" ? s.turns[s.picks.length] || null : null;
   s.at = s.status === "open" ? s.cells[turnAt[s.picks.length]] || null : null;
   return s;
+}
+// The season of the SPL Draft that's open now (live first, else a rehearsal while trades are in test mode), or 0. Its picks stay tradeable during the draft (rules_),
+// and a picks-only trade of its picks gets the draft-day review (mod_trades: DRAFT_REVIEW_MIN).
+function splOpen_() { var live = 0, test = 0; try { draftRows_().forEach(function (d) { if (d.kind === "spl" && d.status === "open") { if (d.mode === "live") live = Number(d.season); else test = Number(d.season); } }); } catch (e) {} return live || (TRADE_MODE === "test" ? test : 0); }
+// Is this pick (season-R<round>-<original owner>) already used on an SPL Draft board (picked, a keeper's slot or the tag's 1st)? Error text or "".
+// Rehearsal boards count only while trades are in test mode (a forgotten rehearsal never blocks a real trade).
+function splUsed_(row) {
+  var y = Number(row.season), r = Number(row.round), msg = "";
+  draftRows_().forEach(function (d) { if (msg || d.kind !== "spl" || Number(d.season) !== y || !(d.status === "open" || (d.mode === "live" && d.status === "done")) || (d.mode === "test" && TRADE_MODE !== "test")) return;
+    var st = draftState_(d, rows_("DraftPicks")), c = st.cells.filter(function (x) { return x.r === r && x.orig === row.original; })[0];
+    if (c && (c.skip || c.player)) msg = "The " + y + " round " + r + " pick (" + oName_(row.original) + "'s) is already used on the " + (d.mode === "test" ? "rehearsal " : "") + "board (" + (c.skip === "keeper" ? "keeper " + c.player : c.skip === "tag" ? "Franchise Tag" : c.player) + ")."; });
+  return msg;
 }
 function splTaken_(s, name) { var n = pn_(name); return s.cells.filter(function (c) { return c.player && pn_(c.player) === n; })[0] || null; }
 function splCheck_(s, who, c) {
@@ -55,16 +72,25 @@ function splAfterPick_(s, n) {
   return st;
 }
 // 🧑‍🤝‍🧑 The player pool: ESPN's draft ranks (PPR), cached 6 h. Read-only, the real league.
-function splPool_() {
+// Each player also carries last season's line (Mike 11/29: "stats last year"): SPL-scored fantasy points (ESPN's appliedTotal for this
+// league's scoring) and points per game, for `y` = the season before the draft (the app sends it). Row: [id, name, pos, team, rank, pts, ppg, gp].
+function splPool_(b) {
+  var y = Math.floor(Number((b || {}).y) || SEASON); if (y < 2018 || y > SEASON + 1) y = SEASON;
   try {
-    return cacheJson_("splpool", 21600, function () {
+    return cacheJson_("splpool" + y, 21600, function () {
       var f = { players: { filterStatus: { value: ["FREEAGENT", "WAIVERS", "ONTEAM"] }, filterSlotIds: { value: [0, 2, 4, 6, 16, 23] }, limit: 450,
-        sortDraftRanks: { sortPriority: 100, sortAsc: true, value: "PPR" } } };
+        sortDraftRanks: { sortPriority: 100, sortAsc: true, value: "PPR" },
+        filterStatsForExternalIds: { value: [y] }, filterStatsForSourceIds: { value: [0] }, filterStatsForSplitTypeIds: { value: [0] } } };
       var d = espn_(READ_LEAGUE, "view=kona_player_info", { "X-Fantasy-Filter": JSON.stringify(f) });
+      var r1 = function (v) { return v == null || isNaN(v) ? null : Math.round(v * 10) / 10; };
       var list = (d.players || []).map(function (e) { var pl = e.player || e, rk = ((pl.draftRanksByRankType || {}).PPR || {}).rank;
-        return { id: pl.id || e.id, n: pl.fullName || "", pos: POS[pl.defaultPositionId] || "", tm: PRO[pl.proTeamId] || "FA", rk: rk || 999 }; })
+        var st = (pl.stats || []).filter(function (x) { return Number(x.seasonId) === y && x.statSourceId === 0 && (x.statSplitTypeId === 0 || x.statSplitTypeId == null) && !x.scoringPeriodId; })[0] || null;
+        var gp = st && st.stats && st.stats["210"] != null ? Math.round(st.stats["210"]) : null; // 210 = games played
+        var ppg = st ? (st.appliedAverage != null ? st.appliedAverage : gp ? st.appliedTotal / gp : null) : null;
+        return { id: pl.id || e.id, n: pl.fullName || "", pos: POS[pl.defaultPositionId] || "", tm: PRO[pl.proTeamId] || "FA", rk: rk || 999, pts: st ? r1(st.appliedTotal) : null, ppg: r1(ppg), gp: gp }; })
         .filter(function (p) { return p.n && p.pos && p.pos !== "K" && p.pos !== "P"; }).sort(function (a, b) { return a.rk - b.rk; });
-      return { ok: true, at: new Date().toISOString(), season: SEASON, players: list.map(function (p) { return [p.id, p.n, p.pos, p.tm, p.rk]; }) };
+      return { ok: true, at: new Date().toISOString(), season: SEASON, statsYear: y, withStats: list.filter(function (p) { return p.pts != null; }).length,
+        players: list.map(function (p) { return [p.id, p.n, p.pos, p.tm, p.rk, p.pts, p.ppg, p.gp]; }) };
     });
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 }

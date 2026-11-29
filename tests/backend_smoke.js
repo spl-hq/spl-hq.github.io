@@ -58,7 +58,8 @@ function makeEnv(props, espn) {
 }
 const espnOk = (url) => {
   if (/kona_player_info/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ players: [
-    { player: { id: 1, fullName: "Bijan Robinson", defaultPositionId: 2, proTeamId: 1, draftRanksByRankType: { PPR: { rank: 1 } } } },
+    { player: { id: 1, fullName: "Bijan Robinson", defaultPositionId: 2, proTeamId: 1, draftRanksByRankType: { PPR: { rank: 1 } },
+      stats: [{ seasonId: 2026, statSourceId: 0, statSplitTypeId: 0, scoringPeriodId: 0, appliedTotal: 312.44, appliedAverage: 18.38, stats: { "210": 17 } }, { seasonId: 2026, statSourceId: 1, statSplitTypeId: 0, appliedTotal: 999 }] } },
     { player: { id: 2, fullName: "Ja'Marr Chase", defaultPositionId: 3, proTeamId: 4, draftRanksByRankType: { PPR: { rank: 2 } } } },
     { player: { id: 3, fullName: "Some Kicker", defaultPositionId: 5, proTeamId: 4, draftRanksByRankType: { PPR: { rank: 3 } } } }] }) };
   if (/proTeamSchedules/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ settings: { proTeams: [{ id: 2, proGamesByScoringPeriod: { 12: [{ homeProTeamId: 2, awayProTeamId: 21, date: 1 }] } }] } }) };
@@ -444,6 +445,21 @@ ok(/is gone \(R1\.1/.test(pick("bijan  robinson").error), "same player twice ref
 for (let i = 2; i <= 12; i++) pick("Player " + i);
 ok(e.sheets.Chat.rows.some(x => x[6] === sp && /SPL Draft · Round 1: .*Bijan Robinson/.test(x[4])) && !e.sheets.Chat.rows.some(x => x[6] === sp && /pick 2:/.test(x[4])), "one chat post per round, not per pick");
 ok(e.post({ action: "draftundo", token: joeTok, id: sp }).ok && e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp).picks.length === 11, "undo works on the SPL board");
+// 🔁 Draft-day pick trades (Mike 11/29): picks-only trade of this draft's picks = 10-minute review; once approved, the board moves by itself
+{ const D1 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp), who = ["murello", "salerno", "glen", "hoosier"];
+  const cA = D1.cells.find(c => c.r === 3 && !c.skip && c.owner === "murello"), cB = D1.cells.find(c => c.r === 4 && !c.skip && c.owner === "glen");
+  const pidOf = c => "2027-R" + c.r + "-" + c.orig;
+  ok(/already used/.test(e.post({ action: "offer", token: mike, to: "glen", give: { picks: [pidOf(D1.cells.find(c => c.r === 1 && c.owner === "murello" && c.player))] }, get: { picks: [pidOf(cB)] } }).error || ""), "a pick already used on the board can't be traded");
+  const of = e.post({ action: "offer", token: mike, to: "glen", give: { picks: [pidOf(cA)] }, get: { picks: [pidOf(cB)] } });
+  ok(of.ok, "Mike offers his round 3 for Glen's round 4 mid-draft");
+  const ac = e.post({ action: "respond", token: glen, id: of.offer.id, decision: "accept" });
+  const mins = (new Date(ac.offer.reviewEnds) - Date.now()) / 6e4;
+  ok(ac.ok && mins > 8 && mins <= 10.1, "draft-day trade: on the wire for 10 minutes, not 72 hours (" + Math.round(mins) + " min)");
+  ok(e.sheets.Chat.rows.some(x => /Draft-day trade: .*in 10 minutes/.test(x[4])), "league chat says draft-day trade, 10 minutes");
+  ok(e.post({ action: "tradeact", token: joeTok, id: of.offer.id, decision: "approve" }).ok, "Joe can approve it early");
+  const D2 = e.post({ action: "drafts", token: owen }).drafts.find(x => x.id === sp);
+  ok(D2.cells[cA.n - 1].owner === "glen" && D2.cells[cB.n - 1].owner === "murello" && D2.turns[D2.turnAt.indexOf(cA.n - 1)] === "glen", "the board follows the pick ledger: both cells moved, turns too"); }
+r = e.post({ action: "splpool", token: glen, y: 2026 }); ok(r.ok && r.statsYear === 2026 && r.players[0][5] === 312.4 && r.players[0][6] === 18.4 && r.players[0][7] === 17, "player pool carries last season's points, per game, games");
 e.post({ action: "draftwipe", token: mike });
 
 // 15b · 🔒 Keeper Signing Day: scenarios + declarations (mod_keepers)

@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-28 by Claude (chat, v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,18 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.31.0 (backend v0.26.0) · 📝 **SPL Draft room: pick trades, player lines, ⭐ list** (Mike).
+  **🔁 Trade picks** (new room tab, open drafts): pick a team, tap your picks still to come + theirs (future-year picks too), send. Offers to you and
+  draft-day trades on the wire sit above the tabs (Accept/Decline, 🚫 Veto, commish ✅ Approve now). A picks-only trade of this draft's picks =
+  **10 minutes on the wire** (6 vetoes kill it, no 24 h challenge stretch; `DRAFT_REVIEW_MIN` in mod_trades); a future-year pick in it = the usual review.
+  **The board follows the pick ledger** at read time (`splState_`): every unused turn goes to whoever holds that pick now, so any approved pick
+  trade (room or Team → Trades) moves the board by itself. A pick already used on the board (picked, keeper, tag) can't be traded (`splUsed_`).
+  The open draft's season stays tradeable even past `pickSeasons` (`rules_` adds it). Room polls trades every 10 s (that read runs the review clock).
+  **Player lines:** each row adds last season's SPL-scored points + per game (ESPN, `splpool` y = draft season − 1) and where he went last year
+  (1.03 · Glen / 🔒 kept by Pete / undrafted, from player-history.js); tap the name for his player file.
+  **⭐ Stars = your queue:** ☆ on any row; ⭐ filter = your list still on the board in ESPN rank order (gone ones greyed with who took them);
+  your clock card shows the top one with **Draft him**. Private, follows your sign-in (mod_home kind `star`). Smoke +7. SW `splhq-v109`.
+  **Joe to confirm:** the 10-minute draft-day review (constitution says 72 h off-season).
 - 2026-11-29 · v0.30.3 · 📼 **Throwback card shows scores + who they had** (Mike: "Joe over Al isn't exciting"). The record says who it beat and the score, plus that team's 1st-round pick and best keeper that year; Closest / Beatdown tiles show the final and the winner's headliner; "10 years ago" lists the 3 closest games with scores and each side's headliner. New `faces` in `league-data.js` (built by `tools/build_data.py` from the draft boards + Keeper Matrix, so build-data.yml keeps it current). SW `splhq-v108`.
 - 2026-11-28 · v0.30.2 · 🏠 Last Home card: "Swipe each one: ← done, → save." starts on its own line (Mike); the "needs you" and "saved" notes get their own lines too. SW `splhq-v107`.
 - 2026-11-28 · v0.30.1 · 🏠 **Last Home card: just two links** (Mike). Dropped the 💬 Chat and ⚔️ Your game buttons; the "That's everything" card now has only Back to the top and How Home works. SW `splhq-v106`.

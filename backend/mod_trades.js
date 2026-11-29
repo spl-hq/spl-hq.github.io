@@ -55,6 +55,7 @@ function checkSide_(ownerId, side, picks) {
     if (!row) return "Unknown pick " + pk[j] + ".";
     if (row.owner !== ownerId) return oName_(ownerId) + " doesn't own that " + row.season + " round " + row.round + " pick.";
     if (Number(row.round) === 1 && row.original === ownerId && tagYear_(ownerId, String(row.season))) return oName_(ownerId) + " holds a franchise tag in " + row.season + ", so their own 1st can't be traded.";
+    var used = splUsed_(row); if (used) return used;
   }
   return "";
 }
@@ -109,16 +110,16 @@ function respond_(me, b) {
     var picks = seedPicks_(), err = checkSide_(r.from, r.giveO, picks) || checkSide_(r.to, r.getO, picks); if (err) return { ok: false, error: err };
     var dr = parseJ_(r.drops), dropsTo = cleanDrops_(b.drops), e2 = rosterRoom_(r.to, r.getO.players, r.giveO.players, dropsTo); if (e2) return { ok: false, error: e2, needDrops: true };
     r.drops = JSON.stringify({ from: dr.from || [], to: dropsTo });
-    r.status = "ACCEPTED"; r.review_ends = new Date(now.getTime() + reviewH_() * 36e5);
+    var dd = draftDay_(r); r.status = "ACCEPTED"; r.review_ends = new Date(now.getTime() + (dd ? DRAFT_REVIEW_MIN * 6e4 : reviewH_() * 36e5));
   } else return { ok: false, error: "Unknown answer" };
   r.updated_ts = now; r.by = me.owner; delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r);
   var o = findOffer_(b.id).row, room = dmRoom_(o.from, o.to);
   var ends = o.review_ends ? whenTxt_(o.review_ends) : "";
   botPost_(room, { accept: "✅ " + me.name + " accepted. It's on the trade wire for review until " + ends + " ET, then it goes through.", decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
   if (d === "accept") {
-    botPost_("league", "🤝 On the trade wire: " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
-      ". It goes through " + ends + " ET unless " + VETO_KILL + " owners veto it (Team → Trades).", o.offer_id);
-    mail_("SPL HQ · trade on the wire", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
+    botPost_("league", "🤝 " + (dd ? "Draft-day trade" : "On the trade wire") + ": " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
+      ". It goes through " + (dd ? "in " + DRAFT_REVIEW_MIN + " minutes" : ends + " ET") + " unless " + VETO_KILL + " owners veto it (" + (dd ? "the draft room" : "Team → Trades") + ").", o.offer_id);
+    if (!dd) mail_("SPL HQ · trade on the wire", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
   }
   if (d === "accept" || d === "decline") notify_(o.from, d === "accept" ? "accepted" : "declined", me.name + (d === "accept" ? " accepted your trade" : " declined your offer"),
     "You send " + sideText_(o.giveO) + "\n" + me.name + " sends " + sideText_(o.getO) + (d === "accept" ? "\n\nIt's on the trade wire until " + ends + " ET, then it goes through unless " + VETO_KILL + " owners veto it." : (o.reason ? "\n\n“" + o.reason + "”" : "")));
@@ -166,6 +167,12 @@ function approveTrade_(f, me, how) {
 // challenges; a challenge (the first veto) keeps the vote open at least 24 h. Vetoes are public (names on the trade) and can be taken back
 // while the review runs. Hourly tick + every trades/desk read process trades whose review is over.
 var REVIEW_H = { season: 24, offseason: 72 }, VETO_KILL = 6, CHALLENGE_MIN_H = 24, ROSTER_MAX = 17; // 17 = 10 starters + 7 bench (IR not counted)
+// 🔁 Draft-day pick trades (Mike 11/29: "trading of picks accounted for and easy"; Claude's call on the clock, for Joe to confirm): a picks-only
+// trade whose picks are all in the SPL Draft on right now is on the wire for DRAFT_REVIEW_MIN minutes, not 72 hours (everyone's in the room,
+// 2-3 hours start to finish). Same veto rule (6 kill it, no 24 h challenge extension); the commish can still approve early or negate.
+var DRAFT_REVIEW_MIN = 10;
+function draftDay_(r) { var y = splOpen_(), pk = (r.giveO.picks || []).concat(r.getO.picks || []);
+  return !!y && pk.length > 0 && !(r.giveO.players || []).length && !(r.getO.players || []).length && pk.every(function (pid) { return Number(String(pid).split("-")[0]) === y; }); }
 function reviewH_() { return phase_().phase === "offseason" ? REVIEW_H.offseason : REVIEW_H.season; }
 function reviewEnds_(r) { return r.review_ends ? new Date(r.review_ends).getTime() : new Date(r.updated_ts || r.ts).getTime() + REVIEW_H.season * 36e5; }
 function whenTxt_(d) { return Utilities.formatDate(new Date(d), "America/New_York", "EEE MMM d, h:mm a"); }
@@ -181,7 +188,7 @@ function tradeVeto_(me, b) {
   ballot_("trade:" + r.offer_id, me.owner, on ? "veto" : "off");
   var v = vetoesOf_(r.offer_id), deal = oName_(r.from) + " ⇄ " + oName_(r.to);
   if (on && !r.challenge_ts) { // the first veto opens the vote: the league hears about it
-    r.challenge_ts = now; var min = now.getTime() + CHALLENGE_MIN_H * 36e5; if (phase_().phase === "offseason" && reviewEnds_(r) < min) r.review_ends = new Date(min);
+    r.challenge_ts = now; var min = now.getTime() + CHALLENGE_MIN_H * 36e5; if (phase_().phase === "offseason" && reviewEnds_(r) < min && !draftDay_(r)) r.review_ends = new Date(min);
     delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r); f = findOffer_(r.offer_id); r = f.row;
     botPost_("league", "🚫 Veto vote on the " + deal + " trade: " + me.name + " wants it vetoed. " + VETO_KILL + " vetoes kill it; vote by " + whenTxt_(reviewEnds_(r)) + " ET in Team → Trades.", r.offer_id);
     [r.from, r.to].forEach(function (id) { notify_(id, "commish", "Veto vote on your trade", me.name + " started a veto vote on your trade with " + oName_(id === r.from ? r.to : r.from) + ". " + VETO_KILL + " vetoes kill it."); });

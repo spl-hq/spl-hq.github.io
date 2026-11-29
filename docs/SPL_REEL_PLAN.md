@@ -6,6 +6,11 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · SPL Draft room: pick trades in the room, board follows the ledger, ⭐ queue** (Mike: "trading of picks accounted for and easy",
+  "players need a bit more info… don't crowd it", "a queue? or star a player, then a filter"). Claude's calls: stars *are* the queue (no separate
+  ordered queue: the ⭐ filter in ESPN rank order + the top star on your clock card); one extra line per player ('26 points, per game, where he went);
+  draft-day pick trades get a 10-minute review in the room (Joe to confirm; the constitution's 72 h is for the off-season, not a 2-3 hour draft).
+  No auto-pick from the list (the commish still enters a pick for an absent owner).
 - **2026-11-29 · Throwback cards name the players, not just the owners** (Mike). Every past game on the card shows its score, and each team is remembered by its first SPL Draft pick that year (or its best keeper). No weekly player scores on file, so "headliner" = draft capital, not who scored that week.
 
 - **2026-11-28 · 🧠 SPL Trivia cards** (Mike: "fun facts that turn into a question to post the league"). A Home card asks the
