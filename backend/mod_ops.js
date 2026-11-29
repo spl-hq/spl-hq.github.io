@@ -117,7 +117,7 @@ function watchdog_(R) {
 function jsonProp_(k, d) { try { var v = prop_(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 
 // ② Backup: every tab as CSV, zipped, emailed to the ops account (the Sheet's own Google account) once a day when anything changed.
-function csv_(rows) {
+function backupCsv_(rows) { // own name: mod_keepers has a csv_ (parser) and parts share one scope
   return rows.map(function (r) { return r.map(function (v) { v = v instanceof Date ? v.toISOString() : String(v == null ? "" : v);
     return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\n");
 }
@@ -125,7 +125,7 @@ function backup_(force) {
   var st = jsonProp_("OPS_BACKUP", {}); if (!force && !st.error && hoursSince_(st.at) < 20) return st; // a failed one retries every tick
   try {
     var ss = SpreadsheetApp.getActive(), blobs = [], all = "", rows = 0, day = new Date().toISOString().slice(0, 10);
-    ss.getSheets().forEach(function (s) { var v = s.getDataRange().getValues(), t = csv_(v); all += s.getName() + "\n" + t + "\n"; rows += Math.max(0, v.length - 1);
+    ss.getSheets().forEach(function (s) { var v = s.getDataRange().getValues(), t = backupCsv_(v); all += s.getName() + "\n" + t + "\n"; rows += Math.max(0, v.length - 1);
       blobs.push(Utilities.newBlob(t, "text/csv", s.getName() + ".csv")); });
     var hash = hmac_(all, "spl-backup").slice(0, 16);
     st = { at: new Date().toISOString(), tabs: blobs.length, rows: rows, sentAt: st.sentAt || null, hash: st.hash || null, error: null };

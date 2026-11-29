@@ -868,4 +868,10 @@ ok(src.length < 90000, "logic.js under 90 KB (" + src.length + ")");
 Object.keys(parts).forEach(n => ok(parts[n].length < 90000, n + ".js under 90 KB (" + parts[n].length + ")"));
 ok(partFetches > 0, "core loaded its parts (" + Object.keys(parts).join(", ") + ")");
 
+// Parts share one scope: two top-level functions with the same name silently overwrite each other
+// (11/29: mod_keepers' csv_ parser replaced the backup's csv_ writer and the Sheet backup failed).
+{ const seen = {}, dup = [];
+  [["logic", src]].concat(Object.keys(parts).map(k => [k, parts[k]])).forEach(([f, t]) =>
+    (t.match(/^function [A-Za-z0-9_$]+/gm) || []).forEach(m => { const n = m.slice(9); if (seen[n]) dup.push(n + " (" + seen[n] + " + " + f + ")"); else seen[n] = f; }));
+  ok(!dup.length, "no function name defined twice across backend parts" + (dup.length ? ": " + dup.join(", ") : "")); }
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

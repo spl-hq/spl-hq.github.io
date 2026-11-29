@@ -35,6 +35,9 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · backend v0.30.3 · 💾 **Sheet backup fixed: real cause was a name clash** (Mike's screenshot: "parameters (number[],String,String) don't
+  match … Utilities.newBlob"). Parts share one scope, and `mod_keepers`' `csv_` (a CSV *parser*) overwrote `mod_ops`' `csv_` (the backup's CSV
+  *writer*). Renamed the writer `backupCsv_`. Smoke test now fails if any function name is defined twice across backend files.
 - 2026-11-29 · v0.34.0 (backend v0.30.2) · 👀 **Usage gets its own page** + desk pills (Mike: "Needs you just duplicates the sections").
   Ops sees three pills on top of every desk: 🛠️ Ops desk · 📥 Commish (Joe) · 👀 Usage (`#usage`). The page reads the raw Usage rows once
   (action `usage` + `raw`, ops only, last 90 days, ≤ 25k rows) and filters on the phone: range (Today / 7 / 30 / 90 days), one owner or
