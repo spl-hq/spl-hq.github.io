@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.27.0";
+var VERSION = "0.28.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -73,17 +73,19 @@ function doGet(e) {
 
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
-var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
-var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1 }; // rate-limited per owner
+var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
+var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1 }; // rate-limited per owner
+var BOT_T0_ = 0, T0_ = 0;
 function doPost(e) {
-  SH_ = {}; ROWS_ = {};
+  SH_ = {}; ROWS_ = {}; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
   var b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   var lock = null;
   try {
     if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
-    var me = auth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
-    if (WRITES[b.action] && !rate_(me.owner)) return json({ ok: false, error: "Slow down a little: too many sends this hour." });
+    var me = auth_(b.token) || botAuth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
+    if (me._bot) { var gate = botGate_(b); if (gate) return json({ ok: false, error: gate }); QUIET_ = true; BOT_T0_ = T0_; } // 🎭 rehearsal bots (mod_rehearse)
+    if (WRITES[b.action] && !me._bot && !rate_(me.owner)) return json({ ok: false, error: "Slow down a little: too many sends this hour." });
     if (!READS[b.action]) { lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
     var desk = isRole_(me, "commish") || isRole_(me, "ops");
     switch (b.action) {
@@ -132,6 +134,8 @@ function doPost(e) {
       case "draftpick": return json(draftPick_(me, b, desk));
       case "draftopen": return json(desk ? draftOpen_(me, b) : { ok: false, error: "Commish only" });
       case "draftundo": return json(desk ? draftUndo_(me, b) : { ok: false, error: "Commish only" });
+      case "draftclock": return json(desk ? splClock_(me, b) : { ok: false, error: "Commish only" }); // ⏱️ pause/resume/reset/+30/skip/set (mod_spldraft)
+      case "rehearse": return json(isRole_(me, "ops") ? rehearse_(me, b) : { ok: false, error: "Ops only" }); // 🎭 draft-night rehearsal (mod_rehearse)
       case "draftcancel": return json(desk ? draftCancel_(me, b) : { ok: false, error: "Commish only" });
       case "draftespn": return json(desk ? draftEspn_(me, b) : { ok: false, error: "Commish only" });
       case "draftespnsync": return json(desk ? splEspnSync_(me, b) : { ok: false, error: "Commish only" });
@@ -151,7 +155,7 @@ function doPost(e) {
   finally { if (lock) lock.releaseLock(); }
 }
 
-function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function json(o) { if (BOT_T0_ && o && typeof o === "object") o._ms = Date.now() - BOT_T0_; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // ---------------------------------------------------------------- Sheet helpers
 var HEADS = {
@@ -384,7 +388,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
 // this is its pattern, WS6). Each part is cached 5 min under VERSION (bump VERSION when you change any part) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
-var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home"];
+var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse"];
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }
 function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);

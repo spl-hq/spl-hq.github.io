@@ -43,13 +43,16 @@ function makeEnv(props, espn) {
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     MailApp: { getRemainingDailyQuota: () => 99, sendEmail: (to, s, b) => mails.push(typeof to === "object" ? { to: to.to, s: to.subject, b: to.body, att: to.attachments } : { to, s, b }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => "spl.hq.ops@gmail.com" }) },
+    ScriptApp: { getService: () => ({ getUrl: () => "https://script.google.com/macros/s/TEST/exec" }) },
     UrlFetchApp: { fetch: (url, o) => { const m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/backend\/(mod_\w+)\.js/.exec(url);
       if (m) { partFetches++; return { getResponseCode: () => 200, getContentText: () => parts[m[1]] }; }
       if (/api\.github\.com/.test(url)) return ghFetch(url, o);
       if (/spl-hq\.github\.io\/\?|main\/index\.html/.test(url)) { const v = /raw\.githubusercontent/.test(url) ? GH.main : GH.live; return { getResponseCode: () => 200, getContentText: () => 'var APP_VERSION = "' + v + '";' }; }
       const g = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/data\/([\w.]+)\?/.exec(url); // gold CSVs from the working tree
       if (g) return { getResponseCode: () => 200, getContentText: () => fs.readFileSync(path.join(__dirname, "..", "data", g[1]), "utf8") };
-      return espn(url, o); } }
+      return espn(url, o); },
+      // 🎭 rehearsal: parallel calls to this web app = nested doPost calls here
+      fetchAll: reqs => reqs.map(r => { const t = M.doPost({ postData: { contents: r.payload } }).t; return { getResponseCode: () => 200, getContentText: () => t }; }) }
   };
   const M = {};
   new Function(...Object.keys(G), "M", src)(...Object.values(G), M);
@@ -463,6 +466,46 @@ ok(e.post({ action: "draftundo", token: joeTok, id: sp }).ok && e.post({ action:
   const D2 = e.post({ action: "drafts", token: owen }).drafts.find(x => x.id === sp);
   ok(D2.cells[cA.n - 1].owner === "glen" && D2.cells[cB.n - 1].owner === "murello" && D2.turns[D2.turnAt.indexOf(cA.n - 1)] === "glen", "the board follows the pick ledger: both cells moved, turns too"); }
 r = e.post({ action: "splpool", token: glen, y: 2026 }); ok(r.ok && r.statsYear === 2026 && r.players[0][5] === 312.4 && r.players[0][6] === 18.4 && r.players[0][7] === 17, "player pool carries last season's points, per game, games");
+// ⏱️ The pick clock (Mike 11/29): opens paused; time's up + grace → the turn lapses, the next pick opens, the late owner can still pick
+{ let D3 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp);
+  ok(D3.clk && D3.clk.paused && D3.clk.r1 === 120 && D3.clk.rest === 60 && D3.clk.grace === 10 && D3.clk.skip, "clock: 2:00 round 1, 1:00 after, 10 s grace, opens paused");
+  ok(/Commish only/.test(e.post({ action: "draftclock", token: owen, id: sp, op: "pause" }).error), "only the commish runs the clock");
+  ok(e.post({ action: "draftclock", token: joeTok, id: sp, op: "resume" }).ok, "commish starts the clock");
+  D3 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp);
+  ok(!D3.clk.paused && D3.clk.ends > Date.now() + 115000, "running: round 1 turn gets 2:00");
+  const row = e.sheets.Drafts.rows.findIndex(r => r[0] === sp), O = JSON.parse(e.sheets.Drafts.rows[row][6]);
+  O.clock.start = Date.now() - 131000; e.sheets.Drafts.rows[row][6] = JSON.stringify(O); // 2:00 + 10 s grace + 1 s ago
+  const was = D3.at; D3 = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp);
+  ok(D3.late.length === 1 && D3.late[0].n === was.n && D3.at.n !== was.n, "time's up + grace: the turn lapses, the next pick opens");
+  ok(e.post({ action: "draftpick", token: joeTok, id: sp, k: D3.at.n - 1, choice: { player: "Next Guy", pos: "WR" } }).ok, "the next pick opens: its turn can be picked");
+  const lp = e.post({ action: "draftpick", token: joeTok, id: sp, k: was.n - 1, choice: { player: "Late Guy", pos: "RB" } });
+  ok(lp.ok && lp.draft.cells[was.n - 1].player === "Late Guy" && lp.draft.cells[was.n - 1].owner === was.owner && !lp.draft.late.length, "the lapsed turn can still be picked (for its owner)");
+  ok(e.sheets.Chat.rows.some(x => /Late pick: .*Late Guy/.test(x[4])), "league hears it was a late pick");
+  ok(/isn't open|Refreshing/.test(e.post({ action: "draftpick", token: joeTok, id: sp, k: 150, choice: { player: "Far Ahead" } }).error || ""), "a turn that isn't open can't be picked");
+  ok(e.post({ action: "draftclock", token: joeTok, id: sp, op: "pause" }).draft.clk.paused, "⏸️ pause");
+  let c = e.post({ action: "draftclock", token: joeTok, id: sp, op: "add", secs: 30 }).draft.clk; ok(c.paused && c.left > c.lim, "+30 s while paused");
+  c = e.post({ action: "draftclock", token: joeTok, id: sp, op: "set", r1: 90, rest: 45, grace: 0, skip: false }).draft.clk; ok(c.rest === 45 && c.grace === 0 && !c.skip, "change the timers + skip off");
+  const before = e.post({ action: "drafts", token: mike }).drafts.find(x => x.id === sp).at.n;
+  ok(e.post({ action: "draftclock", token: joeTok, id: sp, op: "skip" }).draft.at.n !== before, "⏭️ skip passes the turn now");
+  ok(e.post({ action: "draftclock", token: mike, id: sp, op: "reset" }).ok && e.post({ action: "draftclock", token: mike, id: sp, op: "resume" }).ok, "ops resets + resumes"); }
+e.post({ action: "draftwipe", token: mike });
+
+// 🎭 Draft-night rehearsal (mod_rehearse): 12 bot owners, real calls to the web app, report on the Ops desk
+{ ok(/Ops only/.test(e.post({ action: "rehearse", token: joeTok, op: "start" }).error), "rehearsal: ops only");
+  let R = e.post({ action: "rehearse", token: mike, op: "start" }); ok(R.ok && R.running && R.state.id, "ops starts a rehearsal (opens a rehearsal SPL Draft)");
+  const mails0 = e.mails.length, chat0 = e.sheets.Chat.rows.length;
+  for (let i = 0; i < 4; i++) R = e.post({ action: "rehearse", token: mike, op: "step", secs: 50, ticks: 12 });
+  ok(R.ok && R.state.n > 100 && R.state.act.drafts && R.state.act.trades, "bots hit drafts + trades (" + R.state.n + " requests)");
+  ok(R.state.err === 0 && R.state.busy === 0, "no errors, no busy (" + JSON.stringify(R.state.errs) + ")");
+  ok(R.state.picks >= 1 && R.draft.picks === R.state.picks, "bots pick when they're on the clock (" + R.state.picks + "; time stands still here, so a sleepy bot can stall the run)");
+  ok(R.state.act.drafts.p50 != null, "server time per call measured");
+  ok(e.mails.length === mails0, "bots email nobody");
+  ok(!e.sheets.Chat.rows.slice(chat0).some(x => x[2] !== "rehearsal"), "everything the bots set off stays in the rehearsal room (no league chat, no DMs)");
+  const stars = (e.sheets.HomeCards || { rows: [] }).rows.filter(x => x[1] === "star"); ok(stars.length > 0 && stars.every(x => Number(x[2]) === 99), "bot stars stay off the real list (w 99)");
+  ok(/rehearsal room only/.test(e.post({ action: "chatsend", token: "bot~x", room: "league", text: "hi" }).error || "") || /sign in/.test(e.post({ action: "chatsend", token: "bot~x", room: "league", text: "hi" }).error || ""), "a made-up bot token gets nowhere");
+  ok(!JSON.stringify(R).includes("bot~"), "bot tokens never leave the backend");
+  R = e.post({ action: "rehearse", token: mike, op: "stop" }); ok(R.ok && !R.running && R.last && R.last.verdict, "stop: report saved (" + (R.last && R.last.verdict) + ")");
+  ok(e.post({ action: "rehearse", token: mike, op: "last" }).last.n > 100, "Ops desk reads the last report"); }
 e.post({ action: "draftwipe", token: mike });
 
 // 15b · 🔒 Keeper Signing Day: scenarios + declarations (mod_keepers)
@@ -690,7 +733,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   x = w.post({ action: "opsx", token: wm, run: "tick" }); ok(x.did && x.did.ok && JSON.parse(w.props.OPS_TICK).by === "desk", "Run checks now from the desk");
   // 🔎 robot pages (Mike 11/28): what each robot is and what it did each run
   w.M.tick(); { const jl = JSON.parse(w.props.OPS_TICKLOG); ok(jl.length >= 2 && jl[0].by === "trigger" && "t" in jl[0] && "v" in jl[0] && jl[1].by === "desk", "tick journal: one line per run (trigger + desk), trades/votes counted"); }
-  ok(x.jobs.length === 6 && x.robots.list[0].icon, "desk feed lists the backend robots + icons");
+  ok(x.jobs.length === 7 && x.robots.list[0].icon, "desk feed lists the backend robots + icons");
   ok(w.post({ action: "oprobot", token: joeT, id: "ledger-sync.yml" }).ok === false, "robot pages are ops only");
   { const t1 = new Date(Date.now() - 2 * 3.6e6), t2 = new Date(Date.now() - 4 * 3.6e6);
     GH.runs["ledger-sync.yml"] = [{ id: 11, created_at: t1.toISOString(), run_started_at: t1.toISOString(), updated_at: new Date(t1.getTime() + 50e3).toISOString(), status: "completed", conclusion: "success", event: "schedule", html_url: "u1" },

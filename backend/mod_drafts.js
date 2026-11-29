@@ -103,6 +103,7 @@ function draftPick_(me, b, desk) {
   var f = findDraft_(String(b.id || "")); if (!f) return { ok: false, error: "Draft not found" };
   var s = draftState_(f.row, rows_("DraftPicks")); if (s.status !== "open") return { ok: false, error: "This draft is " + s.status + "." };
   if (b.n != null && Number(b.n) !== s.picks.length + 1) return { ok: false, error: "That pick was already made. Refreshing." , stale: true };
+  if (s.kind === "spl") return splPick_(me, b, desk, f, s); // the SPL board (cells, late picks, the clock): mod_spldraft
   var who = s.clock; if (who !== me.owner && !desk) return { ok: false, error: oName_(who) + " is on the clock." };
   var c = s.kind === "spl" ? splChoice_(b) : s.kind === "slot" ? { slot: Number((b.choice || {}).slot) } : s.kind === "shootout" ? { opp: String((b.choice || {}).opp || "") } : { pick: String((b.choice || {}).pick || ""), into: String((b.choice || {}).into || "") };
   var err = draftCheck_(s, who, c); if (err) return { ok: false, error: err };
@@ -112,14 +113,13 @@ function draftPick_(me, b, desk) {
   if (s.kind === "shootout") { var left = s.unmatched.filter(function (x) { return x !== who && x !== c.opp; });
     if (left.length === 2) { auto = { owner: left[0], opp: left[1] }; append_("DraftPicks", [s.id, n + 1, left[0], JSON.stringify({ opp: left[1] }), now, "auto", "last two"]); }
     done = left.length <= 2; nxt = done ? null : left[0]; }
-  if (s.kind !== "spl") botPost_("league", "🗓️ " + (s.mode === "test" ? "🧪 " : "") + s.name + " · pick " + n + ": " + oName_(who) + " " + choiceText_(s, who, c) + (me.owner !== who ? " (entered by " + me.name + ")" : "") +
+  botPost_("league", "🗓️ " + (s.mode === "test" ? "🧪 " : "") + s.name + " · pick " + n + ": " + oName_(who) + " " + choiceText_(s, who, c) + (me.owner !== who ? " (entered by " + me.name + ")" : "") +
     (auto ? ". That leaves " + oName_(auto.owner) + " vs " + oName_(auto.opp) + "." : "") + (done ? "" : ". On the clock: " + oName_(nxt) + "."), s.id);
   if (done) { var r = cleanRow_(f.row); r.status = "done"; r.updated_ts = now; setRow_("Drafts", f.idx, r);
-    if (s.kind === "spl") { splAfterPick_(s, n); botPost_("league", "🏁 " + (s.mode === "test" ? "🧪 Rehearsal " : "") + "The " + s.season + " SPL Draft is in the books. Every board: SPL HQ → League → Drafts.", s.id); } else
     if (s.kind === "shootout") { var fin = draftState_(findDraft_(s.id).row, rows_("DraftPicks"));
       botPost_("league", "🏁 " + (s.mode === "test" ? "🧪 Rehearsal " : "") + s.season + " Shoot Out, Week 14: " + fin.pairs.map(function (p) { return oName_(p[0]) + " vs " + oName_(p[1]); }).join(" · ") + ". Highest score takes the Shoot Out pot.", s.id); }
     else botPost_("league", "🏁 " + (s.mode === "test" ? "🧪 Rehearsal " : "") + s.season + " " + s.name + " is done. Results: SPL HQ → League → Drafts.", s.id); }
-  else { var r2 = cleanRow_(f.row); r2.updated_ts = now; setRow_("Drafts", f.idx, r2); if (s.kind === "spl") splAfterPick_(s, n); onClock_(nxt, s.name, s.season, s.mode, s.id, s.kind === "spl"); }
+  else { var r2 = cleanRow_(f.row); r2.updated_ts = now; setRow_("Drafts", f.idx, r2); onClock_(nxt, s.name, s.season, s.mode, s.id); }
   log_("draftpick", s.id + " #" + n + " " + who + " " + JSON.stringify(c) + " by " + me.owner);
   return { ok: true, draft: draftState_(findDraft_(s.id).row, rows_("DraftPicks")) };
 }
@@ -133,6 +133,7 @@ function draftUndo_(me, b) { // commish: take back the last pick (reopens a fini
     sheet_("DraftPicks").deleteRow(last + 2); if (prev >= 0) { sheet_("DraftPicks").deleteRow(prev + 2); p = sel[prev]; } }
   else sheet_("DraftPicks").deleteRow(last + 2);
   var r = cleanRow_(f.row); r.status = "open"; r.updated_ts = new Date(); setRow_("Drafts", f.idx, r);
+  if (r.kind === "spl") splUndone_(r.draft_id); // the turn back on the clock gets full time
   botPost_("league", "↩️ " + (r.mode === "test" ? "🧪 " : "") + (DRAFT_KINDS[r.kind] || {}).name + ": pick " + p.n + " (" + oName_(p.owner) + ") taken back by " + me.name + ". " + oName_(p.owner) + " is on the clock again.", r.draft_id);
   log_("draftundo", r.draft_id + " #" + p.n + " by " + me.owner);
   return { ok: true };

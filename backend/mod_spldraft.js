@@ -5,7 +5,7 @@
  * change here (parts are cached under VERSION). Keep under ~90 KB.
  *
  * The SPL Draft (constitution §B, §F, §J): 17 rounds, snake, 12 slots in Slot Draft order. When the commish opens it the board is
- * built once and stored with the draft:
+ * built once and stored with the draft (plus the pick clock, below):
  *   · each cell's owner = the pick ledger (Picks tab) for that season/round/original owner, so traded picks land with their new owner;
  *   · a Franchise Tag costs the tagging owner's ORIGINAL 1st-round pick (every year of the tag) → that cell is skipped ("tag");
  *   · keepers fill each team's last empty cells (packet: "keepers fill each team's empty late-round slots") → skipped ("keeper").
@@ -32,17 +32,102 @@ function splCells_(season, slots) {
 // live pick ledger (Picks tab) at read time, so a pick trade approved mid-draft moves that cell on the board by itself. A used turn keeps
 // the owner who made the pick (checkSide_ refuses trading a used pick: splUsed_).
 function splLed_(season) { var led = {}; try { rows_("Picks").forEach(function (p) { if (Number(p.season) === Number(season)) led[p.round + ":" + p.original] = p.owner; }); } catch (e) {} return led; }
+// ⏱️ The pick clock (Mike 11/29: "add the clock for all to see"; the league's rule): 2 min in round 1, 1 min after. Time's up → a short grace
+// (10 s), then the turn LAPSES: the next pick opens, and the late owner can still pick his lapsed turn any time (either can pick). The backend
+// keeps the clock; phones only draw it. Stored in the draft's order JSON as `clock`:
+//   { r1, rest, grace (seconds), skip (lapse when time's up; off = overtime counts up, nobody is skipped), paused, start (ms: this turn's
+//     clock started), left (ms to the deadline when paused; null = full time), lapsed: [cell index] }.
+// Reads apply lapses virtually (by the time now); every write materializes them first (splClkRun_), so reads and writes agree.
+// A new draft opens PAUSED: the commish starts the clock from the room (🎛️ controls).
+var SPL_CLK = { r1: 120, rest: 60, grace: 10, skip: true };
+function splClk_(d) { var o = parseJ_(d.order), c = (o && o.clock) || {};
+  return { r1: c.r1 != null ? Number(c.r1) : SPL_CLK.r1, rest: c.rest != null ? Number(c.rest) : SPL_CLK.rest, grace: c.grace != null ? Number(c.grace) : SPL_CLK.grace,
+    skip: c.skip != null ? !!c.skip : SPL_CLK.skip, paused: c.paused != null ? !!c.paused : true, start: Number(c.start) || new Date(d.ts).getTime() || Date.now(),
+    left: c.left == null ? null : Number(c.left), lapsed: Array.isArray(c.lapsed) ? c.lapsed.map(Number) : [] }; }
+function splLim_(ck, k) { return (Math.floor(k / 12) === 0 ? ck.r1 : ck.rest) * 1000; }
+// The turn on the clock: the first turn not picked and not lapsed (null = none left).
+function splPtr_(turnAt, filled, ck) { var lp = {}; ck.lapsed.forEach(function (k) { lp[k] = 1; }); for (var i = 0; i < turnAt.length; i++) if (!filled[turnAt[i]] && !lp[turnAt[i]]) return turnAt[i]; return null; }
+// Lapse every turn whose time + grace is over (only while running and skip is on). Mutates ck; returns the pointer.
+function splClkRun_(ck, turnAt, filled, now) {
+  var ptr = splPtr_(turnAt, filled, ck);
+  if (ck.paused || !ck.skip || ck.r1 <= 0 || ck.rest <= 0) return ptr;
+  for (var guard = 0; ptr != null && guard < 250; guard++) {
+    var due = ck.start + splLim_(ck, ptr) + ck.grace * 1000; if (now < due) break;
+    ck.lapsed.push(ptr); ck.start = due; ptr = splPtr_(turnAt, filled, ck);
+  }
+  return ptr;
+}
 function splState_(s, d) {
-  var cells = d.cellsA || [], turnAt = [], led = splLed_(s.season);
-  cells.forEach(function (c, k) { if (!c[2]) turnAt.push(k); });
-  turnAt.forEach(function (k, i) { var c = cells[k], p = s.picks[i], o = p ? p.owner : led[(Math.floor(k / 12) + 1) + ":" + c[1]]; if (o && o !== c[0]) cells[k] = [o, c[1], c[2], c[3]]; });
-  s.rounds = SPL_ROUNDS; s.turns = turnAt.map(function (k) { return cells[k][0]; }); s.turnAt = turnAt;
-  s.cells = cells.map(function (c, k) { var r = Math.floor(k / 12) + 1; return { n: k + 1, r: r, p: k % 12 + 1, owner: c[0], orig: c[1], skip: c[2], player: c[3] || "" }; });
-  s.picks.forEach(function (p, i) { var c = s.cells[turnAt[i]]; if (c) { c.player = p.choice.player; c.pos = p.choice.pos || ""; c.tm = p.choice.tm || ""; c.by = p.by; } });
-  s.clock = s.status === "open" ? s.turns[s.picks.length] || null : null;
-  s.at = s.status === "open" ? s.cells[turnAt[s.picks.length]] || null : null;
+  var raw = d.cellsA || [], turnAt = [], led = splLed_(s.season), isTurn = {}, filled = {};
+  raw.forEach(function (c, k) { if (!c[2]) { turnAt.push(k); isTurn[k] = 1; } });
+  s.cells = raw.map(function (c, k) { return { n: k + 1, r: Math.floor(k / 12) + 1, p: k % 12 + 1, owner: c[0], orig: c[1], skip: c[2], player: c[3] || "" }; });
+  // Each pick fills the cell it names (choice.k); older picks (no k) fill the next open turn in order, as before.
+  s.picks.forEach(function (p) { var k = p.choice && p.choice.k != null ? Number(p.choice.k) : null;
+    if (k == null || !isTurn[k] || filled[k]) { k = null; for (var i = 0; i < turnAt.length; i++) if (!filled[turnAt[i]]) { k = turnAt[i]; break; } }
+    if (k == null) return; filled[k] = 1; p.k = k;
+    var c = s.cells[k]; c.owner = p.owner; c.player = p.choice.player; c.pos = p.choice.pos || ""; c.tm = p.choice.tm || ""; c.by = p.by; });
+  // 🔁 Turns not used yet follow the live pick ledger (Mike 11/29): a pick trade stamped mid-draft moves the cell by itself.
+  turnAt.forEach(function (k) { if (filled[k]) return; var o = led[s.cells[k].r + ":" + s.cells[k].orig]; if (o) s.cells[k].owner = o; });
+  s.rounds = SPL_ROUNDS; s.turnAt = turnAt; s.turns = turnAt.map(function (k) { return s.cells[k].owner; });
+  var ck = splClk_(d), now = Date.now(), ptr = s.status === "open" ? splClkRun_(ck, turnAt, filled, now) : null;
+  s._ck = ck; s._filled = filled;
+  s.at = ptr != null ? s.cells[ptr] : null; s.clock = s.at ? s.at.owner : null;
+  s.late = s.status === "open" ? ck.lapsed.filter(function (k, i, a) { return !filled[k] && a.indexOf(k) === i; }).map(function (k) { return s.cells[k]; }) : [];
+  if (s.status === "open") { var lim = ptr != null ? splLim_(ck, ptr) : 0;
+    s.clk = { r1: ck.r1, rest: ck.rest, grace: ck.grace, skip: ck.skip, paused: ck.paused, lim: lim, now: now,
+      ends: ck.paused ? null : ck.start + lim, left: ck.paused ? (ck.left == null ? lim : ck.left) : null }; }
   return s;
 }
+// Save the clock back into the draft row (order JSON keeps seeds + cells).
+function splClkSave_(f, ck) { var r = cleanRow_(f.row), o = parseJ_(r.order) || {};
+  o.clock = { r1: ck.r1, rest: ck.rest, grace: ck.grace, skip: ck.skip, paused: ck.paused, start: ck.start, left: ck.left, lapsed: ck.lapsed.filter(function (k, i, a) { return a.indexOf(k) === i; }) };
+  r.order = JSON.stringify(o); r.updated_ts = new Date(); setRow_("Drafts", f.idx, r); }
+// 🎯 A pick on the SPL board. Who may pick which cell: the owner on the clock (his turn), an owner with a lapsed turn (that one, any time),
+// or a commish for anyone (b.k names the cell; default = the turn on the clock). Picking the turn on the clock starts the next turn's clock.
+function splPick_(me, b, desk, f, s) {
+  var ptr = s.at ? s.at.n - 1 : null, late = s.late.map(function (c) { return c.n - 1; }), k = b.k != null && b.k !== "" ? Number(b.k) : null;
+  if (k == null) { if (s.clock === me.owner) k = ptr; else { var ml = s.late.filter(function (c) { return c.owner === me.owner; })[0]; k = ml ? ml.n - 1 : desk ? ptr : null; } }
+  if (k == null) return { ok: false, error: oName_(s.clock) + " is on the clock." };
+  if (k !== ptr && late.indexOf(k) < 0) return { ok: false, error: "That pick isn't open any more. Refreshing.", stale: true };
+  var cell = s.cells[k]; if (cell.owner !== me.owner && !desk) return { ok: false, error: oName_(s.clock) + " is on the clock." };
+  if (b.n != null && Number(b.n) !== s.picks.length + 1) return { ok: false, error: "Someone just picked. Refreshing.", stale: true };
+  var c = splChoice_(b), err = splCheck_(s, cell.owner, c); if (err) return { ok: false, error: err };
+  c.k = k; var n = s.picks.length + 1, now = new Date();
+  append_("DraftPicks", [s.id, n, cell.owner, JSON.stringify(c), now, me.owner, k === ptr ? "" : "late"]);
+  var ck = s._ck; if (k === ptr) { ck.start = now.getTime(); ck.left = null; }
+  var done = n === s.turns.length;
+  f = findDraft_(s.id); if (done) { var r = cleanRow_(f.row); r.status = "done"; r.updated_ts = now; setRow_("Drafts", f.idx, r); } else splClkSave_(f, ck);
+  var st = splAfterPick_(s, k);
+  if (k !== ptr) botPost_("league", "⏰ " + (s.mode === "test" ? "🧪 " : "") + "Late pick: " + oName_(cell.owner) + " takes " + c.player + " at " + cell.r + "." + (cell.p < 10 ? "0" : "") + cell.p + (me.owner !== cell.owner ? " (entered by " + me.name + ")" : "") + ".", s.id);
+  if (done) botPost_("league", "🏁 " + (s.mode === "test" ? "🧪 Rehearsal " : "") + "The " + s.season + " SPL Draft is in the books. Every board: SPL HQ → League → Drafts.", s.id);
+  log_("draftpick", s.id + " #" + n + " k" + k + " " + cell.owner + " " + JSON.stringify(c) + " by " + me.owner);
+  return { ok: true, draft: st };
+}
+// 🎛️ Commish clock controls (Mike 11/29: "easy pause switch", "resetting timers, quick change of timer duration"):
+// op = pause · resume (= start) · reset (this turn gets full time) · add (+secs, default 30) · skip (lapse this turn now) · set {r1, rest, grace, skip}.
+function splClock_(me, b) {
+  var f = findDraft_(String(b.id || "")); if (!f || f.row.kind !== "spl") return { ok: false, error: "Draft not found" };
+  var s = draftState_(f.row, rows_("DraftPicks")); if (s.status !== "open") return { ok: false, error: "This draft is " + s.status + "." };
+  var ck = s._ck, now = Date.now(), ptr = s.at ? s.at.n - 1 : null, lim = ptr != null ? splLim_(ck, ptr) : 0, op = String(b.op || ""), say = "";
+  var leftNow = function () { return ck.paused ? (ck.left == null ? lim : ck.left) : ck.start + lim - now; };
+  if (op === "pause") { if (!ck.paused) { ck.left = leftNow(); ck.paused = true; say = "⏸️ Draft paused by " + me.name + "."; } }
+  else if (op === "resume") { if (ck.paused) { var l = ck.left == null ? lim : ck.left; ck.start = now - (lim - l); ck.left = null; ck.paused = false; say = "▶️ Clock running (" + me.name + ")."; } }
+  else if (op === "reset") { ck.start = now; ck.left = null; }
+  else if (op === "add") { var add = Math.max(5, Math.min(600, Number(b.secs) || 30)) * 1000; if (ck.paused) ck.left = (ck.left == null ? lim : ck.left) + add; else ck.start += add; }
+  else if (op === "skip") { if (ptr == null) return { ok: false, error: "No one is on the clock." }; ck.lapsed.push(ptr); ck.start = now; ck.left = null; say = "⏭️ " + oName_(s.clock) + "'s turn passed (he can still pick it). Next up: " + oName_(splNext_(s, ck)) + "."; }
+  else if (op === "set") {
+    var sec = function (v, lo, hi, d) { v = Math.round(Number(v)); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
+    var l0 = leftNow(); ck.r1 = sec(b.r1, 10, 900, ck.r1); ck.rest = sec(b.rest, 10, 900, ck.rest); ck.grace = sec(b.grace, 0, 120, ck.grace); if (b.skip != null) ck.skip = !!b.skip;
+    var lim2 = ptr != null ? splLim_(ck, ptr) : 0; if (b.restart) { ck.start = now; ck.left = null; } else if (ck.paused) ck.left = Math.min(l0, lim2); else ck.start = now - (lim2 - Math.min(l0, lim2));
+  } else return { ok: false, error: "Unknown clock control" };
+  splClkSave_(f, ck);
+  if (say) botPost_("league", (s.mode === "test" ? "🧪 " : "") + say, s.id);
+  log_("draftclock", s.id + " " + op + " by " + me.owner);
+  return { ok: true, draft: draftState_(findDraft_(s.id).row, rows_("DraftPicks")) };
+}
+function splNext_(s, ck) { var t = splPtr_(s.turnAt, s._filled, ck); return t != null ? s.cells[t].owner : ""; }
+// After undo: the turn back on the clock gets full time (the undone cell is open again; a lapsed one stays lapsed).
+function splUndone_(id) { var f = findDraft_(id); if (!f) return; var ck = splClk_(f.row); ck.start = Date.now(); ck.left = null; splClkSave_(f, ck); }
 // The season of the SPL Draft that's open now (live first, else a rehearsal while trades are in test mode), or 0. Its picks stay tradeable during the draft (rules_),
 // and a picks-only trade of its picks is a draft-day trade (mod_trades: the commish stamps it, no clock, no vetoes).
 function splOpen_() { var live = 0, test = 0; try { draftRows_().forEach(function (d) { if (d.kind === "spl" && d.status === "open") { if (d.mode === "live") live = Number(d.season); else test = Number(d.season); } }); } catch (e) {} return live || (TRADE_MODE === "test" ? test : 0); }
@@ -62,12 +147,11 @@ function splCheck_(s, who, c) {
   return "";
 }
 function splChoice_(b) { var c = b.choice || {}; return { player: clip_(c.player, 60).trim(), pos: clip_(c.pos, 5).trim().toUpperCase(), tm: clip_(c.tm, 4).trim().toUpperCase(), pid: Number(c.pid) || null }; }
-// After a pick: a round summary when a round finishes (or the draft does).
-function splAfterPick_(s, n) {
-  var st = draftState_(findDraft_(s.id).row, rows_("DraftPicks")), cell = st.cells[st.turnAt[n - 1]], next = st.cells[st.turnAt[n]];
-  if (!next || next.r !== cell.r) {
-    var rs = st.cells.filter(function (c) { return c.r === cell.r; });
-    botPost_("league", "📝 " + (s.mode === "test" ? "🧪 " : "") + s.season + " SPL Draft · Round " + cell.r + ": " + rs.map(function (c) { return oName_(c.owner) + " " + (c.skip ? "🔒" : "") + (c.player || "?"); }).join(" · ") + (next ? ". Round " + next.r + " is on: " + oName_(next.owner) + " picks." : ""), s.id);
+// After a pick: a round summary when that pick completes its round (a late pick can be the one that does).
+function splAfterPick_(s, k) {
+  var st = draftState_(findDraft_(s.id).row, rows_("DraftPicks")), cell = st.cells[k], rs = st.cells.filter(function (c) { return c.r === cell.r; });
+  if (rs.every(function (c) { return c.player; })) {
+    botPost_("league", "📝 " + (s.mode === "test" ? "🧪 " : "") + s.season + " SPL Draft · Round " + cell.r + ": " + rs.map(function (c) { return oName_(c.owner) + " " + (c.skip ? "🔒" : "") + (c.player || "?"); }).join(" · ") + (st.at ? ". On the clock: " + oName_(st.clock) + " (" + st.at.r + "." + (st.at.p < 10 ? "0" : "") + st.at.p + ")." : ""), s.id);
   }
   return st;
 }

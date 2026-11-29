@@ -35,6 +35,19 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.32.0 (backend v0.28.0) · ⏱️ **SPL Draft pick clock + 🎛️ commish controls + 🎭 draft-night rehearsal** (Mike).
+  **Clock everyone sees** (on-the-clock card, ticks every half second from the server's time): 2:00 round 1, 1:00 after, 10 s grace; time's up →
+  the turn **lapses**, the next pick opens, and the late owner can still pick his lapsed turn any time ("⏰ Your pick at 2.04 passed" card; chat says
+  "Late pick"). The backend keeps the clock (`mod_spldraft`: stored in the draft's order JSON, lapses applied at read time, materialized on writes;
+  picks now name their cell `choice.k`, old picks fill in order). A new SPL Draft **opens paused**. **Pause switch:** ⏸️/▶️ right on the clock card
+  (Joe + Mike). **🎛️ Commish controls** in the room: Pause/Start, 🔄 Reset timer, +30 s, ⏭️ Skip turn, ↩️ Undo last pick (gives the turn back full time),
+  timer presets (round 1 · rounds 2+ · grace), "When time's up: next pick opens / just count over", ⏰ Late picks → Enter his pick. Backend `draftclock`.
+  **🎭 Draft-night rehearsal** (Ops desk → 🧪 Test kit): 12 bot owners in a rehearsal SPL Draft for 2/4/8 min: real parallel calls to the backend
+  (board every 4 s, trades every 10 s, chat, stars, picks on a fast 0:30/0:20 clock, sleepy bots pick late, pick trades left for you to stamp).
+  Bots: 20-min tokens in cache only, no emails, no rate limit, allow-listed actions, rehearsal drafts only, stars on w 99, everything they set off
+  posts to a private "rehearsal" room. Report: calls, picks, busy, errors, 12-at-once latency, time inside the backend per action. New part
+  `mod_rehearse.js`, JOBS 🎭. Phone drives it in 40 s steps: keep the Ops desk open. If calls come back as a Google sign-in page: Script property
+  `EXEC_URL` = the web app's /exec URL. **Fix:** the ⭐ chip counts as you tap (Mike). Smoke +20. SW `splhq-v111`.
 - 2026-11-29 · v0.31.1 (backend v0.27.0) · ✅ **Draft-room pick trades are instant: the commish stamps them** (Mike). Accepted → "Waiting on the commish's stamp" in the room + league chat; Joe (or Mike, any trade he isn't in, no 48 h backup wait) taps ✅ Stamp it → picks move, the board follows. No clock, no vetoes; 🚫 Stop it = negate with a reason. Replaces the 10-minute review. SW `splhq-v110`.
 - 2026-11-29 · backend v0.26.2 · 🔕 **No on-the-clock emails for the SPL Draft** (Mike): `onClock_` skips it; Divisional, Slot and Shoot Out still email.
 - 2026-11-29 · backend v0.26.1 · ⚡ **Trades read takes the write lock only when a review is over** (draft room reads trades every 10 s from every phone; before, each read grabbed the script lock and a draft pick could queue behind them).

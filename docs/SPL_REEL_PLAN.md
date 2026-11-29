@@ -6,6 +6,12 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · SPL Draft pick clock on; commish runs it from the room; draft night gets a load rehearsal** (Mike: "build the draft night
+  rehearsal. Also, add the clock for all to see… easy pause switch for ops+commish… easy draft room controls"). The clock runs the league's rule
+  (2:00 / 1:00 / 10 s grace → next pick opens, late owner can still pick) with a "just count over" switch in case Joe wants no skipping (his
+  answer still pending on the Q&A); timers are the commish's to change live. Claude's calls: a draft opens paused (the commish starts it);
+  undo gives the turn full time; the rehearsal runs inside the backend against itself (no secrets leave Google) and is driven by the Ops phone.
+
 - **2026-11-29 · Draft-room pick trades are instant: the commish stamps them** (Mike: "just a commish awareness, he stamps, changes are made").
   No review clock, no vetoes for a picks-only trade of the open SPL Draft's picks; either commish may stamp one he isn't in. Supersedes the
   10-minute review from this morning.

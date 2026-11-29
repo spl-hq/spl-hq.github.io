@@ -49,7 +49,7 @@ function chat_(me, b) {
   return out;
 }
 function chatSend_(me, b) {
-  if (!roomOk_(me, b.room)) return { ok: false, error: "Not your room" };
+  if (!(me._bot && b.room === "rehearsal") && !roomOk_(me, b.room)) return { ok: false, error: "Not your room" };
   var text = clip_(b.text, 500).trim(); if (!text) return { ok: false, error: "Type a message first." };
   var id = "M" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), now = new Date();
   append_("Chat", [id, now, b.room, me.owner, text, "", ""]);
@@ -97,6 +97,7 @@ function vote_(me, b) {
   return social_(me, { refs: [k] });
 }
 function botPost_(room, text, ref) { // 🤖 HQ posts (trade cards) into a room
+  if (typeof BOT_T0_ !== "undefined" && BOT_T0_) room = "rehearsal"; // 🎭 anything a rehearsal bot sets off stays in the rehearsal room
   append_("Chat", ["M" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), new Date(), room, "hq", clip_(text, 500), "", ref || ""]);
 }
 function chatDel_(me, b) {

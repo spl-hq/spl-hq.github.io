@@ -49,7 +49,10 @@ var JOBS = [
     when: "Every hour, and on every ledger sync." },
   { id: "usage", icon: "👀", name: "Usage upkeep", log: ["usage_error"],
     does: "Trims usage rows older than 120 days and, after 7 AM ET, emails ops one recap of who was in yesterday.",
-    when: "Every hour (the recap once a day)." }
+    when: "Every hour (the recap once a day)." },
+  { id: "rehearsal", icon: "🎭", name: "Draft-night rehearsal", log: ["rehearsal"],
+    does: "12 bot owners load-test a rehearsal SPL Draft: every bot reads the board every 4 s and trades every 10 s, stars players, chats (rehearsal room only), picks on the clock (some fall asleep so the clock lapses them), offers + accepts pick trades. Reports speed, busy and errors per action. No emails, nothing in league chat.",
+    when: "Only when ops taps Start on the Ops desk (🧪 Test kit), while that phone stays on the page." }
 ];
 var SHEET_CELL_LIMIT = 10000000;
 
