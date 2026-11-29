@@ -811,6 +811,43 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   e.post({ action: "homemark", token: mike, kind: "clr", w: 11, id: "aw", on: 0 });
 }
 
+// 6i · 📣 Announcements + 🔑 passphrase requests (mod_board)
+{
+  const e = makeEnv({ ESPN_S2: "abc", SWID: "{X}" }, espnOk); e.M.menuCheck(); const mike = e.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[e.alerts.length - 1]) || [])[1] }).token;
+  const tok = id => e.post({ action: "login", pin: e.post({ action: "issue", token: mike, owner: id }).phrase }).token;
+  const joe = tok("reilly"), glen = tok("glen");
+  e.post({ action: "savesettings", token: glen, email: "glen@example.com", notify: { announce: true } });
+  ok(e.post({ action: "announce", token: glen, title: "Hi all" }).error === "Commish only", "owners can't announce");
+  ok(!e.post({ action: "announce", token: joe, title: "x" }).ok, "announcement needs a headline");
+  const m0 = e.mails.length;
+  let x = e.post({ action: "announce", token: joe, title: "=Draft is Aug 29", body: "State College, noon.", days: 3 });
+  ok(x.ok && x.board.length === 1 && x.board[0].fresh && /=Draft is Aug 29$/.test(x.board[0].title), "Joe posts an announcement (live on the board)");
+  ok(e.sheets.Board.rows[1][3] === "'=Draft is Aug 29", "announcement text is formula-guarded in the Sheet");
+  ok(e.sheets.Chat.rows.some(r => r[3] === "hq" && /📣 Joe: =Draft is Aug 29 · State College/.test(r[4])), "announcement posted in league chat");
+  ok(e.mails.slice(m0).some(m => m.to === "glen@example.com" && /📣 =Draft is Aug 29/.test(m.s)), "owners with announcements on get the email");
+  x = e.post({ action: "votes", token: glen });
+  ok(x.ok && x.board.length === 1 && x.board[0].by === "reilly" && x.boardDays.join() === "1,3,7,14", "the board rides on the votes read Home makes");
+  x = e.post({ action: "announceoff", token: mike, id: x.board[0].id });
+  ok(x.ok && x.board.length === 0 && e.post({ action: "votes", token: glen }).board.length === 0, "take it down (Mike, from Joe's view)");
+  e.sheets.Board.rows.push(["AOLD", new Date(Date.now() - 9 * 864e5), "reilly", "Old", "", new Date(Date.now() - 2 * 864e5), "on", new Date()]); // past its days
+  ok(e.post({ action: "votes", token: glen }).board.length === 0, "expired announcements drop off Home");
+  // passphrase requests: no sign-in, known owners only, one per 6 h, ops emailed, closed by making a new one
+  const m1 = e.mails.length;
+  ok(!e.post({ action: "passreq", owner: "nobody" }).ok, "passphrase request needs a real owner");
+  x = e.post({ action: "passreq", owner: "smith", note: "new phone" });
+  ok(x.ok && !x.again && e.sheets.Requests.rows.length === 2, "owner asks from the sign-in screen (no token)");
+  ok(e.mails.slice(m1).some(m => /Matt needs a passphrase/.test(m.s) && /new phone/.test(m.b) && /#ops/.test(m.b)), "ops emailed with the note + desk link");
+  ok(e.post({ action: "passreq", owner: "smith" }).again === true && e.sheets.Requests.rows.length === 2, "asking twice in 6 h doesn't pile up");
+  e.post({ action: "passreq", owner: "moyer" });
+  x = e.post({ action: "desk", token: mike });
+  ok(x.requests.length === 2 && x.requests[0].owner === "smith" && x.requests[0].note === "new phone", "requests on the Ops desk");
+  ok(e.post({ action: "desk", token: joe }).requests.length === 0, "Joe's desk doesn't carry them");
+  e.post({ action: "issue", token: mike, owner: "smith" });
+  x = e.post({ action: "desk", token: mike }); ok(x.requests.length === 1 && x.requests[0].owner === "moyer", "making a new passphrase closes his request");
+  ok(e.post({ action: "reqdone", token: joe, id: x.requests[0].id }).error === "Ops only", "only ops dismisses");
+  x = e.post({ action: "reqdone", token: mike, id: x.requests[0].id }); ok(x.ok && x.requests.length === 0, "✕ dismisses one");
+}
+
 // 7 · size limit for the loader cache
 ok(src.length < 90000, "logic.js under 90 KB (" + src.length + ")");
 Object.keys(parts).forEach(n => ok(parts[n].length < 90000, n + ".js under 90 KB (" + parts[n].length + ")"));

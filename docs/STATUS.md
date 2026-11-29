@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,14 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.33.0 (backend v0.29.0) · 📣 **Commish announcements** + 🔑 **passphrase requests** (Mike: "let's build", MAFFL parity #2 + #3).
+  **📣** 📥 Commish desk → *Announce to the league*: headline + details, on Home for 1/3/7/14 days → one line in league chat, an email to every
+  owner with announcements on (default on), and a 📣 card on every Home ("Needs you" for 48 h, ✓ Done clears it). *Take down* pulls it off Home
+  (stays in chat). Mike can post or take down from Joe's view. Cards ride on the votes read Home already makes (no new call). New Sheet tab `Board`.
+  **🔑** Sign-in screen → *Lost it, or a new phone?* → pick your name + a note → no sign-in needed (known owners only, one per owner per 6 h,
+  10 an hour) → ops email + gold line on 🛠️ Ops desk → 🔑 Passphrases (shows in 🎯 Needs you). *New one* = the usual make-a-passphrase
+  (closes his request); ✕ dismisses. Anyone can ask in someone's name, so text him before sending. New Sheet tab `Requests`.
+  New part `mod_board.js` (PARTS). Smoke +20. SW `splhq-v112`.
 - 2026-11-29 · v0.32.0 (backend v0.28.0) · ⏱️ **SPL Draft pick clock + 🎛️ commish controls + 🎭 draft-night rehearsal** (Mike).
   **Clock everyone sees** (on-the-clock card, ticks every half second from the server's time): 2:00 round 1, 1:00 after, 10 s grace; time's up →
   the turn **lapses**, the next pick opens, and the late owner can still pick his lapsed turn any time ("⏰ Your pick at 2.04 passed" card; chat says

@@ -580,7 +580,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.32.0";
+var APP_VERSION = "0.33.0";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -1615,6 +1615,7 @@ SCREENS.desk.after = function () { meRefresh();
     html += phaseSec(false);
     html += cSec("drafts", "🗓️ Drafts", "cDr", '<p class="muted">Loading drafts…</p>', "…");
     html += cSec("keep", "🔒 Keeper Signing Day", "cKp", '<p class="muted">Loading…</p>', "…");
+    html += cSec("ann", "📣 Announce to the league", "cAn", '<p class="muted">Loading…</p>', "…");
     html += cSec("votes", "🗳️ SPL Owners Vote", "cVt", '<p class="muted">Loading…</p>', "…");
     html += cSec("q", "📋 Questions from the Ops Manager", "cQ", '<p style="margin:0">' + n + ' of ' + ACTIVE_Q.length + ' answered by ' + who + '.</p><p style="margin-top:10px"><button class="btn' + (qOpen > 0 && !isOps() ? "" : " ghost") + '" onclick="go(\'joe\')">' + (isOps() ? "See the questions" : n ? "Keep going" : "Answer them") + '</button></p>',
       qOpen > 0 ? qOpen + " open" : "all answered", qOpen > 0 ? "confirm" : "ok", qOpen > 0 && !isOps());
@@ -1979,6 +1980,7 @@ SCREENS.votes.after = function () {
 // Home cards: every open vote (Needs you until you've voted), fresh results for 3 days, and rule ideas waiting on the commish (desk only).
 function voteCards(V) {
   var out = []; if (!ME || !V || !V.ok) return out;
+  annCards(V).forEach(function (c) { out.push(c); }); // 📣 announcements ride on the same read
   V.open.forEach(function (m) { var k = KIND_TXT[m.kind] || KIND_TXT.matter;
     out.push({ id: "vote:" + m.id, needs: m.mine ? 0 : 1, at: m.ts, scope: "league", eb: "🗳️ SPL Owners Vote · " + k[0].replace(/^\S+ /, ""), title: esc(m.title),
       body: (m.detail ? '<p class="story">' + esc(m.detail) + '</p>' : '') + '<p class="muted" style="font-size:12px;margin:0">' + k[1] + ' · closes ' + esc(closesTxt(m.closes)) + '</p>' + voteBtns(m) + (m.mine ? '<div style="margin-top:10px">' + voteTally(m) + '</div>' : ''),
@@ -1988,6 +1990,41 @@ function voteCards(V) {
   if (isDesk() && !isOps() && V.ideas.length) out.push({ id: "ideas:" + V.ideas.map(function (m) { return m.id; }).join(","), needs: 1, scope: "me", eb: "📥 Commish desk", title: V.ideas.length + " rule idea" + (V.ideas.length > 1 ? "s" : "") + " for you",
     body: V.ideas.slice(0, 3).map(function (m) { return '<div class="kv"><span>' + esc(m.title) + '</span><span class="muted">' + esc(oname(m.by)) + '</span></div>'; }).join(""), action: ["Open the desk", "go('desk')"] });
   return out;
+}
+// 📣 Commish announcements (Mike 11/29, MAFFL parity #2; backend mod_board.js). Joe posts from his desk → league chat, an email to owners
+// with announcements on, and a card on every Home until it comes down (1–14 days). "Needs you" for its first 48 h; ✓ Done clears it per owner.
+function annCards(V) {
+  return (V.board || []).map(function (a) {
+    return { id: "ann:" + a.id, needs: a.fresh ? 1 : 0, at: a.ts, scope: "league", eb: "📣 From " + esc(oname(a.by)), title: esc(a.title),
+      body: (a.body ? '<p class="story" style="white-space:pre-line">' + esc(a.body) + '</p>' : '') + '<p class="muted" style="font-size:12px;margin:0">Posted ' + esc(ago(a.ts)) + ' · also in league chat</p>',
+      action: ["Talk about it in chat", "go('chat')"] }; });
+}
+var AB = { days: 7 };
+function deskAnnBody(v) {
+  var chip = function (d) { return '<button class="chip' + (AB.days === d ? " on" : "") + '" onclick="AB.days=' + d + ';deskAnnPaint()">' + d + ' day' + (d > 1 ? "s" : "") + '</button>'; };
+  var live = v.board || [];
+  return '<p class="muted" style="margin:0 0 8px;font-size:13px">One post to the whole league: it goes to league chat, every owner\'s Home screen and the inbox of anyone who gets announcement emails.</p>' +
+    '<input type="text" id="anT" maxlength="140" placeholder="Headline (e.g. Draft is Aug 29)" style="margin-bottom:8px" value="' + esc(AB.title || "") + '">' +
+    '<textarea id="anB" maxlength="1500" placeholder="Details (optional)">' + esc(AB.body || "") + '</textarea>' +
+    '<div class="row" style="margin-top:8px;align-items:center;gap:6px;flex-wrap:wrap"><small class="muted">On Home for</small>' + (v.boardDays || [1, 3, 7, 14]).map(chip).join("") + '</div>' +
+    '<p style="margin-top:10px"><button class="btn" style="width:100%" onclick="annPost()">📣 Post to the league</button></p>' +
+    (live.length ? '<div class="eyebrow" style="margin-top:6px">On Home now</div>' + live.map(function (a) {
+      return '<div class="kv" style="align-items:center"><span><b>' + esc(a.title) + '</b><br><small class="muted">' + esc(oname(a.by)) + ' · ' + esc(ago(a.ts)) + ' · up till ' + esc(new Date(a.until).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })) + '</small></span>' +
+        '<span><button class="btn ghost" style="padding:7px 10px;font-size:13px;white-space:nowrap" onclick="annOff(\'' + esc(a.id) + '\')">Take down</button></span></div>'; }).join("") : '');
+}
+function deskAnnPaint(v) {
+  var el = $("#cAn"); if (!el) return; v = v || MVOTES; if (!v) return;
+  if ($("#anT")) { AB.title = $("#anT").value; AB.body = $("#anB").value; }
+  el.innerHTML = deskAnnBody(v); var n = (v.board || []).length; opsBadge("cAn", n ? n + " on Home" : "none up", "ok");
+}
+function annPost() {
+  var t = $("#anT").value.trim(), b = $("#anB").value.trim(); if (t.length < 3) { toast("Give it a headline first"); return; }
+  if (!confirm("Post this to the league?\n\n" + t + "\n\nLeague chat, every owner's Home for " + AB.days + " day" + (AB.days > 1 ? "s" : "") + ", and announcement emails.")) return;
+  authed("announce", { title: t, body: b, days: AB.days }).then(function (r) { if (!r.ok) throw new Error(r.error); AB = { days: 7 }; MVOTES = null; HOME_D = null; toast("📣 Posted to the league"); deskVotesFill(); }).catch(function (e) { toast(e.message); });
+}
+function annOff(id) {
+  if (!confirm("Take this announcement off everyone's Home? (It stays in league chat.)")) return;
+  authed("announceoff", { id: id }).then(function (r) { if (!r.ok) throw new Error(r.error); MVOTES = null; HOME_D = null; toast("Taken down"); deskVotesFill(); }).catch(function (e) { toast(e.message); });
 }
 // 📥 Desk section: build + publish an SPL Owners Vote, put owners' ideas to a vote (or not), watch open votes come in.
 var VB = { kind: "matter", days: 3 };
@@ -2011,7 +2048,7 @@ function deskVotesBody(v) {
 function deskVotesFill() {
   var el = $("#cVt"); if (!el) return;
   if ($("#vbT")) { VB.title = $("#vbT").value; VB.detail = $("#vbD").value; }
-  loadVotes().then(function (v) { el.innerHTML = deskVotesBody(v); var n = v.ideas.length; opsBadge("cVt", n ? n + " idea" + (n > 1 ? "s" : "") + " waiting" : v.open.length + " open", n ? "confirm" : "ok"); })
+  loadVotes().then(function (v) { deskAnnPaint(v); el.innerHTML = deskVotesBody(v); var n = v.ideas.length; opsBadge("cVt", n ? n + " idea" + (n > 1 ? "s" : "") + " waiting" : v.open.length + " open", n ? "confirm" : "ok"); })
     .catch(function (e) { el.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; });
 }
 function votePublish() {
@@ -3767,7 +3804,12 @@ SCREENS.signin = function () {
   return back("home", "Home") + '<h2>Sign in</h2><div class="card"><p style="margin:0">Type the passphrase the commish sent you (like <b class="lime">GRONK-PISTOL-427</b>). Capitals and dashes don\'t matter. You only do this once on each phone.</p>' +
     '<input type="text" id="pin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PASSPHRASE" style="margin-top:14px;font:700 18px var(--mono);letter-spacing:.06em;text-transform:uppercase">' +
     '<p style="margin-top:12px"><button class="btn" id="pinGo" style="width:100%">Sign in</button></p>' +
-    '<p class="muted" style="font-size:13px">No passphrase? Ask Joe or Mike. On iPhone, add the app to your Home Screen first (Share → Add to Home Screen), then sign in there.</p></div>';
+    '<p class="muted" style="font-size:13px">On iPhone, add the app to your Home Screen first (Share → Add to Home Screen), then sign in there.</p></div>' +
+    '<details class="card" id="prq"><summary class="eyebrow" style="cursor:pointer;margin:0">🔑 Lost it, or a new phone?</summary>' +
+    '<p style="font-size:13px;margin:8px 0">Ask for a new passphrase. Mike gets it and texts you one. A new one signs your old phones out.</p>' +
+    '<select id="prqO" style="margin-bottom:8px"><option value="">Who are you?</option>' + OWNERS.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + ' · ' + esc(o.team) + '</option>'; }).join("") + '</select>' +
+    '<input type="text" id="prqN" maxlength="200" placeholder="Anything Mike should know? (optional)">' +
+    '<p style="margin-top:10px"><button class="btn ghost" id="prqGo" style="width:100%">Ask for a new passphrase</button></p></details>';
 };
 SCREENS.signin.after = function () {
   if (!$("#pin")) return;
@@ -3779,6 +3821,13 @@ SCREENS.signin.after = function () {
     }).catch(function (e) { toast(e.message); btn.disabled = false; btn.textContent = "Sign in"; });
   };
   $("#pinGo").onclick = goIn; $("#pin").onkeydown = function (e) { if (e.key === "Enter") goIn(); };
+  $("#prqGo").onclick = function () { // 🔑 passphrase request (mod_board): no sign-in needed
+    var o = $("#prqO").value; if (!o) { toast("Pick your name first"); return; }
+    var btn = this; btn.disabled = true;
+    api("passreq", { owner: o, note: $("#prqN").value }).then(function (r) { if (!r.ok) throw new Error(r.error);
+      $("#prq").innerHTML = '<p style="margin:0">✓ ' + (r.again ? "Mike already has your request." : "Sent to Mike.") + ' He\'ll text you a new passphrase. Then come back here and sign in.</p>'; })
+      .catch(function (e) { toast(e.message); btn.disabled = false; });
+  };
 };
 SCREENS.you = function () { // the avatar opens this: your settings (Mike 11/26: no separate Open settings step, no role line)
   if (!ME) return SCREENS.signin();
@@ -3911,6 +3960,7 @@ function ago(ts) {
   if (!ts) return "never"; var m = Math.round((Date.now() - new Date(ts).getTime()) / 60000);
   return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
 }
+function reqDone(id) { authed("reqdone", { id: id }).then(function (r) { if (!r.ok) throw new Error(r.error); toast("Dismissed"); loadDesk(); }).catch(function (e) { toast(e.message); }); }
 function issuePass(id, name, had) {
   if (!confirm(had ? "Give " + name + " a NEW passphrase? It signs out every phone they're signed in on." : "Make a passphrase for " + name + "?")) return;
   authed("issue", { owner: id }).then(function (r) {
@@ -4114,8 +4164,13 @@ function loadDesk() {
   authed("desk").then(function (d) {
     if (!d.ok) throw new Error(d.error);
     var setUp = d.owners.filter(function (o) { return o.hasPass; }).length;
-    opsBadge("opsOwners", setUp + " of " + d.owners.length + " set up", setUp < d.owners.length ? "confirm" : "ok");
-    $("#opsOwners").innerHTML =
+    var rq = d.requests || [];
+    opsBadge("opsOwners", rq.length ? rq.length + " asking for one" : setUp + " of " + d.owners.length + " set up", rq.length || setUp < d.owners.length ? "confirm" : "ok");
+    $("#opsOwners").innerHTML = (rq.length ? '<div class="card" style="border-color:var(--gold);margin:0 0 10px"><div class="eyebrow gold">🔑 Asking for a new passphrase</div>' + rq.map(function (q) { var o = owner(q.owner) || { name: q.owner };
+        return '<div class="kv" style="align-items:center"><span><b>' + esc(o.name) + '</b><br><small class="muted">' + esc(ago(q.ts)) + (q.note ? ' · “' + esc(q.note) + '”' : '') + '</small></span>' +
+          '<span style="white-space:nowrap"><button class="btn" style="padding:7px 10px;font-size:13px" onclick="issuePass(\'' + esc(q.owner) + '\',\'' + esc(o.name).replace(/&#39;/g, "") + '\',true)">New one</button> ' +
+          '<button class="btn ghost" style="padding:7px 9px;font-size:13px" onclick="reqDone(\'' + esc(q.id) + '\')">✕</button></span></div>'; }).join("") +
+        '<p class="muted" style="font-size:12px;margin:6px 0 0">Anyone can ask from the sign-in screen, so check it\'s really him (text him) before you send one. Making one closes his request.</p></div>' : '') +
       d.owners.map(function (o) {
         var tag = /commish/.test(o.role) ? ' <span class="gold">★</span>' : '';
         return '<div class="kv" style="align-items:center"><span><b>' + esc(o.name) + '</b>' + tag + '<br><small class="muted">' + esc(o.team) + ' · ' +

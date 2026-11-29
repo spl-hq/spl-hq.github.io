@@ -6,6 +6,11 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- **2026-11-29 · Announcements + passphrase requests next; draft → ESPN waits for the rollover** (Mike: "let's build now"). Board → ESPN load
+  was already built 11/27 (proven LM add, one batch from the desk); it can only be proven once ESPN rolls 19583/test to 2027, so it waits.
+  League votes (v0.28) already covered "commish polls". Claude's calls: announcements are Home cards + chat + email (no separate pinned-chat
+  feature); they ride on the votes read; requests need no sign-in but only email Mike, who checks by text before making a passphrase.
+
 - **2026-11-29 · SPL Draft pick clock on; commish runs it from the room; draft night gets a load rehearsal** (Mike: "build the draft night
   rehearsal. Also, add the clock for all to see… easy pause switch for ops+commish… easy draft room controls"). The clock runs the league's rule
   (2:00 / 1:00 / 10 s grace → next pick opens, late owner can still pick) with a "just count over" switch in case Joe wants no skipping (his

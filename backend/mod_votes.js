@@ -42,7 +42,7 @@ function votes_(me) {
   var all = rows_("Matters").map(function (m) { return pubMatter_(m, me); }).reverse();
   var open = all.filter(function (m) { return m.status === "open"; }), ideas = all.filter(function (m) { return m.status === "idea"; });
   var past = all.filter(function (m) { return m.status === "closed" || m.status === "declined"; }).slice(0, 20);
-  return { ok: true, open: open, ideas: ideas, past: past, choices: VOTE_CHOICES, rulePass: RULE_PASS, days: VOTE_DAYS };
+  return { ok: true, open: open, ideas: ideas, past: past, choices: VOTE_CHOICES, rulePass: RULE_PASS, days: VOTE_DAYS, board: boardLive_(), boardDays: BOARD_DAYS }; // 📣 announcements ride along (mod_board)
 }
 function findMatter_(id) { var all = rows_("Matters"), i = -1; all.forEach(function (m, k) { if (m.mid === id) i = k; }); return i < 0 ? null : { row: all[i], idx: i }; }
 function mvote_(me, b) {

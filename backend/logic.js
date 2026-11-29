@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.28.0";
+var VERSION = "0.29.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -74,7 +74,7 @@ function doGet(e) {
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
 var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
-var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1 }; // rate-limited per owner
+var WRITES = { setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
 var BOT_T0_ = 0, T0_ = 0;
 function doPost(e) {
   SH_ = {}; ROWS_ = {}; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
@@ -83,6 +83,7 @@ function doPost(e) {
   var lock = null;
   try {
     if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
+    if (b.action === "passreq") return json(passReq_(b)); // 🔑 asked from the sign-in screen, no token (mod_board: rate-limited, known owners only)
     var me = auth_(b.token) || botAuth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
     if (me._bot) { var gate = botGate_(b); if (gate) return json({ ok: false, error: gate }); QUIET_ = true; BOT_T0_ = T0_; } // 🎭 rehearsal bots (mod_rehearse)
     if (WRITES[b.action] && !me._bot && !rate_(me.owner)) return json({ ok: false, error: "Slow down a little: too many sends this hour." });
@@ -149,6 +150,9 @@ function doPost(e) {
       case "oprobot":  return json(isRole_(me, "ops") ? oprobot_(me, b) : { ok: false, error: "Ops only" }); // 🔎 one robot's page (mod_ops)
       case "track":    return json(track_(me, b)); // 👀 what owners open + tap (mod_usage)
       case "usage":    return json(isRole_(me, "ops") ? usage_(me, b) : { ok: false, error: "Ops only" });
+      case "announce": return json(desk ? announce_(me, b) : { ok: false, error: "Commish only" }); // 📣 (mod_board)
+      case "announceoff": return json(desk ? announceOff_(me, b) : { ok: false, error: "Commish only" });
+      case "reqdone":  return json(isRole_(me, "ops") ? reqDone_(me, b) : { ok: false, error: "Ops only" }); // 🔑 dismiss a passphrase request
       default:         return json({ ok: false, error: "unknown action" });
     }
   } catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
@@ -176,7 +180,9 @@ var HEADS = {
   Ballots:   ["ts", "ref", "owner", "choice"],
   Questions: ["qid", "ts", "by", "q", "why", "choices", "status", "ord", "asked_ts", "note", "updated_ts"],
   HomeCards: ["owner", "kind", "w", "id", "at", "html", "ts"],
-  Matters:   ["mid", "ts", "by", "kind", "title", "detail", "status", "opens", "closes", "opened_by", "updated_ts", "result", "note"]
+  Matters:   ["mid", "ts", "by", "kind", "title", "detail", "status", "opens", "closes", "opened_by", "updated_ts", "result", "note"],
+  Board:     ["bid", "ts", "by", "title", "body", "until", "status", "updated_ts"],
+  Requests:  ["rid", "ts", "owner", "note", "status", "done_ts", "done_by"]
 };
 // ⚡ Per-request memo (one backend run = one request): a tab is opened and read once, not once per helper (auth_, rules_, desk_ …
 // each re-read Owners/Answers). Any write through append_/setRow_/dirty_ drops the tab's memo, so reads after a write are fresh.
@@ -298,7 +304,7 @@ function issue_(by, ownerId) {
   var o = list[idx], phrase = newPhrase_();
   o.salt = Utilities.getUuid(); o.pin_hash = hash_(o.salt, phrase); o.issued_ts = new Date(); o.issued_by = by.owner;
   setRow_("Owners", idx, o);
-  log_("issue", by.owner + " → " + o.owner);
+  log_("issue", by.owner + " → " + o.owner); try { passReqClose_(o.owner, by.owner); } catch (e) {} // 🔑 closes his open requests (mod_board)
   return { ok: true, owner: o.owner, name: o.name, phrase: phrase };
 }
 
@@ -340,7 +346,8 @@ function desk_(me) {
   return { ok: true, total: total, answers: Object.keys(latest).map(function (k) { return latest[k]; }), feedback: fb, owners: owners, mode: TRADE_MODE,
     review: offers_().filter(function (r) { return r.status === "ACCEPTED"; }).map(function (r) { var o = pub_offer_(r); o.lock = deskLock_(me, r); return o; }),
     backupWaitH: BACKUP_WAIT_H, espn: offs.filter(function (o) { return o.status === "APPROVED" && o.espn === "todo"; }),
-    recent: offs.filter(function (o) { return o.status === "APPROVED" || o.status === "NEGATED"; }).reverse().slice(0, 10) };
+    recent: offs.filter(function (o) { return o.status === "APPROVED" || o.status === "NEGATED"; }).reverse().slice(0, 10),
+    requests: isRole_(me, "ops") ? passReqs_() : [] }; // 🔑 passphrase requests (mod_board)
 }
 
 // ---------------------------------------------------------------- Health (uptime monitor keyword: "healthy":true)
@@ -388,7 +395,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
 // this is its pattern, WS6). Each part is cached 5 min under VERSION (bump VERSION when you change any part) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
-var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse"];
+var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board"];
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }
 function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);
