@@ -35,6 +35,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-28 · v0.30.2 · 🏠 Last Home card: "Swipe each one: ← done, → save." starts on its own line (Mike); the "needs you" and "saved" notes get their own lines too. SW `splhq-v107`.
 - 2026-11-28 · v0.30.1 · 🏠 **Last Home card: just two links** (Mike). Dropped the 💬 Chat and ⚔️ Your game buttons; the "That's everything" card now has only Back to the top and How Home works. SW `splhq-v106`.
 - 2026-11-28 · robot · ✍️ **Card lines: token live + series read right.** First Claude run (Week 11) garbled head-to-heads ("Glen leads 8–14"
   when Drew leads 14–8; "edged Seth to 9–12"; "turned LLW into a win"). `tools/card_lines.py` now hands Claude a `per_owner` block written

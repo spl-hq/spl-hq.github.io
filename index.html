@@ -574,7 +574,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.30.1";
+var APP_VERSION = "0.30.2";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -901,8 +901,8 @@ function drawFeed(keep) {
   $("#ibar").innerHTML = (nSv ? '<button class="saved" onclick="openBucket(\'pin\')">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button class="saved dnc" onclick="openBucket(\'clr\')">✓ Done ' + nDn + '</button>' : '') +
     '<span class="ihow">' + (FEED.length ? "← done · save →" : "") + '</span><span class="icount">' + (FEED.length ? FEED.length + " left" : "All caught up") + '</span>';
   var end = '<div class="dcard endc"><div class="zero">' + (left ? left : "✓") + '</div><h3 class="dt">' + (left ? "That's everything" : "All caught up") + '</h3><p class="story">' +
-    (left ? (left === 1 ? "1 card is" : left + " cards are") + " still on Home. Swipe each one: ← done, → save." : (FEED_N ? "You cleared Home." : "Nothing new right now.")) +
-    (nn ? " The " + (nn === 1 ? "one" : nn) + " at the top that need" + (nn === 1 ? "s you stays" : " you stay") + " until handled." : "") + (nSv ? " Your saved cards are up top." : "") + '</p>' +
+    (left ? (left === 1 ? "1 card is" : left + " cards are") + " still on Home.<br>Swipe each one: ← done, → save." : (FEED_N ? "You cleared Home." : "Nothing new right now.")) +
+    (nn ? "<br>The " + (nn === 1 ? "one" : nn) + " at the top that need" + (nn === 1 ? "s you stays" : " you stay") + " until handled." : "") + (nSv ? "<br>Your saved cards are up top." : "") + '</p>' +
     (FEED.length > 1 ? '<p style="margin-top:16px"><button class="back" onclick="document.getElementById(\'feed\').scrollTo({top:0,behavior:\'smooth\'})">Back to the top</button></p>' : '') +
     // Tucked-away explainer for the curious (Mike 11/28): only on the last card, closed until tapped.
     '<details class="howhome"><summary>How Home works</summary><ul>' +
