@@ -580,7 +580,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.31.0";
+var APP_VERSION = "0.31.1";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -3096,9 +3096,9 @@ window.splList = function () {
         (canPick ? '<button class="chip" onclick="splPickId(' + Number(p[0]) + ')">Draft</button>' : '') + '</div>'; }).join("") : '<p class="muted">' + (st ? "Nobody starred is left. Tap ☆ next to a player to add him." : "No one left who matches.") + '</p>') + gh;
   }).catch(function (e) { el.innerHTML = '<p class="coral" style="font-size:13px">' + esc(e.message) + '</p><p class="muted" style="font-size:12px">You can still type a player in below.</p>'; });
 };
-// 🔁 Pick trades in the room (Mike 11/29: "trading of picks accounted for and easy"). Picks only: your picks still to come in this draft
-// (+ any future-season picks you hold) for theirs. Accepted = a draft-day trade: 10 minutes on the wire, 6 vetoes kill it, the commish can
-// approve it early; then the board moves by itself (the backend reads the pick ledger). A future pick in it = the normal off-season review.
+// 🔁 Pick trades in the room (Mike 11/29: "trading of picks accounted for and easy"; "instantaneous… the commish stamps, changes are made").
+// Picks only: your picks still to come in this draft (+ any future-season picks you hold) for theirs. Accepted → the commish stamps it
+// (no clock, no vetoes) → the board moves by itself (the backend reads the pick ledger). A future pick in it = the normal off-season review.
 var SPLTO = null, SPLG = {}, SPLR = {};
 function splPid(c) { return DR.season + "-R" + c.r + "-" + c.orig; }
 function splPk(pid, holder) { var p = pickInfo(pid), c = Number(p.season) === DR.season ? DR.cells.filter(function (z) { return z.r === p.round && z.orig === p.original; })[0] : null;
@@ -3108,11 +3108,13 @@ function splOffers() {
   return TRADES.offers.filter(function (o) { var pk = (o.give.picks || []).concat(o.get.picks || []);
     return pk.length && !(o.give.players || []).length && !(o.get.players || []).length && pk.some(function (pid) { return pid.split("-")[0] === y; }) && /PROPOSED|ACCEPTED|APPROVED/.test(o.status) && new Date(o.updated || o.ts) > new Date(DR.ts); });
 }
+function splDD(o) { var y = String(DR.season); return (o.give.picks || []).concat(o.get.picks || []).every(function (pid) { return pid.split("-")[0] === y; }); } // draft-day: commish stamps, no clock
 function splOfferCard(o) {
   var me = ME.owner, inIt = o.from === me || o.to === me, side = function (who, pk) { return '<b>' + esc(oname(who)) + '</b> sends ' + esc((pk || []).map(function (pid) { return splPk(pid, who); }).join(" + ")); };
   var h = '<div class="kv" style="display:block;padding:8px 0"><div style="font-size:14px">' + side(o.from, o.give.picks) + '<br>' + side(o.to, o.get.picks) + '</div>';
   if (o.status === "PROPOSED") h += o.to === me ? '<div class="row" style="gap:6px;margin-top:6px"><button class="btn" style="padding:7px 12px;font-size:13px" onclick="splResp(\'' + o.id + '\',\'accept\')">Accept</button><button class="btn ghost" style="padding:7px 12px;font-size:13px" onclick="splResp(\'' + o.id + '\',\'decline\')">Decline</button></div>'
     : '<small class="muted">Waiting on ' + esc(oname(o.to)) + ' · </small><a href="javascript:void 0" style="font-size:13px" onclick="splResp(\'' + o.id + '\',\'withdraw\')">Withdraw</a>';
+  else if (o.status === "ACCEPTED" && splDD(o)) h += '<small class="gold">⏳ Waiting on the commish\'s stamp</small>' + (isDesk() && !o.lock && !inIt ? '<div class="row" style="gap:6px;margin-top:6px"><button class="chip" onclick="splApprove(\'' + o.id + '\')">✅ Stamp it</button><button class="chip" onclick="splNegate(\'' + o.id + '\')">🚫 Stop it</button></div>' : '');
   else if (o.status === "ACCEPTED") { var m = Math.max(0, Math.ceil((new Date(o.reviewEnds) - Date.now()) / 6e4)), v = o.vetoes || [], iv = v.indexOf(me) >= 0;
     h += '<small class="gold">⏳ Goes through ' + (m ? "in " + (m > 90 ? Math.round(m / 60) + " h" : m + " min") : "any moment") + ' · vetoes ' + v.length + ' of ' + (o.vetoNeed || 6) + '</small>' +
       '<div class="row" style="gap:6px;margin-top:6px">' + (!inIt ? '<button class="chip' + (iv ? " on" : "") + '" onclick="splVeto(\'' + o.id + '\',' + (iv ? 0 : 1) + ')">' + (iv ? "Vetoed · undo" : "🚫 Veto") + '</button>' : '') +
@@ -3132,7 +3134,7 @@ function splTradesView(el) {
     .concat((TRADES.picks || []).filter(function (p) { return p.owner === o && p.season !== x.season && (TRADES.seasons || []).indexOf(p.season) >= 0; }).map(function (p) { return [p.pid, pickLabel(p.pid, o)]; })); };
   var pickChips = function (o, sel, v) { var l = left(o); return l.length ? '<div class="chips">' + l.map(function (k) { return '<button class="chip' + (sel[k[0]] ? " on" : "") + '" onclick="splTog(\'' + v + '\',\'' + k[0] + '\')">' + esc(k[1]) + '</button>'; }).join("") + '</div>' : '<p class="muted" style="font-size:13px;margin:0">No picks left.</p>'; };
   var h = mineO.length ? '<div class="card" style="padding:10px 14px"><div class="eyebrow">🔁 Your offers</div>' + mineO.map(splOfferCard).join("") + '</div>' : '';
-  h += '<div class="card"><div class="eyebrow">🔁 Trade picks</div><p class="muted" style="font-size:13px;margin:0 0 8px">Picks only. Once they accept, it\'s ' + 10 + ' minutes on the wire in this room (6 vetoes kill it), then the board moves. A future-year pick in it = the usual review.</p>' +
+  h += '<div class="card"><div class="eyebrow">🔁 Trade picks</div><p class="muted" style="font-size:13px;margin:0 0 8px">Picks only. Once they accept, the commish stamps it and the board moves right away. A future-year pick in it = the usual review.</p>' +
     '<div class="hscroll">' + OWNERS.filter(function (o) { return o.id !== me; }).map(function (o) { return '<button class="chip' + (SPLTO === o.id ? " on" : "") + '" onclick="SPLTO=\'' + o.id + '\';SPLR={};splDraw()">' + esc(o.name) + '</button>'; }).join("") + '</div>';
   if (SPLTO) h += '<div class="eyebrow" style="margin-top:6px">You send</div>' + pickChips(me, SPLG, "g") + '<div class="eyebrow" style="margin-top:10px">' + esc(oname(SPLTO)) + ' sends</div>' + pickChips(SPLTO, SPLR, "r") +
     '<input type="text" id="splnote" placeholder="Note (optional)" maxlength="200" style="margin:10px 0 8px"><button class="btn" style="width:100%" onclick="splSend()">Send offer to ' + esc(oname(SPLTO)) + '</button>';
@@ -3150,11 +3152,13 @@ window.splSend = function () { var g = Object.keys(SPLG), r = Object.keys(SPLR);
   authed("offer", { to: SPLTO, give: { players: [], picks: g }, get: { players: [], picks: r }, note: ($("#splnote") || {}).value || "" }).then(function (o) { if (!o.ok) throw new Error(o.error);
     toast("✓ Offer sent to " + oname(SPLTO)); SPLG = {}; SPLR = {}; SPLTO = null; splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
 window.splResp = function (id, d) { if (d !== "accept" && !confirm(d === "decline" ? "Decline this offer?" : "Withdraw your offer?")) return;
-  if (d === "accept" && !confirm("Accept? It goes on the wire for 10 minutes in the room, then the picks move.")) return;
-  authed("respond", { id: id, decision: d }).then(function (r) { if (!r.ok) throw new Error(r.error); toast(d === "accept" ? "✓ Accepted: on the wire" : "Done"); splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
+  if (d === "accept" && !confirm("Accept? The commish stamps it, then the picks move.")) return;
+  authed("respond", { id: id, decision: d }).then(function (r) { if (!r.ok) throw new Error(r.error); toast(d === "accept" ? "✓ Accepted: waiting on the commish" : "Done"); splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
+window.splNegate = function (id) { var why = prompt("Why are you stopping it? (the league sees this)"); if (!why || !why.trim()) return;
+  authed("tradeact", { id: id, decision: "negate", reason: why.trim() }).then(function (r) { if (!r.ok) throw new Error(r.error); toast("Stopped"); splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
 window.splVeto = function (id, on) { authed("tradeveto", { id: id, on: !!on }).then(function (r) { if (!r.ok) throw new Error(r.error); toast(on ? "🚫 Veto in" : "Veto taken back"); splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
-window.splApprove = function (id) { if (!confirm("Approve this pick trade now?")) return;
-  authed("tradeact", { id: id, decision: "approve" }).then(function (r) { if (!r.ok) throw new Error(r.error); toast("✓ Approved: the board moves"); DRAFTS = null; splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
+window.splApprove = function (id) { if (!confirm("Stamp this pick trade? The picks move now.")) return;
+  authed("tradeact", { id: id, decision: "approve" }).then(function (r) { if (!r.ok) throw new Error(r.error); toast("✓ Stamped: the board moved"); DRAFTS = null; splTradesRefresh(); }).catch(function (e) { toast(e.message); }); };
 function pn(s) { return String(s || "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, "").replace(/[^a-z0-9]/g, ""); }
 window.splPickId = function (id) { var p = POOL && POOL.players.filter(function (z) { return Number(z[0]) === id; })[0]; if (!p) return; var x = DR;
   if (!confirm(oname(x.clock) + " takes " + p[1] + " (" + p[2] + ", " + p[3] + ") at " + rp(x.at) + "?")) return; drSend({ player: p[1], pos: p[2], tm: p[3], pid: p[0] }); };

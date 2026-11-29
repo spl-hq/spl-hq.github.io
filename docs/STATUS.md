@@ -35,6 +35,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.31.1 (backend v0.27.0) · ✅ **Draft-room pick trades are instant: the commish stamps them** (Mike). Accepted → "Waiting on the commish's stamp" in the room + league chat; Joe (or Mike, any trade he isn't in, no 48 h backup wait) taps ✅ Stamp it → picks move, the board follows. No clock, no vetoes; 🚫 Stop it = negate with a reason. Replaces the 10-minute review. SW `splhq-v110`.
 - 2026-11-29 · backend v0.26.2 · 🔕 **No on-the-clock emails for the SPL Draft** (Mike): `onClock_` skips it; Divisional, Slot and Shoot Out still email.
 - 2026-11-29 · backend v0.26.1 · ⚡ **Trades read takes the write lock only when a review is over** (draft room reads trades every 10 s from every phone; before, each read grabbed the script lock and a draft pick could queue behind them).
 - 2026-11-29 · v0.31.0 (backend v0.26.0) · 📝 **SPL Draft room: pick trades, player lines, ⭐ list** (Mike).
@@ -48,7 +49,6 @@ Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move co
   (1.03 · Glen / 🔒 kept by Pete / undrafted, from player-history.js); tap the name for his player file.
   **⭐ Stars = your queue:** ☆ on any row; ⭐ filter = your list still on the board in ESPN rank order (gone ones greyed with who took them);
   your clock card shows the top one with **Draft him**. Private, follows your sign-in (mod_home kind `star`). Smoke +7. SW `splhq-v109`.
-  **Joe to confirm:** the 10-minute draft-day review (constitution says 72 h off-season).
 - 2026-11-29 · v0.30.3 · 📼 **Throwback card shows scores + who they had** (Mike: "Joe over Al isn't exciting"). The record says who it beat and the score, plus that team's 1st-round pick and best keeper that year; Closest / Beatdown tiles show the final and the winner's headliner; "10 years ago" lists the 3 closest games with scores and each side's headliner. New `faces` in `league-data.js` (built by `tools/build_data.py` from the draft boards + Keeper Matrix, so build-data.yml keeps it current). SW `splhq-v108`.
 - 2026-11-28 · v0.30.2 · 🏠 Last Home card: "Swipe each one: ← done, → save." starts on its own line (Mike); the "needs you" and "saved" notes get their own lines too. SW `splhq-v107`.
 - 2026-11-28 · v0.30.1 · 🏠 **Last Home card: just two links** (Mike). Dropped the 💬 Chat and ⚔️ Your game buttons; the "That's everything" card now has only Back to the top and How Home works. SW `splhq-v106`.

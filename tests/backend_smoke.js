@@ -453,10 +453,13 @@ ok(e.post({ action: "draftundo", token: joeTok, id: sp }).ok && e.post({ action:
   const of = e.post({ action: "offer", token: mike, to: "glen", give: { picks: [pidOf(cA)] }, get: { picks: [pidOf(cB)] } });
   ok(of.ok, "Mike offers his round 3 for Glen's round 4 mid-draft");
   const ac = e.post({ action: "respond", token: glen, id: of.offer.id, decision: "accept" });
-  const mins = (new Date(ac.offer.reviewEnds) - Date.now()) / 6e4;
-  ok(ac.ok && mins > 8 && mins <= 10.1, "draft-day trade: on the wire for 10 minutes, not 72 hours (" + Math.round(mins) + " min)");
-  ok(e.sheets.Chat.rows.some(x => /Draft-day trade: .*in 10 minutes/.test(x[4])), "league chat says draft-day trade, 10 minutes");
-  ok(e.post({ action: "tradeact", token: joeTok, id: of.offer.id, decision: "approve" }).ok, "Joe can approve it early");
+  ok(ac.ok && ac.offer.status === "ACCEPTED", "Glen accepts");
+  ok(e.sheets.Chat.rows.some(x => /Draft-day trade: .*Waiting on the commish's stamp/.test(x[4])), "league chat: draft-day trade, waiting on the commish's stamp");
+  ok(/don't get vetoes/.test(e.post({ action: "tradeveto", token: owen, id: of.offer.id, on: true }).error || ""), "no vetoes on a draft-day trade");
+  e.post({ action: "trades", token: owen });
+  ok(e.post({ action: "drafts", token: owen }).drafts.find(x => x.id === sp).cells[cA.n - 1].owner === "murello", "nothing moves until the commish stamps it");
+  ok(e.post({ action: "tradeact", token: joeTok, id: of.offer.id, decision: "approve" }).ok, "Joe stamps it");
+  ok(e.sheets.Chat.rows.some(x => /Trade done \(stamped by Joe\)/.test(x[4])), "league hears it was stamped");
   const D2 = e.post({ action: "drafts", token: owen }).drafts.find(x => x.id === sp);
   ok(D2.cells[cA.n - 1].owner === "glen" && D2.cells[cB.n - 1].owner === "murello" && D2.turns[D2.turnAt.indexOf(cA.n - 1)] === "glen", "the board follows the pick ledger: both cells moved, turns too"); }
 r = e.post({ action: "splpool", token: glen, y: 2026 }); ok(r.ok && r.statsYear === 2026 && r.players[0][5] === 312.4 && r.players[0][6] === 18.4 && r.players[0][7] === 17, "player pool carries last season's points, per game, games");

@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.26.2";
+var VERSION = "0.27.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -260,6 +260,7 @@ function deskLock_(me, r) {
   var mine = r.from === me.owner || r.to === me.owner;
   if (mine && !(desk(r.from) && desk(r.to))) return "You're in this trade: the other commish approves it.";
   if (!isBackup_(me) || mine) return "";
+  if (typeof draftDay_ === "function" && r.giveO && draftDay_(r)) return ""; // draft-day pick trade: whichever commish is in the room stamps it
   if (isRole_(me, "ops") && /^🧪 Test trade made on the Ops desk/.test(String(r.note || ""))) return ""; // 🎲 ops' own test trades: no wait
   var primaryIn = [r.from, r.to].some(function (id) { var o = byId[id]; return o && isRole_(o, "commish") && !isBackup_(o); });
   if (primaryIn) return "";

@@ -111,15 +111,15 @@ function respond_(me, b) {
     var picks = seedPicks_(), err = checkSide_(r.from, r.giveO, picks) || checkSide_(r.to, r.getO, picks); if (err) return { ok: false, error: err };
     var dr = parseJ_(r.drops), dropsTo = cleanDrops_(b.drops), e2 = rosterRoom_(r.to, r.getO.players, r.giveO.players, dropsTo); if (e2) return { ok: false, error: e2, needDrops: true };
     r.drops = JSON.stringify({ from: dr.from || [], to: dropsTo });
-    var dd = draftDay_(r); r.status = "ACCEPTED"; r.review_ends = new Date(now.getTime() + (dd ? DRAFT_REVIEW_MIN * 6e4 : reviewH_() * 36e5));
+    var dd = draftDay_(r); r.status = "ACCEPTED"; r.review_ends = new Date(now.getTime() + (dd ? 30 * 864e5 : reviewH_() * 36e5)); // draft-day: no clock, the commish stamps it
   } else return { ok: false, error: "Unknown answer" };
   r.updated_ts = now; r.by = me.owner; delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r);
   var o = findOffer_(b.id).row, room = dmRoom_(o.from, o.to);
   var ends = o.review_ends ? whenTxt_(o.review_ends) : "";
-  botPost_(room, { accept: "✅ " + me.name + " accepted. It's on the trade wire for review until " + ends + " ET, then it goes through.", decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
+  botPost_(room, { accept: "✅ " + me.name + " accepted. " + (dd ? "Draft-day trade: it goes through as soon as the commish stamps it." : "It's on the trade wire for review until " + ends + " ET, then it goes through."), decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
   if (d === "accept") {
     botPost_("league", "🤝 " + (dd ? "Draft-day trade" : "On the trade wire") + ": " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
-      ". It goes through " + (dd ? "in " + DRAFT_REVIEW_MIN + " minutes" : ends + " ET") + " unless " + VETO_KILL + " owners veto it (" + (dd ? "the draft room" : "Team → Trades") + ").", o.offer_id);
+      (dd ? ". Waiting on the commish's stamp (draft room)." : ". It goes through " + ends + " ET unless " + VETO_KILL + " owners veto it (Team → Trades)."), o.offer_id);
     if (!dd) mail_("SPL HQ · trade on the wire", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
   }
   if (d === "accept" || d === "decline") notify_(o.from, d === "accept" ? "accepted" : "declined", me.name + (d === "accept" ? " accepted your trade" : " declined your offer"),
@@ -143,7 +143,7 @@ function tradeAct_(me, b) {
     [r.from, r.to].forEach(function (id) { notify_(id, "commish", "Trade negated", nt); }); log_("trade_negate", r.offer_id + " by " + me.owner); return { ok: true };
   }
   if (d !== "approve") return { ok: false, error: "Unknown decision" };
-  var res = approveTrade_(f, me, bothDesk ? " (commish-to-commish trade, approved by " + me.name + ")" : " (approved early by " + me.name + ")");
+  var res = approveTrade_(f, me, draftDay_(r) ? " (stamped by " + me.name + ")" : bothDesk ? " (commish-to-commish trade, approved by " + me.name + ")" : " (approved early by " + me.name + ")");
   return res.ok ? { ok: true } : res;
 }
 // Process a trade: picks move, contracts travel (they follow the APPROVED row), ESPN gets the players + drops, the league is told.
@@ -168,10 +168,9 @@ function approveTrade_(f, me, how) {
 // challenges; a challenge (the first veto) keeps the vote open at least 24 h. Vetoes are public (names on the trade) and can be taken back
 // while the review runs. Hourly tick + every trades/desk read process trades whose review is over.
 var REVIEW_H = { season: 24, offseason: 72 }, VETO_KILL = 6, CHALLENGE_MIN_H = 24, ROSTER_MAX = 17; // 17 = 10 starters + 7 bench (IR not counted)
-// 🔁 Draft-day pick trades (Mike 11/29: "trading of picks accounted for and easy"; Claude's call on the clock, for Joe to confirm): a picks-only
-// trade whose picks are all in the SPL Draft on right now is on the wire for DRAFT_REVIEW_MIN minutes, not 72 hours (everyone's in the room,
-// 2-3 hours start to finish). Same veto rule (6 kill it, no 24 h challenge extension); the commish can still approve early or negate.
-var DRAFT_REVIEW_MIN = 10;
+// 🔁 Draft-day pick trades (Mike 11/29: "draft room trades are instantaneous. Just a commish awareness, he stamps, changes are made"): a picks-only
+// trade whose picks are all in the SPL Draft on right now has no review clock and no vetoes. Accepted → the commish stamps it (Approve) or
+// negates it; a stamp moves the picks and the board follows. Either commish may stamp one he isn't in (no backup wait: deskLock_).
 function draftDay_(r) { var y = splOpen_(), pk = (r.giveO.picks || []).concat(r.getO.picks || []);
   return !!y && pk.length > 0 && !(r.giveO.players || []).length && !(r.getO.players || []).length && pk.every(function (pid) { return Number(String(pid).split("-")[0]) === y; }); }
 function reviewH_() { return phase_().phase === "offseason" ? REVIEW_H.offseason : REVIEW_H.season; }
@@ -184,6 +183,7 @@ function tradeVeto_(me, b) {
   var r = f.row, now = new Date();
   if (r.status !== "ACCEPTED") return { ok: false, error: "That trade isn't in review any more." };
   if (r.from === me.owner || r.to === me.owner) return { ok: false, error: "You're in this trade." };
+  if (draftDay_(r)) return { ok: false, error: "Draft-day trades don't get vetoes: the commish stamps them." };
   if (now.getTime() >= reviewEnds_(r)) return { ok: false, error: "The review is over." };
   var on = !!b.on, had = vetoesOf_(r.offer_id).indexOf(me.owner) >= 0; if (on === had) return { ok: true, vetoes: vetoesOf_(r.offer_id) };
   ballot_("trade:" + r.offer_id, me.owner, on ? "veto" : "off");
@@ -208,7 +208,7 @@ function tradeTick_() {
   var n = 0, review = { owner: "review", name: "the review" };
   try {
     offers_().forEach(function (r, i) {
-      if (r.status !== "ACCEPTED" || Date.now() < reviewEnds_(r)) return;
+      if (r.status !== "ACCEPTED" || Date.now() < reviewEnds_(r) || draftDay_(r)) return; // draft-day trades wait for the commish's stamp
       var dr = parseJ_(r.drops), hold = rosterRoom_(r.from, r.giveO.players, r.getO.players, dr.from || []) ? r.from : rosterRoom_(r.to, r.getO.players, r.giveO.players, dr.to || []) ? r.to : "";
       if (hold) { if (holdOf_(r) !== hold) { r.espn_note = "HOLD:" + hold; delete r.giveO; delete r.getO; setRow_("Offers", i, r);
           notify_(hold, "commish", "Pick a drop to finish your trade", "Your trade is through review, but your roster is over " + ROSTER_MAX + " now. Pick who you'll drop: " + APP_URL + "#trades");

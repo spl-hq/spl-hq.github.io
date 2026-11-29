@@ -44,7 +44,7 @@ function splState_(s, d) {
   return s;
 }
 // The season of the SPL Draft that's open now (live first, else a rehearsal while trades are in test mode), or 0. Its picks stay tradeable during the draft (rules_),
-// and a picks-only trade of its picks gets the draft-day review (mod_trades: DRAFT_REVIEW_MIN).
+// and a picks-only trade of its picks is a draft-day trade (mod_trades: the commish stamps it, no clock, no vetoes).
 function splOpen_() { var live = 0, test = 0; try { draftRows_().forEach(function (d) { if (d.kind === "spl" && d.status === "open") { if (d.mode === "live") live = Number(d.season); else test = Number(d.season); } }); } catch (e) {} return live || (TRADE_MODE === "test" ? test : 0); }
 // Is this pick (season-R<round>-<original owner>) already used on an SPL Draft board (picked, a keeper's slot or the tag's 1st)? Error text or "".
 // Rehearsal boards count only while trades are in test mode (a forgotten rehearsal never blocks a real trade).
