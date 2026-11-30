@@ -15,9 +15,15 @@ Today: reads come from the real league (19583); writes go only to the test leagu
 | Read everything | league, rosters, scores, schedule, settings, history | standings, Match, reel cards, history robot |
 | Trades | one LM trade call, several players both ways, executes at once | approved app trades → ESPN |
 | Add / drop any player on any team | LM free-agent call | the roster mirror |
+| **Edit head-to-head matchups** | one LM `POST …/schedule` with the changed games (`[{id, home:{teamId,…}, away:{teamId,…}}]`), read back | 🗓️ Schedule: season write, Shoot Out week, playoff weeks, one-week fixes. **Proven 11/29 11:23 PM:** Mike's app swapped test-league Week 14 (Mike @ Al, Glenn @ Joe), ESPN's own League Schedule page showed it. |
 | Draft board → rosters | the same LM add, one player per call, ESPN read first (built 11/27; to prove after ESPN's 2027 rollover) | SPL Draft room: each pick + keeper onto the owner's ESPN team |
 
 ## ESPN's LM Tools can do it, call not captured yet (to prove on the test league)
+_ESPN's LM Tools menu as of 11/29 (Mike's Chrome, test league): Edit Managers + Invitations · Assign LM Powers · Draft Recap · Reset Draft ·
+Edit League Settings · Edit Scoring Settings · **Edit Teams and Divisions** ("change team names and division configuration") · Delete League ·
+Adjust Scoring · Edit Roster Settings · Roster Moves · Trade Review · Budget Summary (FAAB) · Edit Schedule settings · Edit Head-to-Head
+Schedule · Transaction Counter · League Manager Poll. Anything here can be captured the same way: do it once in Chrome with the network
+log on, then replay it from the backend. Divisions are not ruled out; they're the next capture._
 | What | Why we'd want it | Notes |
 |---|---|---|
 | **Edit head-to-head matchups** (Edit H2H Schedule → switch teams) | Seed 3 picks its Week 15 opponent, Seed 1 picks Week 16 (constitution G; ESPN's fixed bracket can't), Shoot Out pairings, any week's schedule | **Built 11/29 (backend v0.32, 🗓️ Schedule on both desks):** `POST …/schedule` with the changed games (`[{id, home:{teamId, adjustment, adjustmentReason}, away:{…}}]`, the same rows MAFFL proved for score adjustments 11/25), read back. If ESPN refuses that shape it tries again with `matchupPeriodId` + `playoffTierType` (a refusal changes nothing) and remembers the winner (`ESPN_SCHED_SHAPE`). **First real test = Mike's demo on the test league.** If both are refused: capture ESPN's own Edit Schedule save (desktop, network log) and pin it. Still unknown: playoff-round games. |
