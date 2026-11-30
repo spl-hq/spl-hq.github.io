@@ -38,7 +38,7 @@ Never hand-edit robot-written gold: fix at the source (the app) and let the robo
 ## Hard rules
 - **Public repo = public data.** Never commit emails, phone numbers, payment handles, cookies, tokens or passphrases.
   Owner contacts live only in the Sheet. ESPN cookies live only in Apps Script Script properties + GitHub secrets.
-- **ESPN writes go only to `WRITE_LEAGUE`** (test league 1722387564) until Joe signs off. `READ_LEAGUE` 19583 is the
+- **ESPN writes go only to `WRITE_LEAGUE`** (test league 1722387564) until launch. Joe signed off in the app 11/29 (`espn_writes`: "Yes, make Mike co-commish"); switch `WRITE_LEAGUE` to 19583 only at launch (after the 2026 season), once Mike's team is LM there, and only when Mike says go. `READ_LEAGUE` 19583 is the
   real SPL league: read-only. No retries on writes (a retry can apply twice); always read back.
 - **Gold vs derived.** One authoritative CSV per fact in `data/` (gold, hand-edited or robot-appended). Anything
   generated from it (JS data files, embedded arrays) is derived: regenerated, never hand-edited, with a provenance header.

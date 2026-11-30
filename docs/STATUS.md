@@ -1,9 +1,14 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
+- **📋 Joe answered (11/29, 10:22 PM), all 4 yes:** trade process ✅ (72 h off-season review = already the app) · ESPN writes ✅ "make Mike co-commish" ·
+  history: sharing his 2019 Drive with Mike · constitution: "draft it" → **`docs/SPL_CONSTITUTION_2027_DRAFT.md`** (Draft 1). **Mike:** ① watch for
+  Joe's ESPN co-commish invite on SPL 19583 (real-league writes still wait for launch) ② tell Claude when the Drive share lands ③ Joe's Desk now
+  shows 4 new rulebook questions (`shoot_out`, `playoff_rules`, `money_rules`, `late_adds`); opened by hand in the Sheet, so **no email went to
+  Joe**: text him or ⬆ them from the Ops desk if you want the email.
 - **🍂 Off-season switch live (v0.27, backend v0.21.0):** 📥 Commish desk + 🛠️ Ops desk → 🍂 Season / off-season → *Switch to off-season*. Gold nudge (desk card + Home Needs you)
   once ESPN has no games left; nothing flips by itself. **Mike:** try 👁️ *Preview off-season* on the Ops desk (your phone only) before Joe flips it.
 - **🚀 Getting Joe in (Mike 11/27, ready):** backend healthy (Sheet ✅, SPL 19583 ✅, test league ✅, ESPN writes off, 1 of 12 signed up).
@@ -28,13 +33,20 @@ _Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.36
   (rulebook, SPL Calendar, Shoot Out Draft room, card-lines robot) still runs the 2023 Week 14 rules. Did 2026 play a Shoot Out? If not, retire it.
 - ~~**2005 champ**~~ settled 11/28: Seth (Boogs) won 2005 (Mike). Glen's "2005 SPL Champ" sign-off was ribbing.
 
-## Open questions (in the app: 📥 Commish desk → 📋 Questions, rebaselined 11/26)
-Joe sees 8 (history_gaps added 11/27): ESPN co-commish · test-league demo · **league veto vote in the app** (constitution: 24 h / 6 vetoes in season, 72 h challenge off-season) ·
+## Open questions (in the app: 📥 Commish desk → 📋 Questions)
+**11/29:** Joe answered trade_process, espn_writes, history_gaps, rules_rewrite (all closed with notes). Open now, for the 2027 constitution:
+shoot_out · playoff_rules · money_rules · late_adds. Parked: deadlines, first_wish, chat_move.
+_Before 11/29:_ Joe saw 8 (history_gaps added 11/27): ESPN co-commish · test-league demo · **league veto vote in the app** (constitution: 24 h / 6 vetoes in season, 72 h challenge off-season) ·
 **Mike's calls** (traded contracts travel, next-season picks only, Divisional Draft rules) · 2027 dates · move league talk to app chat · Joe's #1 wish.
 Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_years, div_draft, al_name, trade_review, commish_trades; review_window + chat superseded.
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · docs + Sheet · 📋 **Joe's first answers worked in** (Mike: "how to account for his responses?"). Read from the Answers tab; the 4 questions
+  closed on the Questions tab with what follows from each; rulebook batch unparked; new `shoot_out` question (League email: voted out Jul 2025).
+  **📜 2027 constitution Draft 1** (`docs/SPL_CONSTITUTION_2027_DRAFT.md`): 2023 text rewritten around the app (trades/vetoes/keepers/drafts/votes in
+  SPL HQ, ESPN for games), NEW + ⏳ Joe markers, Shoot Out out, new §G SPL Draft, waiting-on-Joe table. App's Constitution screen unchanged until the
+  Winter Meeting vote. CLAUDE.md: Joe's ESPN sign-off recorded; `WRITE_LEAGUE` stays the test league until launch + Mike is LM. No code change.
 - 2026-11-29 · v0.36.0 · 🖥️ **Desktop mode, level 2** (Mike: "keep going"). Still only wide screen + mouse; phones unchanged (checked at 390).
   **Sidebar:** the five tabs move to a left sidebar, plus 📌 Quick links (Standings, Trades, Keepers, SPL Calendar, Draft boards, History,
   Rivalries, Votes, Constitution; `#tabs [data-g]`, hidden on phones). **Home = a board:** every card at once, 2–3 across, nothing cut to fit;
