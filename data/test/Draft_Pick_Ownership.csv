@@ -1,6 +1,6 @@
 # TEST MODE (practice trades) -- Draft_Pick_Ownership.csv -- GOLD, robot-written by tools/ledger_sync.py from the app's pick ledger. Do not hand-edit:
 # fix a pick in the app (Commish desk -> Pick ledger fix) and the robot copies it here.
-# Synced 2026-11-29T21:19+00:00. Seasons [2027] (commish).
+# Synced 2026-11-30T02:19+00:00. Seasons [2027] (commish).
 season,round,original_owner_id,current_owner_id,via
 2027,1,bucher,bucher,
 2027,1,chappie,chappie,
@@ -16,7 +16,7 @@ season,round,original_owner_id,current_owner_id,via
 2027,1,smith,smith,
 2027,2,bucher,bucher,
 2027,2,chappie,chappie,
-2027,2,farrington,hoosier,TMX1YOZ9GFT
+2027,2,farrington,farrington,
 2027,2,glen,glen,
 2027,2,hoosier,hoosier,
 2027,2,moyer,moyer,
@@ -30,7 +30,7 @@ season,round,original_owner_id,current_owner_id,via
 2027,3,chappie,chappie,
 2027,3,farrington,farrington,
 2027,3,glen,glen,
-2027,3,hoosier,farrington,TMX1YOZ9GFT
+2027,3,hoosier,hoosier,
 2027,3,moyer,moyer,
 2027,3,murello,murello,
 2027,3,patel,patel,
