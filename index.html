@@ -592,7 +592,6 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 .offer .grid{gap:10px;margin-top:8px}
 .offer .eyebrow{margin-bottom:2px;font-size:10px}
 .offer .pl,.offer .pl b{font-size:14px;line-height:1.35} .offer .pl small{font-size:11px;white-space:nowrap}
-.offer .pe{display:none}
 .offer p{font-size:13px}
 .ofoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ofoot .btn{padding:5px 12px;font-size:13px;border-radius:10px;min-height:0;line-height:1.3}
@@ -691,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.40.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.40.2"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.40.2", d: "2026-11-30", items: [] },
   { v: "0.40.1", d: "2026-11-29", items: [] },
   { v: "0.40.0", d: "2026-11-29", items: [
     { id: "serieslead", who: "all", t: "📈 Series lead chart", s: "Every rivalry page now draws the whole series as one line: who was ahead, by how much, every lead change and the playoff games along the way.", go: "rivalry" }] },
@@ -1591,7 +1591,7 @@ function contractOf(name) { // the keeper contract that travels with this player
 }
 function kpTag(name) { var c = contractOf(name); if (!c) return ""; var f = Object.keys(c.kp).filter(function (y) { return +y >= 2027; }); return ' <span class="tag">🔒 ' + f.map(function (y) { return "'" + y.slice(2) + " " + c.kp[y]; }).join(" · ") + ' KP</span>'; }
 function sideList(side, holder) {
-  var a = (side.players || []).map(function (p) { return '<div class="pl"><i class="pe">🏈 </i><b>' + esc(p.n) + '</b> <small class="muted">' + esc(p.pos || "") + '</small>' + kpTag(p.n) + '</div>'; })
+  var a = (side.players || []).map(function (p) { return '<div class="pl"><b>' + esc(p.n) + '</b> <small class="muted">' + esc(p.pos || "") + '</small>' + kpTag(p.n) + '</div>'; })
     .concat((side.picks || []).map(function (pid) { return '<div>🎟️ <b>' + esc(pickLabel(pid, holder)) + '</b></div>'; }));
   return a.join("") || '<div class="muted">nothing</div>';
 }
