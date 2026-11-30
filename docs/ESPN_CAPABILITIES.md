@@ -16,6 +16,7 @@ Today: reads come from the real league (19583); writes go only to the test leagu
 | Trades | one LM trade call, several players both ways, executes at once | approved app trades → ESPN |
 | Add / drop any player on any team | LM free-agent call | the roster mirror |
 | **Edit head-to-head matchups** | one LM `POST …/schedule` with the changed games (`[{id, home:{teamId,…}, away:{teamId,…}}]`), read back | 🗓️ Schedule: season write, Shoot Out week, playoff weeks, one-week fixes. **Proven 11/29 11:23 PM:** Mike's app swapped test-league Week 14 (Mike @ Al, Glenn @ Joe), ESPN's own League Schedule page showed it. |
+| **Team names (and very likely divisions)** | `POST …/leagues/<id>/teams`, body = a list `[{"id":"3","name":"Al test 2"}]` (id as a string); 200 + the updated team (incl. `divisionId`) | Captured 11/29 from ESPN's own Teams and Divisions page in Mike's Chrome (rename + rename back, both 200). Not wired into the app yet. **Divisions:** ESPN allows changes only until the league has drafted, so the test league (drafted) can't show it; capture on the 2027 league after the rollover, before the ESPN draft load (Divisional Draft → ESPN divisions → then the SPL Draft load). Team→division is probably `{id, divisionId}` on this same call; creating/naming divisions is probably a league settings save (unconfirmed). |
 | Draft board → rosters | the same LM add, one player per call, ESPN read first (built 11/27; to prove after ESPN's 2027 rollover) | SPL Draft room: each pick + keeper onto the owner's ESPN team |
 
 ## ESPN's LM Tools can do it, call not captured yet (to prove on the test league)
@@ -38,7 +39,7 @@ log on, then replay it from the backend. Divisions are not ruled out; they're th
 ## Tried and refused
 | What | What happened | Likely reason |
 |---|---|---|
-| Rename a team | ESPN refused our `PUT …/teams/<id>` (11/26) | ESPN lets each team's own manager name their team; it's not in LM Tools. Could also be our guess at the call: capture it from ESPN's own "edit team" page before calling it impossible. |
+| ~~Rename a team~~ | **Not refused after all (11/29 capture):** our 11/26 guess `PUT …/teams/<id>` was the wrong call. | See "Proven" below. |
 
 ## ESPN can't, so SPL HQ owns it
 Keeper contracts and the cap · traded future picks (the pick ledger) · the league veto vote as the constitution runs it · choose-your-opponent
