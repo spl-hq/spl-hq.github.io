@@ -232,7 +232,7 @@ function mirrorPlan_(tl, spl) {
 }
 function testDesk_() {
   var tl = testLeague_(), plan = mirrorPlan_(tl, splRosters_());
-  var log = []; try { log = rows_("EspnLog").slice(-12).reverse().map(function (r) { return { ts: r.ts, by: r.by, kind: r.kind, ref: r.ref, items: r.items, code: r.code, msg: r.msg }; }); } catch (e) {}
+  var log = []; try { log = rows_("EspnLog").slice(-5).reverse().map(function (r) { return { ts: r.ts, by: r.by, kind: r.kind, ref: r.ref, items: r.items, code: r.code, msg: r.msg }; }); } catch (e) {}
   return { ok: true, league: WRITE_LEAGUE, name: tl.name, week: tl.sp, writes: writesOn_(), tradeType: prop_("ESPN_TRADE_TYPE") || ESPN_TRADE_TYPE, demo: DEMO_OWNERS,
     teams: plan.map(function (p) { return { teamId: p.teamId, team: p.team, owner: p.owner, have: p.have, want: p.want, match: p.match, drops: p.drops.length, moves: p.moves.length, adds: p.adds.length,
       moveNames: p.moves.slice(0, 30).map(function (x) { return x.n; }),
@@ -314,5 +314,15 @@ function espnDrops_(r, me, tl, teamOf, which) {
   });
   var after = testLeague_(), still = {}; after.teams.forEach(function (t) { t.players.forEach(function (q) { still[norm_(q.n)] = 1; }); });
   return list.filter(function (x) { return still[norm_(x.p.n)]; }).map(function (x) { return x.p.n; }).concat(miss.filter(function (n) { return still[norm_(n)]; })).filter(function (n, i, a) { return a.indexOf(n) === i; }).join(", ");
+}
+// 📜 Every ESPN write, newest first (Mike 11/29: "where do I look at all ESPN write jobs; important the day we rely on it").
+// Reads the EspnLog tab (every espnPost_ call: trades, trade drops, mirror, SPL Draft adds). Ops only.
+function espnLog_(b) {
+  var all = []; try { all = rows_("EspnLog"); } catch (e) {}
+  var ok = function (r) { var c = Number(r.code); return c >= 200 && c < 300; }, wk = Date.now() - 7 * 864e5;
+  var recent = all.filter(function (r) { return new Date(r.ts).getTime() >= wk; });
+  var list = all.slice(-Math.min(Number(b && b.n) || 300, 1000)).reverse().map(function (r) { return { ts: r.ts, by: r.by, kind: r.kind, ref: r.ref, items: r.items, code: r.code, ok: ok(r), msg: r.msg }; });
+  return { ok: true, league: WRITE_LEAGUE, writes: writesOn_(), total: all.length, week: recent.length, weekFails: recent.filter(function (r) { return !ok(r); }).length,
+    lastFail: (all.filter(function (r) { return !ok(r); }).slice(-1)[0] || {}).ts || null, log: list };
 }
 function espnSwitch_(me, b) { setProp_("ESPN_WRITES", b.on ? "on" : "off"); CacheService.getScriptCache().remove("health"); log_("espnwrites", me.owner + " " + (b.on ? "on" : "off")); return { ok: true, writes: writesOn_() }; }

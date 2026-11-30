@@ -595,7 +595,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.34.4";
+var APP_VERSION = "0.34.5";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -839,15 +839,15 @@ function buildFeed(d) {
       cards.push({ id: "offer:" + o.id, needs: 1, scope: "me", eb: "🔁 Trade offer · from " + esc(oname(o.from)), title: atO(o.from) + " wants to deal",
         body: '<div class="grid" style="gap:12px"><div><div class="eyebrow">You get</div>' + sideList(o.give, o.from) + '</div><div><div class="eyebrow">You send</div>' + sideList(o.get, o.to) + '</div></div>' + (o.note ? '<p class="story">“' + esc(o.note) + '”</p>' : ''),
         action: ["Answer it", "go('trades','" + o.id + "')"] }); });
-    T.offers.filter(function (o) { return o.status === "ACCEPTED"; }).forEach(function (o) { // ⏳ on the wire: everyone sees it, can veto from the card
+    T.offers.filter(function (o) { return o.status === "ACCEPTED"; }).forEach(function (o) { // ⏳ in review: everyone sees it, can veto from the card
       var mineO = o.from === me || o.to === me;
-      cards.push({ id: "onwire:" + o.id + ":" + (o.vetoes || []).length, at: o.updated, scope: "league", eb: "⏳ On the trade wire" + (o.challenged ? " · 🚫 veto vote" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
+      cards.push({ id: "onwire:" + o.id + ":" + (o.vetoes || []).length, at: o.updated, scope: "league", eb: "⏳ Trade in review" + (o.challenged ? " · 🚫 veto vote" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
         body: '<div class="grid" style="gap:12px"><div><div class="eyebrow">' + esc(oname(o.to)) + ' gets</div>' + sideList(o.give, o.from) + '</div><div><div class="eyebrow">' + esc(oname(o.from)) + ' gets</div>' + sideList(o.get, o.to) + '</div></div>' + dropsLine(o) + reviewLine(o) +
           (!mineO ? '<div class="row" style="margin-top:10px">' + ((o.vetoes || []).indexOf(me) >= 0 ? '<button class="btn ghost" onclick="vetoTrade(\'' + o.id + '\',false)">↩️ Take back my veto</button>' : '<button class="btn ghost" style="color:var(--coral);border-color:var(--coral)" onclick="vetoTrade(\'' + o.id + '\',true)">🚫 Veto</button>') + '</div>' : ''),
         action: ["Trades", "go('trades','" + o.id + "')"] }); });
-    // ⚡ Instant: 📰 trade wire (7 days)
+    // ⚡ Instant: 🤝 done deals (7 days)
     T.offers.filter(function (o) { return o.status === "APPROVED" && Date.now() - new Date(o.updated).getTime() < 7 * 864e5; }).slice(0, 3).forEach(function (o) {
-      cards.push({ id: "wire:" + o.id, at: o.updated, scope: "league", eb: "📰 Trade wire" + (o.mode === "test" ? " · test" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
+      cards.push({ id: "wire:" + o.id, at: o.updated, scope: "league", eb: "🤝 Done deal" + (o.mode === "test" ? " · test" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
         body: '<div class="grid" style="gap:12px"><div><div class="byline" style="margin-bottom:6px">' + av(o.to, "sm") + '<b>' + who(o.to) + ' gets</b></div>' + sideList(o.give, o.from) + '</div><div><div class="byline" style="margin-bottom:6px">' + av(o.from, "sm") + '<b>' + who(o.from) + ' gets</b></div>' + sideList(o.get, o.to) + '</div></div>' +
           chips(["✅ Approved " + esc(ago(o.updated)), o.mode === "test" ? ["🧪 Test mode", "hi"] : ""]), action: ["See the trade", "go('trades','" + o.id + "')"] }); });
   }
@@ -930,7 +930,7 @@ function drawFeed(keep) {
     // Tucked-away explainer for the curious (Mike 11/28): only on the last card, closed until tapped.
     '<details class="howhome"><summary>How Home works</summary><ul>' +
     '<li><b>The week\'s cards land Tuesday, 7 AM</b> (in season), once the games are final. Last week\'s roll off Home then.</li>' +
-    '<li><b>Live cards show up any time:</b> trade offers and the trade wire, league votes, your game while it\'s on, new chat, draft and keeper deadlines.</li>' +
+    '<li><b>Live cards show up any time:</b> trade offers, trades in review and done deals, league votes, your game while it\'s on, new chat, draft and keeper deadlines.</li>' +
     '<li><b>Swipe ← ✓ Done.</b> Off Home and into ✓ Done for ' + DONE_DAYS + ' days, then it drops off for good.</li>' +
     '<li><b>Swipe → ⭐ Save.</b> Kept in ⭐ Saved with no time limit, until you clear it.</li>' +
     '<li><b>Needs you</b> cards (gold) can\'t be swiped. They stay on top until it\'s handled.</li>' +
@@ -1400,7 +1400,7 @@ function sideList(side, holder) {
     .concat((side.picks || []).map(function (pid) { return '<div>🎟️ <b>' + esc(pickLabel(pid, holder)) + '</b></div>'; }));
   return a.join("") || '<div class="muted">nothing</div>';
 }
-var STATUS = { PROPOSED: ["Waiting on answer", "muted"], ACCEPTED: ["On the wire · in review", "gold"], VETOED: ["Vetoed by the league", "coral"], APPROVED: ["Approved ✓", "lime"], DECLINED: ["Declined", "coral"], WITHDRAWN: ["Withdrawn", "muted"], NEGATED: ["Negated", "coral"] };
+var STATUS = { PROPOSED: ["Waiting on answer", "muted"], ACCEPTED: ["In review", "gold"], VETOED: ["Vetoed by the league", "coral"], APPROVED: ["Approved ✓", "lime"], DECLINED: ["Declined", "coral"], WITHDRAWN: ["Withdrawn", "muted"], NEGATED: ["Negated", "coral"] };
 function offerCard(o) {
   var st = STATUS[o.status] || [o.status, "muted"], me = ME.owner, btns = "";
   if (o.status === "PROPOSED" && o.to === me) btns = '<button class="btn" onclick="answerOffer(\'' + o.id + '\',\'accept\')">Accept</button><button class="btn ghost" onclick="go(\'trade\',\'' + o.from + ':' + o.id + '\')">Counter</button><button class="btn ghost" onclick="answerOffer(\'' + o.id + '\',\'decline\')">Decline</button>';
@@ -1425,7 +1425,7 @@ function offerCard(o) {
     (other !== me && (o.from === me || o.to === me) ? '<button class="back" onclick="go(\'chat\',\'' + dmRoom(other) + '\')">💬 ' + esc(oname(other)) + '</button>' : '') +
     '<span class="muted ots">' + new Date(o.updated || o.ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (o.mode === "test" ? " · test" : "") + '</span></div></div>';
 }
-// ⏳ Review + 🚫 vetoes + 📏 drops (Mike 11/28, rulebook D): an accepted trade sits on the wire (24 h in season, 72 h off-season), owners
+// ⏳ Review + 🚫 vetoes + 📏 drops (Mike 11/28, rulebook D): an accepted trade sits in review (24 h in season, 72 h off-season), owners
 // not in it can veto (6 kills it), and it goes through by itself when the review ends. Joe steps in only if needed (desk: Approve now / Negate).
 // A side that ends up over the roster limit picks its drops in the same step (send or accept); they go to ESPN with the trade.
 function reviewLine(o) {
@@ -1474,12 +1474,12 @@ function pickDrops(id) {
     authed("tradedrops", { id: id, drops: list }).then(function (r) { if (!r.ok && r.needDrops) { toast(r.error); return; } if (!r.ok) throw new Error(r.error); TRADES = null; toast("✓ Drop set"); render(); }).catch(function (e) { toast(e.message); }); });
 }
 function answerOffer(id, d, drops) {
-  var msg = { accept: "Accept this trade?\n\nIt goes on the trade wire for review (24 h in season), then goes through unless 6 owners veto it.", decline: "Decline this offer?", withdraw: "Withdraw your offer?" }[d];
+  var msg = { accept: "Accept this trade?\n\nIt goes into review (24 h in season), then goes through unless 6 owners veto it.", decline: "Decline this offer?", withdraw: "Withdraw your offer?" }[d];
   if (!drops && !confirm(msg)) return;
   authed("respond", { id: id, decision: d, drops: drops || [] }).then(function (r) {
     if (!r.ok && r.needDrops) { var o = ((TRADES && TRADES.offers) || []).filter(function (x) { return x.id === id; })[0]; if (!o) throw new Error(r.error);
       return dropFor(ME.owner, o.get.players || [], o.give.players || [], "Accept: pick your drop", function (list) { answerOffer(id, d, list); }, r); }
-    if (!r.ok) throw new Error(r.error); toast({ accept: "✓ Accepted · on the trade wire", decline: "Declined", withdraw: "Withdrawn" }[d]); TRADES = null; HOME_D = null; render(); }).catch(function (e) { toast(e.message); });
+    if (!r.ok) throw new Error(r.error); toast({ accept: "✓ Accepted · in review", decline: "Declined", withdraw: "Withdrawn" }[d]); TRADES = null; HOME_D = null; render(); }).catch(function (e) { toast(e.message); });
 }
 function deskTrade(id, d) {
   var body = { id: id, decision: d };
@@ -1504,7 +1504,7 @@ SCREENS.trades.after = function (focus) {
     html += blockCard(t);
     if (inb.length) html += '<div class="eyebrow">📥 Needs your answer</div>' + inb.map(offerCard).join("");
     if (out.length) html += '<div class="eyebrow">📤 Your open offers</div>' + out.map(offerCard).join("");
-    html += '<div class="eyebrow">📰 Trade wire</div>' + (wire.length ? wire.map(offerCard).join("") : '<div class="card"><p class="muted" style="margin:0">No agreed trades yet.</p></div>');
+    html += '<div class="eyebrow">🤝 Done deals</div>' + (wire.length ? wire.map(offerCard).join("") : '<div class="card"><p class="muted" style="margin:0">No agreed trades yet.</p></div>');
     html += '<div class="card"><div class="eyebrow">🎟️ Your picks · ' + t.seasons.join(" + ") + '</div><div class="chips">' + mine.sort(function (a, b) { return a.season - b.season || a.round - b.round; }).map(function (p) { return '<span class="chip">' + esc(pickLabel(p.pid, me)) + '</span>'; }).join("") + '</div>' +
       '<p class="muted" style="font-size:12px">' + (mine.length === t.rounds * t.seasons.length ? "All your own picks." : mine.length + " picks.") + ' Seasons follow Joe\'s answer on pick trading (' + esc((t.rules || {}).pickYearsFrom || "default") + '). A pick already traded outside the app? The commish fixes it on the desk.</p></div>';
     if (past.length) html += '<details class="card"><summary class="eyebrow" style="cursor:pointer">Older offers</summary>' + past.map(offerCard).join("") + '</details>';
@@ -1628,9 +1628,9 @@ SCREENS.desk.after = function () { meRefresh();
     var html = (d.mode === "test" ? '<div class="card" style="border-color:var(--gold);padding:10px 14px"><small class="gold">🧪 Practice season: trades approved here are practice and never touch the real SPL league.</small></div>' : '') +
       '<div class="row" style="justify-content:flex-end;margin:-4px 0 8px"><button class="chip" onclick="opsAll(true)">Open all</button><button class="chip" onclick="opsAll(false)">Close all</button></div>';
     var chal = d.review.filter(function (o) { return o.challenged && !o.lock; }).length;
-    html += cSec("review", "⏳ Trades on the wire", "cRv", '<p class="muted" style="margin:0 0 8px;font-size:13px">Trades go through by themselves when the review ends (24 h in season, 72 h off-season) unless 6 owners veto. Step in only if needed: <b>Approve now</b> or <b>Negate</b> (the league sees your reason).</p>' +
+    html += cSec("review", "⏳ Trades in review", "cRv", '<p class="muted" style="margin:0 0 8px;font-size:13px">Trades go through by themselves when the review ends (24 h in season, 72 h off-season) unless 6 owners veto. Step in only if needed: <b>Approve now</b> or <b>Negate</b> (the league sees your reason).</p>' +
       (d.review.length ? d.review.map(function (o) { return offerCard(o).replace('<div class="card offer"', '<div class="card offer"' + (o.challenged ? ' style="border-color:var(--gold)"' : '')); }).join("") : '<p class="muted" style="margin:0">No trades on the wire.</p>'),
-      chal ? chal + " under a veto vote" : d.review.length ? d.review.length + " on the wire" : "none", chal ? "confirm" : "ok", chal > 0);
+      chal ? chal + " under a veto vote" : d.review.length ? d.review.length + " in review" : "none", chal ? "confirm" : "ok", chal > 0);
     if (d.espn.length) html += cSec("espn", "🏈 Do on ESPN", "cEs", '<p class="muted" style="margin:0 0 6px;font-size:13px">Approved trades the app couldn\'t move on ESPN by itself: make them in ESPN, then tap ✓ Done on ESPN.</p>' + d.espn.map(offerCard).join(""), d.espn.length + " to do", "confirm", true);
     html += phaseSec(false);
     html += cSec("drafts", "🗓️ Drafts", "cDr", '<p class="muted">Loading drafts…</p>', "…");
@@ -1877,7 +1877,7 @@ var WHERE = [
     ["Weekly recaps and the GM Report", "", "W", "N", "On your Home screen."]]],
   ["Trades", [
     ["Offers, counters, accepting", "S", "W", "N", "Approved trades get moved onto your ESPN roster for you. Don't send trades on ESPN."],
-    ["Trade review and vetoes", "W", "", "N", "24 h on the trade wire (72 h off-season). 6 vetoes from owners not in it kill a trade; otherwise it goes through by itself."],
+    ["Trade review and vetoes", "W", "", "N", "24 h in review (72 h off-season). 6 vetoes from owners not in it kill a trade; otherwise it goes through by itself."],
     ["League votes and rule ideas", "", "W", "N", "Yes / No / Abstain on your Home screen. Rule changes need 7 Yes."],
     ["Trade block", "", "", "N", ""],
     ["Who owns which draft picks", "", "W", "N", "ESPN doesn't track traded picks."]]],
@@ -3194,7 +3194,7 @@ function splOfferCard(o) {
   else h += '<small class="muted">✅ Done · the board moved</small>';
   return h + '</div>';
 }
-// Above the tabs: anything that needs you now (an offer to you, a draft-day trade on the wire).
+// Above the tabs: anything that needs you now (an offer to you, a draft-day trade waiting on the stamp).
 function splTradeBanner() {
   var me = ME.owner, live = splOffers().filter(function (o) { return (o.status === "PROPOSED" && o.to === me) || o.status === "ACCEPTED"; });
   return live.length ? '<div class="card" style="border-color:var(--gold);padding:10px 14px"><div class="eyebrow">🔁 Pick trades</div>' + live.map(splOfferCard).join("") + '</div>' : '';
@@ -3333,14 +3333,14 @@ var SERIES = {
   live: ["you", 0, ""], result: ["you", 1, "ed"], next: ["you", 2, "prev"], cap: ["you", 3, ""], signing: ["you", 4, ""], kdecl: ["you", 4, ""], chat: ["you", 5, ""], keepers: ["you", 8, "vault"],
   slate: ["league", 0, "", "sc"], dlive: ["league", 0, ""], ddone: ["league", 1, ""], headline: ["league", 1, "ed", "hl"], awards: ["league", 2, "ed", "aw"],
   power5: ["league", 3, "ed", "race"], table: ["league", 4, "ed", "race"], wire: ["league", 5, "", "wire"], pickwire: ["league", 6, "", "wire"], wireseason: ["league", 7, "", "wire"], kboard: ["league", 1, "", "wire"],
-  vote: ["league", 0, ""], voteres: ["league", 1, ""], onwire: ["league", 4, "", "wire"], // 🗳️ SPL Owners Votes + ⏳ trades on the wire (Mike 11/28)
+  vote: ["league", 0, ""], voteres: ["league", 1, ""], onwire: ["league", 4, "", "wire"], // 🗳️ SPL Owners Votes + ⏳ trades in review (Mike 11/28; "on the wire" renamed 11/29)
   gotw: ["play", 1, "play"], quiz: ["play", 2, "play"], trivia: ["play", 3, ""], // 🧠 SPL Trivia: own drop clock (Wed 7 AM, + Sat off-season)
   rivalry: ["vault", 1, "vault", "riv"], history: ["vault", 2, "prev", "hist"], economy: ["vault", 3, "vault", "wire"] };
 var TRAYS = { hl: ["🔥", "😂", "🤯", "🤡", "💀"], aw: ["🏆", "🧠", "🔥", "😬", "👏"], race: ["📈", "😤", "🙏", "👀", "🔥"], sc: ["🔥", "😱", "🥱", "👏", "🤡"],
   wire: ["💸", "🤑", "🤡", "👀", "🔥"], riv: ["🔥", "😤", "😂", "👀", "💀"], hist: ["👀", "😂", "🔥", "🤯", "🫡"] };
 var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, league: 4, play: 2, vault: 6 }, GROUP_ORD = { you: 0, league: 1, play: 2, vault: 3 };
 // Drops (ET), counted from the Tuesday after the week's games, 7 AM (the 6:17 robots have landed): 🗞️ Edition Tue 7 AM · 🎯 Play Tue 5 PM ·
-// 🗄️ Vault Wed 7 AM · ⏭️ Preview Thu 5 PM. Instant cards (offers, chat, trade wire, live games, drafts, key dates) go out when they happen.
+// 🗄️ Vault Wed 7 AM · ⏭️ Preview Thu 5 PM. Instant cards (offers, chat, trades, live games, drafts, key dates) go out when they happen.
 var DROP_H = { ed: 0, play: 10, vault: 24, prev: 58 };
 function nowMs() { return Number(store("now")) || Date.now(); } // testers pin "now" with localStorage spl_now (ms)
 function weekTue(season, n) { var d = new Date(Date.UTC(season, 8, 1, 12)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); // Labor Day
@@ -3624,19 +3624,19 @@ function reactTap(btn, e) {
     .catch(function (x) { toast(x.message || "Couldn't react"); });
 }
 
-// 🎟️ Pick trade wire, 📰 season trade wire, 💸 cap impact, 🔒 keeper deadline (off-season + trade depth for the reel).
+// 🎟️ Picks on the move, 🤝 season trades, 💸 cap impact, 🔒 keeper deadline (off-season + trade depth for the reel).
 function wireCards(T, me) {
   var out = []; if (!T || !T.ok) return out;
   var moved = (T.picks || []).filter(function (p) { return p.owner !== p.original; });
   if (moved.length) { var buyers = {}; moved.forEach(function (p) { buyers[p.owner] = (buyers[p.owner] || 0) + 1; }); var hoard = Object.keys(buyers).sort(function (a, b) { return buyers[b] - buyers[a]; })[0];
-    out.push({ id: "pickwire:" + moved.length, scope: "league", eb: "🎟️ Pick trade wire", title: moved.length + " pick" + (moved.length > 1 ? "s" : "") + " on the move",
+    out.push({ id: "pickwire:" + moved.length, scope: "league", eb: "🎟️ Picks on the move", title: moved.length + " pick" + (moved.length > 1 ? "s" : "") + " on the move",
     body: moved.slice().sort(function (a, b) { return a.season - b.season || a.round - b.round; }).slice(0, 6).map(function (p) {
       return '<div class="wrow' + (p.owner === me || p.original === me ? " mine" : "") + '"><span class="ticket">\'' + String(p.season).slice(2) + ' R' + p.round + '</span>' + av(p.original, "sm") + '<span>' + esc(oname(p.original)) + '</span><span class="arr">→</span>' + av(p.owner, "sm") + '<b>' + who(p.owner) + '</b></div>'; }).join("") +
       chips([moved.length > 6 ? "+ " + (moved.length - 6) + " more" : "", buyers[hoard] > 1 ? ["🧺 " + esc(oname(hoard)) + " holds " + buyers[hoard] + " extra", "hi"] : "", "Earliest: Round " + moved.reduce(function (m, p) { return Math.min(m, p.round); }, 99)]), action: ["Trades", "go('trades')"] }); }
   var appr = (T.offers || []).filter(function (o) { return o.status === "APPROVED"; });
   if (appr.length >= 2) { var by = {}; appr.forEach(function (o) { by[o.from] = (by[o.from] || 0) + 1; by[o.to] = (by[o.to] || 0) + 1; });
     var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
-    out.push({ id: "wireseason:" + appr.length, scope: "league", eb: "📰 Trade wire · the season so far", title: appr.length + " trades",
+    out.push({ id: "wireseason:" + appr.length, scope: "league", eb: "🤝 Trades · the season so far", title: appr.length + " trades",
       body: '<div class="sub" style="margin-top:0">Most active</div>' + hbars(top.slice(0, 5).map(function (o) { return { o: o, v: by[o] }; })) +
         '<div class="sub">Latest</div>' + appr.slice(0, 3).map(function (o) { return '<div class="wrow">' + av(o.from, "sm") + '<span>' + esc(oname(o.from)) + '</span><span class="arr">⇄</span>' + av(o.to, "sm") + '<span style="flex:1">' + esc(oname(o.to)) + '</span><small class="muted">' + esc(ago(o.updated)) + '</small></div>'; }).join(""), action: ["Trade wire", "go('trades')"] }); }
   // 💸 your cap after a trade moved a keeper contract (last 14 days)
@@ -4050,12 +4050,13 @@ function loadTL() {
       '<p style="margin-top:10px"><button class="btn' + (off ? "" : " ghost") + '" id="tlMirror"' + (d.writes ? "" : " disabled") + '>🪞 Mirror SPL rosters</button></p>' +
       '<p class="muted" style="font-size:12px;margin:6px 0 0">' + (d.writes ? "Keeps ESPN's team names, drops players no SPL team has, moves SPL players sitting on the wrong test team over (commish trade, no waivers), then adds the rest. Run it again any time to reset after demo trades." : "Turn writes on to mirror.") + ' Approved trades between these 4 move on ESPN by themselves.</p>' +
       '<div id="tlProg"></div>' +
-      '<div class="kv" style="display:block;margin-top:10px"><b>🎲 Test trade · Al ↔ Glen</b><br><small class="muted">Makes a random trade in their names (no emails to them), already accepted, so it sits on the trade wire. ' +
+      '<div class="kv" style="display:block;margin-top:10px"><b>🎲 Test trade · Al ↔ Glen</b><br><small class="muted">Makes a random trade in their names (no emails to them), already accepted, so it sits in review. ' +
         'Approve it now from your desk (or let the review run) and watch it move on ESPN. Picks a drop for them if a roster runs over.</small>' +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">' + [["1for1", "1 for 1"], ["2for2", "2 for 2"], ["pick", "Player for a pick"]].map(function (x) {
           return '<button class="btn ghost" style="padding:7px 10px;font-size:13px" onclick="tlTestTrade(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("") +
         '<button class="btn ghost" style="padding:7px 10px;font-size:13px" onclick="tlTestTrade(\'1for1\',1)">Glen → Al</button></div><div id="tlTT"></div></div>' +
-      (d.log.length ? '<details style="margin-top:10px"><summary class="eyebrow" style="cursor:pointer">ESPN write log · last ' + d.log.length + '</summary>' + d.log.map(function (l) {
+      '<p style="margin-top:10px"><button class="btn ghost" style="padding:7px 10px;font-size:13px" onclick="espnLogSheet()">📜 Every ESPN write</button></p>' +
+      (d.log.length ? '<details style="margin-top:6px"><summary class="eyebrow" style="cursor:pointer">Latest ' + d.log.length + '</summary>' + d.log.map(function (l) {
         return '<div class="kv" style="display:block;font-size:12px"><span class="' + (l.code >= 200 && l.code < 300 ? "lime" : "coral") + '">' + esc(l.code) + '</span> ' + esc(l.kind) + ' · ' + esc(l.ref) + ' <span class="muted">' + ago(l.ts) + (l.msg ? ' · ' + esc(l.msg) : '') + '</span></div>'; }).join("") + '</details>' : '');
     var b = $("#tlMirror"); if (b) b.onclick = function () { tlMirror(d); };
   }).catch(function (e) { var el = $("#opsTL"); if (el) el.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; opsBadge("opsTL", "error", "stale"); });
@@ -4064,9 +4065,33 @@ window.tlTestTrade = function (shape, flip) {
   var el = $("#tlTT"); if (el) el.innerHTML = '<p style="font-size:13px;margin:8px 0 0">⏳ Making it…</p>';
   authed("testtrade", { shape: shape, from: flip ? "glen" : "farrington", to: flip ? "farrington" : "glen" }).then(function (r) {
     if (!r.ok) throw new Error(r.error); var el = $("#tlTT"); if (!el) return;
-    el.innerHTML = '<p style="font-size:13px;margin:8px 0 0"><span class="lime">✅ On the trade wire:</span> ' + esc(oname(r.from)) + ' sends ' + esc(r.sends) + ' · ' + esc(oname(r.to)) + ' sends ' + esc(r.gets) +
+    el.innerHTML = '<p style="font-size:13px;margin:8px 0 0"><span class="lime">✅ In review:</span> ' + esc(oname(r.from)) + ' sends ' + esc(r.sends) + ' · ' + esc(oname(r.to)) + ' sends ' + esc(r.gets) +
       (r.drops.length ? ' · drops ' + esc(r.drops.join(", ")) : '') + '<br><a href="#trades">Open Trades →</a> · approve now from 📥 Commish desk.</p>';
   }).catch(function (e) { var el = $("#tlTT"); if (el) el.innerHTML = '<p class="coral" style="font-size:13px;margin:8px 0 0">' + esc(e.message) + '</p>'; });
+};
+// 📜 Every ESPN write (Mike 11/29): the whole EspnLog (trades, their drops, the mirror, SPL Draft adds), newest first, refusals in red with ESPN's words.
+var ESPN_KIND = { "trade": "🔁 Trade", "mirror-moves": "🪞 Mirror · move over", "mirror-adds": "🪞 Mirror · add", "draft-add": "🗓️ SPL Draft · add" };
+function espnKind(k) { k = String(k || ""); if (ESPN_KIND[k]) return ESPN_KIND[k]; var m = /^(trade-drop|mirror-drops)\/?(.*)$/.exec(k);
+  return m ? (m[1] === "trade-drop" ? "📏 Trade drop" : "🪞 Mirror · drop") + (m[2] ? " (" + m[2] + ")" : "") : k; }
+window.espnLogSheet = function (only) {
+  var sh = $("#sheet"); if (!sh) { sh = document.createElement("div"); sh.id = "sheet"; sh.className = "sheet"; document.body.appendChild(sh); }
+  sh.onclick = function (e) { if (e.target === sh) pclose(); };
+  sh.innerHTML = '<div class="card" style="margin:0 14px;max-height:80%;overflow:auto"><div class="eyebrow">📜 Every ESPN write</div><p class="muted">Loading…</p></div>';
+  authed("espnlog", { n: 500 }).then(function (d) {
+    if (!d.ok) throw new Error(d.error); var list = only ? d.log.filter(function (l) { return !l.ok; }) : d.log;
+    var pill = function (on, f, t) { return '<button class="btn' + (on ? "" : " ghost") + '" style="padding:6px 10px;font-size:12px" onclick="espnLogSheet(' + f + ')">' + t + '</button>'; };
+    sh.innerHTML = '<div class="card" style="margin:0 14px;max-height:80%;overflow:auto"><div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">📜 Every ESPN write</div><button class="btn ghost" style="padding:4px 10px;font-size:12px" onclick="pclose()">Close</button></div>' +
+      '<p style="font-size:13px;margin:6px 0">League ' + esc(d.league) + ' · writes ' + (d.writes ? '<b class="lime">on</b>' : '<b>off</b>') + ' · ' + d.total + ' all time · last 7 days: ' + d.week +
+        (d.weekFails ? ' · <b class="coral">' + d.weekFails + ' refused</b>' : ' · <span class="lime">none refused</span>') + '</p>' +
+      '<div class="row" style="gap:6px;margin-bottom:8px">' + pill(!only, 0, "All") + pill(only, 1, "❌ Refused only") + '</div>' +
+      (list.length ? list.map(function (l) {
+        return '<div class="kv" style="display:block;font-size:12px"><span class="' + (l.ok ? "lime" : "coral") + '">' + (l.ok ? "✅" : "❌") + ' ' + esc(l.code) + '</span> <b>' + esc(espnKind(l.kind)) + '</b>' + (l.ref ? ' · ' + esc(l.ref) : '') +
+          '<br><span class="muted">' + esc(new Date(l.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (l.by ? ' · ' + esc(oname(l.by)) : '') + '</span>' +
+          (l.msg ? '<br><span class="' + (l.ok ? "muted" : "coral") + '">' + esc(l.msg) + '</span>' : '') +
+          '<details><summary class="muted" style="cursor:pointer">What was sent</summary><code style="font-size:11px;word-break:break-all">' + esc(l.items) + '</code></details></div>'; }).join("")
+        : '<p class="muted">' + (only ? "Nothing refused. 👍" : "No ESPN writes yet.") + '</p>') +
+      '<p class="muted" style="font-size:11px;margin-top:8px">Every call the app makes to ESPN lands here, sent once, never retried. Showing the latest ' + d.log.length + '; the full record is the EspnLog tab in the SPL HQ App Sheet.</p></div>';
+  }).catch(function (e) { sh.innerHTML = '<div class="card" style="margin:0 14px"><p class="coral">' + esc(e.message) + '</p><button class="btn ghost" onclick="pclose()">Close</button></div>'; });
 };
 window.tlSwitch = function (on) {
   if (!confirm(on ? "Turn ESPN writes ON? The app can then change rosters in the test league (never the real SPL league)." : "Turn ESPN writes off?")) return;

@@ -6,7 +6,7 @@
  */
 
 // ---------------------------------------------------------------- 🔁 Trade center: players + draft picks + keeper contracts
-// Flow: PROPOSED → (to) ACCEPTED / DECLINED · (from) WITHDRAWN. ACCEPTED = on the trade wire for review (rulebook D, Mike 11/28):
+// Flow: PROPOSED → (to) ACCEPTED / DECLINED · (from) WITHDRAWN. ACCEPTED = in review (rulebook D, Mike 11/28):
 // 24 h in season, 72 h off-season. Owners not in the trade can veto; 6 vetoes → VETOED. Review over → APPROVED and processed by itself
 // (tradeTick_). The commish steps in only if needed: approve early or negate (with a reason). A counter declines the original.
 // Players are checked against live ESPN rosters (READ_LEAGUE); picks against the Picks tab (live ledger, seeded once);
@@ -116,14 +116,14 @@ function respond_(me, b) {
   r.updated_ts = now; r.by = me.owner; delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r);
   var o = findOffer_(b.id).row, room = dmRoom_(o.from, o.to);
   var ends = o.review_ends ? whenTxt_(o.review_ends) : "";
-  botPost_(room, { accept: "✅ " + me.name + " accepted. " + (dd ? "Draft-day trade: it goes through as soon as the commish stamps it." : "It's on the trade wire for review until " + ends + " ET, then it goes through."), decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
+  botPost_(room, { accept: "✅ " + me.name + " accepted. " + (dd ? "Draft-day trade: it goes through as soon as the commish stamps it." : "It's in review until " + ends + " ET, then it goes through."), decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
   if (d === "accept") {
-    botPost_("league", "🤝 " + (dd ? "Draft-day trade" : "On the trade wire") + ": " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
+    botPost_("league", "🤝 " + (dd ? "Draft-day trade" : "Trade in review") + ": " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
       (dd ? ". Waiting on the commish's stamp (draft room)." : ". It goes through " + ends + " ET unless " + VETO_KILL + " owners veto it (Team → Trades)."), o.offer_id);
-    if (!dd) mail_("SPL HQ · trade on the wire", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
+    if (!dd) mail_("SPL HQ · trade in review", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
   }
   if (d === "accept" || d === "decline") notify_(o.from, d === "accept" ? "accepted" : "declined", me.name + (d === "accept" ? " accepted your trade" : " declined your offer"),
-    "You send " + sideText_(o.giveO) + "\n" + me.name + " sends " + sideText_(o.getO) + (d === "accept" ? "\n\nIt's on the trade wire until " + ends + " ET, then it goes through unless " + VETO_KILL + " owners veto it." : (o.reason ? "\n\n“" + o.reason + "”" : "")));
+    "You send " + sideText_(o.giveO) + "\n" + me.name + " sends " + sideText_(o.getO) + (d === "accept" ? "\n\nIt's in review until " + ends + " ET, then it goes through unless " + VETO_KILL + " owners veto it." : (o.reason ? "\n\n“" + o.reason + "”" : "")));
   log_("respond", o.offer_id + " " + d + " by " + me.owner);
   return { ok: true, offer: pub_offer_(o) };
 }
@@ -164,7 +164,7 @@ function approveTrade_(f, me, how) {
 }
 
 // ---------------------------------------------------------------- ⏳ Trade review + 🚫 vetoes (rulebook D, Mike 11/28)
-// In season: 24 h on the wire, 6 vetoes from owners not in the trade kill it. Off-season: final after 72 h unless an owner
+// In season: 24 h in review, 6 vetoes from owners not in the trade kill it. Off-season: final after 72 h unless an owner
 // challenges; a challenge (the first veto) keeps the vote open at least 24 h. Vetoes are public (names on the trade) and can be taken back
 // while the review runs. Hourly tick + every trades/desk read process trades whose review is over.
 var REVIEW_H = { season: 24, offseason: 72 }, VETO_KILL = 6, CHALLENGE_MIN_H = 24, ROSTER_MAX = 17; // 17 = 10 starters + 7 bench (IR not counted)
@@ -261,7 +261,7 @@ function needDrops_(ownerId, out, inn, drops) { var n = rosterNeed_(ownerId, out
 function dropText_(r) { var d = parseJ_(r.drops), l = (d.from || []).map(function (p) { return oName_(r.from) + " drops " + p.n; }).concat((d.to || []).map(function (p) { return oName_(r.to) + " drops " + p.n; })); return l.length ? " · " + l.join(" · ") : ""; }
 
 // 🎲 Test trades (Mike 11/28): Ops makes a practice trade between two demo owners who aren't signed in (default Al → Glen), so the
-// whole path can be watched: offer → accepted on the trade wire → veto/review → Approve now on the desk → ESPN test league moves it
+// whole path can be watched: offer → accepted, in review → veto/review → Approve now on the desk → ESPN test league moves it
 // (and any drops). Test mode only. Shapes: 1for1 · 2for2 · pick (a player for a pick, so the receiver usually needs a drop).
 // Drops are picked automatically from the end of the bench. No emails to the owners it's made for (QUIET_); chat posts say 🧪.
 var QUIET_ = false;

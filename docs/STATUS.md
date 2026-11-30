@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,13 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.5 (backend v0.31.2) · 📜 **Every ESPN write in one place + "on the wire" is gone** (Mike: "where do I look at all ESPN
+  write jobs, this will be important the day we rely on it"; "I don't know what on the wire means, confuses it with waiver wire").
+  ① 🛠️ Ops desk → 🏈 ESPN test league → **📜 Every ESPN write**: the EspnLog tab (trades, trade drops, mirror, SPL Draft adds), newest first,
+  latest 500, ✅/❌ with ESPN's own words, who/when, "What was sent", a ❌ Refused only filter, and a 7-day count on top (new ops action `espnlog`).
+  The card itself keeps the latest 5. ② Renamed everywhere owners see it: accepted trades are **"In review"** (status, desk section "⏳ Trades in
+  review", Home card, chat posts, emails, toasts, rulebook line); finished ones are **"🤝 Done deals"**; "🎟️ Picks on the move". Mike's
+  🧪 Al ⇄ Glen redo after v0.34.4 went through on ESPN ✅.
 - 2026-11-29 · v0.34.4 (backend v0.31.1) · 📏 **Trades respect ESPN's per-position caps** (Mike's 🧪 Al ⇄ Glen test trade: ESPN said 409 "Too many
   players with default position QB (maximum 4)". Al already had 4 QBs; Burrow made 5). The app only checked the 17-man roster. Now: ① the roster
   check also counts each position against ESPN's "Maximum players per position" (read from league settings; real league, plus the test league

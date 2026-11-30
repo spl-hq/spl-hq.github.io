@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.31.1";
+var VERSION = "0.31.2";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -144,6 +144,7 @@ function doPost(e) {
       case "draftwipe": return json(isRole_(me, "ops") ? draftWipe_(me) : { ok: false, error: "Ops only" });
       case "testleague": return json(isRole_(me, "ops") ? testDesk_() : { ok: false, error: "Ops only" });
       case "mirror":   return json(isRole_(me, "ops") ? mirror_(me, b) : { ok: false, error: "Ops only" });
+      case "espnlog":  return json(isRole_(me, "ops") ? espnLog_(b) : { ok: false, error: "Ops only" });
       case "espnwrites": return json(isRole_(me, "ops") ? espnSwitch_(me, b) : { ok: false, error: "Ops only" });
       case "testtrade": return json(isRole_(me, "ops") ? testTrade_(me, b) : { ok: false, error: "Ops only" }); // 🎲 (mod_trades)
       case "wipetrades": return json(isRole_(me, "ops") ? wipeTrades_(me) : { ok: false, error: "Ops only" });
@@ -291,7 +292,7 @@ function seedOwners_() {
 function isRole_(o, r) { return String(o.role || "").split(/[,\s]+/).indexOf(r) >= 0; }
 function isBackup_(o) { return isRole_(o, "ops"); } // Mike: commish powers only as backup on Joe's desk
 // What's on this commish's plate (the number on his 📥 Desk button, with his open questions): trades under a veto vote he could rule on,
-// trades left to do on ESPN by hand, and owners' 💡 rule ideas waiting on him. Routine trades on the wire don't count: they go through by themselves.
+// trades left to do on ESPN by hand, and owners' 💡 rule ideas waiting on him. Routine trades in review don't count: they go through by themselves.
 function reviewCount_(me) {
   if (!isRole_(me, "commish") || isRole_(me, "ops")) return 0;
   var n = offers_().filter(function (r) { return (r.status === "ACCEPTED" && r.challenge_ts && !deskLock_(me, r)) || (r.status === "APPROVED" && r.espn === "todo"); }).length;

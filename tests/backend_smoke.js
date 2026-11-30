@@ -200,7 +200,7 @@ ok(e.post({ action: "respond", token: glen, id: tid, decision: "accept" }).ok ==
 ok(e.sheets.Chat.rows.some(r => r[3] === "hq" && r[2] === "dm:murello,reilly" && r[6] === tid), "offer card posted in the DM");
 r = e.post({ action: "respond", token: joeTok, id: tid, decision: "accept" });
 ok(r.ok && r.offer.status === "ACCEPTED", "Joe accepts");
-ok(e.mails.some(m => /trade on the wire/.test(m.s)), "ops emailed: trade on the wire");
+ok(e.mails.some(m => /trade in review/.test(m.s)), "ops emailed: trade in review");
 ok(e.post({ action: "tradeact", token: glen, id: tid, decision: "approve" }).error === "Commish only", "owners can't approve");
 ok(e.post({ action: "tradeact", token: glen, id: tid, decision: "approve" }).error === "Commish only", "owners can't approve");
 r = e.post({ action: "desk", token: joeTok }); ok(r.ok && r.review.length === 1, "trade shows on the commish desk");
@@ -253,7 +253,7 @@ ok(e.post({ action: "tradeact", token: mike, id: b1.offer.id, decision: "approve
   let tv = e.post({ action: "trades", token: glen }).offers.find(o => o.id === v.offer.id);
   ok(tv.status === "ACCEPTED" && tv.reviewEnds && tv.vetoes.length === 0 && tv.vetoNeed === 6, "accepted = on the trade wire with a review end");
   ok(Math.abs(new Date(tv.reviewEnds) - Date.now() - 24 * 36e5) < 6e4, "in season the review runs 24 h");
-  ok(chatHas(/On the trade wire/), "league chat: trade on the wire");
+  ok(chatHas(/Trade in review/), "league chat: trade in review");
   ok(e.post({ action: "tradeveto", token: mike, id: v.offer.id, on: true }).error === "You're in this trade.", "traders can't veto");
   ok(e.post({ action: "tradeveto", token: glen, id: v.offer.id, on: true }).vetoes.length === 1 && chatHas(/Veto vote on the Mike ⇄ Joe trade: Glen/), "first veto opens the vote in league chat");
   ok(e.post({ action: "me", token: joeTok }).review === 1, "veto vote on a Mike ⇄ Joe trade counts for Joe (no neutral commish)");
