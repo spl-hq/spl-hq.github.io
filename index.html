@@ -484,6 +484,24 @@ tr.pclk{cursor:pointer} tr.pclk:active{background:#EEF3FA} .gp.pclk{cursor:point
 .kstrip b{font-family:var(--mono)} .kstrip small{display:block;color:var(--muted);font-size:12px;margin-top:2px} .kstrip a{color:#1E407C;font-weight:700;font-size:13px;white-space:nowrap} .kstrip.bad{border-left-color:var(--coral)}
 .kstripw{color:var(--coral);font-weight:700;font-size:13px;margin:-4px 0 10px}
 .kcmp2 td.names span{display:block;white-space:nowrap}
+/* ===== 🗓️ Schedule editor + 🆕 New tags (Mike 11/29) ===== */
+.nw{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--gold);color:#fff;font:800 10px/1.5 var(--body);letter-spacing:.06em;text-transform:uppercase}
+.nwdot{display:inline-block;width:7px;height:7px;border-radius:99px;background:var(--gold);margin-left:5px;vertical-align:middle}
+.rel{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:10px 0}
+.rel.fresh{border-left-color:var(--gold)}
+.rel button{all:unset;cursor:pointer;display:block}
+.schwk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none} .schwk::-webkit-scrollbar{display:none}
+.schwk .chip{flex:none;min-width:40px;text-align:center}
+.schwk .chip.lock{opacity:.55} .schwk .chip.live::after{content:"";display:inline-block;width:6px;height:6px;border-radius:99px;background:var(--coral);margin-left:5px;vertical-align:middle}
+.sg{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fff;margin:8px 0}
+.sg.chg{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.sg .at{font:700 12px var(--mono);color:var(--muted);flex:none}
+.st2{flex:1;min-width:0;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--raised);padding:8px 10px;cursor:pointer;font:inherit;color:inherit}
+.st2 b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .st2 small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st2.sel{background:var(--lime);border-color:var(--lime);color:#fff} .st2.sel small{color:#cfe0f5}
+.st2.bye{border-style:dashed;background:transparent;cursor:default}
+.st2:disabled{cursor:default}
+.sg .pts{font:700 12px var(--mono);color:var(--muted)}
 /* ===== "Limestone" gray layer (Mike 11/26): Penn State's gray for structure; blue stays for anything you tap, win or own.
    Canvas, lines, labels, tab bar and quiet chips go neutral gray so white cards pop. Delete this block to go back to all-blue Nittany. ===== */
 :root{ --raised:#F1F2F4; --line:#D9DCE0; --muted:#5F666D; --soft:#3C4248; }
@@ -667,7 +685,18 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.36.0";
+var APP_VERSION = "0.37.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+// 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
+// release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
+// NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
+// writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
+var RELEASES = [
+  { v: "0.37.0", d: "2026-11-29", items: [
+    { id: "sched", who: "desk", t: "🗓️ Schedule", s: "Change any week's matchups right here: tap a team, tap the team to swap with, save. ESPN follows by itself and the app reads it back to check. Shoot Out pairs load in with one tap.", go: "sched" },
+    { id: "whatsnew", who: "all", t: "🆕 What's new", s: "New things in SPL HQ get a gold NEW tag until you open them. The full list lives in your settings (tap your initials).", go: "new" }] },
+  { v: "0.36.0", d: "2026-11-29", items: [] }
+];
+var NEW_DAYS = 21, NEW_FROM = "0.37.0"; // releases before NEW_FROM never show NEW (they shipped before the tags did)
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -722,6 +751,19 @@ function isRole(r) { return !!ME && String(ME.role || "").split(/[,\s]+/).indexO
 function isDesk() { return isRole("commish") || isRole("ops"); }
 // 📥/🛠️ Desks live behind the login (WS1, Mike 11/26), not in League. Joe (commish) → Commish desk. Mike (ops) → Ops desk + Joe's view.
 function isOps() { return isRole("ops"); }
+// ---- 🆕 New tags (Mike 11/29). RELEASES (top of the script) is the list; seen = per owner (this phone + the Sheet via mod_home "seen").
+function vNum(v) { return String(v).split(".").reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
+function newWho(w) { return w === "all" || (w === "desk" && isDesk()) || (w === "ops" && isOps()); }
+function newItems() {
+  if (!ME) return []; var seen = store(fk("seen")) || {}, out = [];
+  RELEASES.forEach(function (r) { if (vNum(r.v) < vNum(NEW_FROM) || Date.now() - new Date(r.d + "T12:00:00").getTime() > NEW_DAYS * 864e5) return;
+    r.items.forEach(function (it) { if (!seen[it.id] && newWho(it.who)) out.push(it); }); });
+  return out;
+}
+function isNew(id) { return newItems().some(function (x) { return x.id === id; }); }
+function nw(id) { return isNew(id) ? '<span class="nw">New</span>' : ""; }
+function seeNew(id) { if (!isNew(id)) return; var s = store(fk("seen")) || {}; s[id] = Date.now(); store(fk("seen"), s); homePush([{ kind: "seen", w: 0, id: id, on: 1, html: "", at: Date.now() }]); }
+function newSeenOn(screen) { newItems().forEach(function (it) { if (it.go === screen) seeNew(it.id); }); }
 function goDesk() { go(isOps() ? "ops" : "desk"); }
 function deskTop(which) {
   if (!isOps()) return '<h2>📥 Commish desk</h2>';
@@ -745,10 +787,11 @@ function fullName() { return (ME && (fullOf(ME.owner) || ME.name)) || ""; }
 // 📥 Joe's Desk button number = his open questions from the Ops Manager + trades waiting on him (backend me.review).
 function joeN() { var j = ME && ME.joeDesk; return j ? (+j.n || 0) : 0; }
 function paintMe() {
-  var b = $("#meBtn"); if (b) { b.textContent = ME ? initials() : "Sign in"; b.setAttribute("aria-label", ME ? "Your settings" : "Sign in"); }
+  var nn = newItems(), dotAll = nn.some(function (x) { return x.who === "all"; }), dotDesk = nn.some(function (x) { return x.who !== "all"; }), dot = '<span class="nwdot" aria-label="new"></span>';
+  var b = $("#meBtn"); if (b) { b.innerHTML = ME ? esc(initials()) + (dotAll ? dot : "") : "Sign in"; b.setAttribute("aria-label", ME ? "Your settings" : "Sign in"); }
   // Ops on 📥 Joe's view sees Joe's button exactly as Joe does (Mike 11/28): his open questions + trades/ideas waiting on him (backend me.joeDesk).
   var jv = isOps() && /^#desk\b/.test(location.hash || ""), jn = joeN();
-  var d = $("#deskBtn"); if (d) { d.hidden = !isDesk(); var qOpen = isOps() ? jn : ACTIVE_Q.length - answeredActive(MY || {}) + ((ME && +ME.review) || 0); d.textContent = isOps() && !jv ? "🛠️ Desk" : "📥 Desk" + (qOpen > 0 ? " · " + qOpen : ""); d.setAttribute("aria-label", isOps() && !jv ? "Ops desk" : "Commish desk"); }
+  var d = $("#deskBtn"); if (d) { d.hidden = !isDesk(); var qOpen = isOps() ? jn : ACTIVE_Q.length - answeredActive(MY || {}) + ((ME && +ME.review) || 0); d.innerHTML = (isOps() && !jv ? "🛠️ Desk" : "📥 Desk" + (qOpen > 0 ? " · " + qOpen : "")) + (dotDesk ? dot : ""); d.setAttribute("aria-label", isOps() && !jv ? "Ops desk" : "Commish desk"); }
 }
 function flushOutbox() { // chat typed offline never reached the backend, so sending it now can't double-post
   var ob = store("outbox") || []; if (!ob.length || !ME || !navigator.onLine || flushOutbox.busy) return; flushOutbox.busy = true;
@@ -794,7 +837,7 @@ function needSignIn(what) {
 }
 
 // ---- router
-var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "", usage: "" };
+var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "", usage: "", sched: "", new: "home" };
 // SPL HQ bot posts carry a ref; the button follows what it points at (T… trade offer, D… draft room unless cancelled, K…/keep: Signing Day). Unknown refs get no button.
 function hqLink(ref, text) {
   ref = String(ref || ""); if (/^D/.test(ref) && / cancelled by /.test(String(text || ""))) return ""; // a cancelled draft's room is gone
@@ -857,10 +900,11 @@ function render() {
   var tab = name === "keepers" && ME && (!arg || arg === ME.owner || /^@|!$/.test(arg)) ? "team" : TAB_OF[name]; // your keepers = your GM desk
   document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.g ? b.dataset.g === name && !(name === "keepers" && tab === "team") : b.dataset.t === tab); });
   $("#view").className = "v-" + name; // 🖥️ per-screen desktop layouts
-  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot" || name === "usage");
+  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot" || name === "usage" || name === "sched");
   $("#view").innerHTML = SCREENS[name](arg); $("#view").scrollTop = 0;
   if (SCREENS[name].after) SCREENS[name].after(arg);
-  if (isOps()) paintMe(); // the header Desk button follows Ops desk ↔ Joe's view
+  newSeenOn(name); // 🆕 opening a NEW thing's screen = seen
+  if (ME) paintMe(); // the header Desk button follows Ops desk ↔ Joe's view
   if ($("#gmK")) gmFill();
   if (typeof tourMaybe === "function") tourMaybe(); // 👋 first visit
 }
@@ -911,6 +955,7 @@ function homeSync() {
         if (up.length) homePush(up); return;
       }
       store(fk("hsync"), 1);
+      var sn = store(fk("seen")) || {}; r.cards.forEach(function (c) { if (c.kind === "seen" && !sn[c.id]) sn[c.id] = c.at || 1; }); store(fk("seen"), sn); // 🆕
       var b = { pin: [], clr: [] }, m = { pin: {}, clr: {} }, wks = {};
       if (FEED_W != null) { wks[FEED_W] = 1; wks[FEED_W - 1] = 1; }
       r.cards.forEach(function (c) { if (!b[c.kind]) return; b[c.kind].push({ w: c.w, id: c.id, html: c.html, at: c.at }); (m[c.kind][c.w] = m[c.kind][c.w] || {})[c.id] = 1; wks[c.w] = 1; });
@@ -1800,6 +1845,7 @@ SCREENS.desk.after = function () { meRefresh();
       chal ? chal + " under a veto vote" : d.review.length ? d.review.length + " in review" : "none", chal ? "confirm" : "ok", chal > 0);
     if (d.espn.length) html += cSec("espn", "🏈 Do on ESPN", "cEs", '<p class="muted" style="margin:0 0 6px;font-size:13px">Approved trades the app couldn\'t move on ESPN by itself: make them in ESPN, then tap ✓ Done on ESPN.</p>' + d.espn.map(offerCard).join(""), d.espn.length + " to do", "confirm", true);
     html += phaseSec(false);
+    html += cSec("sched", "🗓️ Schedule" + nw("sched"), "cSc", schedSecBody(), "matchups", "ok");
     html += cSec("drafts", "🗓️ Drafts", "cDr", '<p class="muted">Loading drafts…</p>', "…");
     html += cSec("keep", "🔒 Keeper Signing Day", "cKp", '<p class="muted">Loading…</p>', "…");
     html += cSec("ann", "📣 Announce to the league", "cAn", '<p class="muted">Loading…</p>', "…");
@@ -3212,6 +3258,7 @@ function shootBoard(x, canPick) {
   var html = '<div class="card"><div class="eyebrow">⚔️ Week ' + regWks() + ' matchups · ' + x.pairs.length + ' of ' + (x.order.length / 2) + '</div>' + (x.pairs.length ? x.pairs.map(function (p) {
     var why = p[2] === "rule1" ? "Rule 1" + ((x.fixed.filter(function (f) { return f.a === p[0] || f.b === p[0]; })[0] || {}).why ? " · " + x.fixed.filter(function (f) { return f.a === p[0] || f.b === p[0]; })[0].why : "") : p[2] === "last two" ? "The last two" : oname(p[0]) + "'s pick";
     return '<div class="kv' + (ME && (p[0] === ME.owner || p[1] === ME.owner) ? " mine" : "") + '"><span style="text-align:left;flex:1">' + tag(p[0]) + '<b>' + esc(oname(p[0])) + '</b> vs ' + tag(p[1]) + '<b>' + esc(oname(p[1])) + '</b><br><small class="muted">' + esc(why) + '</small></span></div>'; }).join("") : '<p class="muted" style="margin:4px 0">None yet.</p>') + '</div>';
+  if (isDesk() && x.status !== "open" && x.pairs.length) html += '<div class="card"><p style="margin:0 0 10px;font-size:13px">Commish: put these matchups on ESPN\'s Week ' + regWks() + ' from the 🗓️ Schedule (one tap loads them, you check, Save).</p><button class="btn" onclick="go(\'sched\',\'' + regWks() + '!' + esc(x.id) + '\')">🗓️ Set Week ' + regWks() + ' on ESPN</button></div>';
   if (x.status === "open") { var pool = x.unmatched.filter(function (id) { return id !== x.clock; });
     html += '<div class="card"><div class="eyebrow">🎯 Still open · ' + pool.length + '</div><div class="chips">' + pool.map(function (id) {
       return '<button class="chip"' + (canPick ? ' onclick="drShoot(\'' + id + '\')"' : ' disabled') + '>#' + seedOf[id] + ' ' + esc(oname(id)) + '</button>'; }).join("") + '</div>' +
@@ -4053,9 +4100,10 @@ SCREENS.you = function () { // the avatar opens this: your settings (Mike 11/26:
   return back("home", "Home") + '<h2>' + esc(fullName()) + '</h2><p class="muted" style="margin:-6px 0 12px">' + esc(ME.team) + '</p>' +
     '<div id="set"><div class="card"><p class="muted">Loading your settings…</p></div></div>' +
     '<div class="card"><div class="eyebrow">💡 Ideas &amp; feedback</div><p style="margin:0 0 10px;font-size:13px">Ideas, gripes, kudos: anything you want the site to do. Goes straight to Mike.</p><button class="btn ghost" onclick="go(\'feedback\')">💡 Send an idea</button></div>' +
+    '<div class="card"><div class="eyebrow">🆕 What\'s new' + nw("whatsnew") + '</div><p style="margin:0 0 10px;font-size:13px">Every release, newest first. A gold NEW tag marks anything you haven\'t opened yet.</p><button class="btn ghost" onclick="go(\'new\')">See what\'s new</button></div>' +
     '<div class="card"><div class="eyebrow">👋 Welcome tour</div><p style="margin:0 0 10px;font-size:13px">A one-minute walk through every tab.</p><button class="btn ghost" onclick="tourReplay()">👋 Show me around again</button></div>' +
     '<div class="card"><p style="margin:0">Signed in on this phone. A new passphrase from the commish signs every phone out.</p><p style="margin-top:12px"><button class="btn ghost" onclick="signOut()">Sign out</button></p></div>' +
-    '<p class="muted" style="font-size:12px;text-align:center">SPL HQ app v' + APP_VERSION + '</p>';
+    '<p class="muted" style="font-size:12px;text-align:center"><a href="#new" style="color:inherit">SPL HQ app v' + APP_VERSION + '</a></p>';
 };
 SCREENS.you.after = SCREENS.settings.after;
 
@@ -4112,6 +4160,127 @@ SCREENS.joe.after = function () {
   };
 };
 
+// ---- 🗓️ Schedule (Mike 11/29: "schedule management for the league, it's a pain in ESPN, let's own it in the app"). Backend mod_sched.
+// The write league's schedule, week by week: tap a team, then the team in another game to swap them (tap the other team in the same
+// game to flip home/away). Save sends every changed game to ESPN in one call and reads ESPN back. 🔒 weeks with a final game;
+// 🔴 the week being played (saving asks first). #sched=14!D… loads that Shoot Out Draft's pairs into Week 14 for a check before Save.
+var SCH = null;
+function schedSecBody() {
+  return '<p style="margin:0 0 10px;font-size:13px">Change any week\'s matchups here instead of ESPN\'s LM Tools: swap teams between games, flip home and away, load the Shoot Out pairs. ESPN follows by itself and the app reads it back.</p>' +
+    '<button class="btn" onclick="go(\'sched\')">🗓️ Open the schedule</button>';
+}
+function schTeam(id) { return ((SCH && SCH.d.teams) || []).filter(function (t) { return t.id === id; })[0] || { id: id, team: "Team " + id, owner: "" }; }
+function schName(id) { var t = schTeam(id); return t.owner ? oname(t.owner) : t.team; }
+function schWeek(wk) { return SCH.d.games.filter(function (g) { return g.wk === wk; }).sort(function (a, b) { return a.id - b.id; }); }
+function schState(wk) { return ((SCH.d.weeks.filter(function (w) { return w.wk === wk; })[0]) || {}).state || "open"; }
+function schPick(wk) { // default week: the first one you can still change
+  var ws = SCH.d.weeks; if (wk && ws.some(function (w) { return w.wk === wk; })) return wk;
+  var o = ws.filter(function (w) { return w.state !== "locked"; })[0]; return o ? o.wk : (ws.length ? ws[ws.length - 1].wk : 1);
+}
+function schStart(wk) { SCH.wk = schPick(wk); SCH.sel = null; SCH.work = schWeek(SCH.wk).map(function (g) { return { id: g.id, home: g.home, away: g.away }; }); }
+function schChanged(x) { var g = schWeek(SCH.wk).filter(function (y) { return y.id === x.id; })[0]; return !g || g.home !== x.home || g.away !== x.away; }
+SCREENS.sched = function (arg) {
+  var bk = back(isOps() ? "ops" : "desk", isOps() ? "Ops desk" : "Commish desk");
+  if (!ME) return bk + '<h2>🗓️ Schedule</h2>' + needSignIn("to open the schedule");
+  if (!isDesk()) return bk + '<h2>🗓️ Schedule</h2><div class="card"><p style="margin:0">Commish only.</p></div>';
+  return bk + '<h2>🗓️ Schedule</h2><div id="sch"><div class="card"><p class="muted" style="margin:0">Reading ESPN\'s schedule…</p></div></div>';
+};
+SCREENS.sched.after = function (arg) {
+  if (!$("#sch")) return;
+  var a = String(arg || "").split("!"), wk = Number(a[0]) || 0, shoot = a[1] || "";
+  authed("sched").then(function (r) {
+    if (!r.ok) throw new Error(r.error);
+    SCH = { d: r }; schStart(wk); schDraw();
+    if (shoot) schShoot(shoot);
+  }).catch(function (e) { if ($("#sch")) $("#sch").innerHTML = '<div class="card"><p class="coral" style="margin:0">' + esc(e.message) + '</p></div>'; });
+};
+function schDraw() {
+  var box = $("#sch"); if (!box || !SCH) return;
+  var d = SCH.d, wk = SCH.wk, st = schState(wk), lock = st === "locked", dirty = SCH.work.some(schChanged);
+  var side = function (g, k) {
+    var t = g[k]; if (t == null) return '<button class="st2 bye" disabled><b>Bye</b><small>no game</small></button>';
+    var tm = schTeam(t), sel = SCH.sel && SCH.sel.g === g.id && SCH.sel.k === k, orig = schWeek(wk).filter(function (y) { return y.id === g.id; })[0] || {};
+    var pts = lock || st === "live" ? (k === "home" ? orig.hp : orig.ap) : null;
+    return '<button class="st2' + (sel ? " sel" : "") + '"' + (lock ? " disabled" : ' onclick="schTap(' + g.id + ',\'' + k + '\')"') + '><b>' + esc(schName(t)) + (pts != null && orig[k] === t ? ' <span class="pts">' + (+pts).toFixed(1) + '</span>' : '') + '</b><small>' + esc(tm.team) + '</small></button>';
+  };
+  var html = '<div class="card" style="padding:10px 14px"><small>' + (d.live ? '🏈 <b>' + esc(d.name || "SPL") + '</b> on ESPN.' : '🧪 <b>ESPN test league</b> (' + esc(d.name || d.league) + '): schedule saves go here until launch, then to the real SPL league.') +
+    (d.writes ? '' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (🛠️ Ops desk → 🏈 Test league)' : ': Mike turns them on') + '.</span>') + '</small></div>';
+  html += '<div class="schwk">' + d.weeks.map(function (w) {
+    return '<button class="chip' + (w.wk === wk ? " on" : "") + (w.state === "locked" ? " lock" : w.state === "live" ? " live" : "") + '" onclick="schGo(' + w.wk + ')">' + (w.state === "locked" ? "🔒 " : "") + w.wk + '</button>'; }).join("") + '</div>';
+  html += '<div class="card"><div class="eyebrow">Week ' + wk + (wk > d.reg ? " · playoffs" : wk === d.reg ? " · last regular-season week" : "") + ' · ' +
+    (lock ? "🔒 in the books" : st === "live" ? '<span class="coral">🔴 being played now</span>' : "open") + '</div>' +
+    (lock ? '<p class="muted" style="margin:4px 0 0;font-size:13px">A week with a final game can\'t be changed.</p>' : '<p class="muted" style="margin:4px 0 0;font-size:13px">' + (SCH.sel ? "Now tap the team to swap with <b>" + esc(schName(SCH.work.filter(function (x) { return x.id === SCH.sel.g; })[0][SCH.sel.k])) + "</b> (same game = flip home/away)." : "Tap a team, then the team it should swap places with.") + '</p>') +
+    SCH.work.map(function (g) { return '<div class="sg' + (schChanged(g) ? " chg" : "") + '">' + side(g, "away") + '<span class="at">@</span>' + side(g, "home") + '</div>'; }).join("") + '</div>';
+  if (!lock) {
+    html += '<div class="row" style="flex-wrap:wrap;gap:8px;margin:-4px 0 10px"><button class="chip" onclick="schShoot()">🎯 Load Shoot Out pairs</button>' + (dirty ? '<button class="chip" onclick="schUndo()">↩️ Undo changes</button>' : '') + '</div>';
+    if (dirty) html += '<div class="card" style="border-color:var(--gold)"><div class="eyebrow gold">✏️ Changed</div>' + SCH.work.filter(schChanged).map(function (g) {
+      return '<div class="kv" style="font-size:13px"><span>' + (g.away != null && g.home != null ? esc(schName(g.away)) + ' @ ' + esc(schName(g.home)) : esc(schName(g.home != null ? g.home : g.away)) + ' (bye)') + '</span></div>'; }).join("") +
+      '<input id="schNote" placeholder="Why (optional, the league sees it after launch)" maxlength="200" style="margin-top:8px">' +
+      '<p style="margin-top:10px"><button class="btn" style="width:100%" id="schSave"' + (d.writes ? "" : " disabled") + ' onclick="schSave()">Save Week ' + wk + ' on ESPN</button></p></div>';
+  }
+  html += '<div class="card"><div class="eyebrow">📜 Schedule changes</div>' + (d.log.length ? d.log.slice(0, 10).map(function (l) {
+    return '<div class="kv" style="font-size:13px;align-items:flex-start"><span style="flex:1;text-align:left"><b>Wk ' + l.week + '</b> · ' + esc(l.after) + '<br><small class="muted">' + esc(oname(l.by)) + ' · ' + esc(ago(l.ts)) + (l.note ? ' · ' + esc(l.note) : '') + '</small></span><span>' + (l.espn === "done" ? "✅" : l.espn === "mismatch" ? "⚠️" : "❌") + '</span></div>'; }).join("") : '<p class="muted" style="margin:0">None yet.</p>') + '</div>';
+  box.innerHTML = html;
+  var on = box.querySelector(".schwk .chip.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+}
+window.schGo = function (wk) { if (SCH.work.some(schChanged) && !confirm("Leave Week " + SCH.wk + " without saving?")) return; schStart(wk); schDraw(); };
+window.schUndo = function () { schStart(SCH.wk); schDraw(); };
+window.schTap = function (gid, k) {
+  var s0 = SCH.sel; if (!s0) { SCH.sel = { g: gid, k: k }; schDraw(); return; }
+  SCH.sel = null;
+  if (!(s0.g === gid && s0.k === k)) {
+    var a = SCH.work.filter(function (x) { return x.id === s0.g; })[0], b = SCH.work.filter(function (x) { return x.id === gid; })[0], t = a[s0.k];
+    a[s0.k] = b[k]; b[k] = t; // same game: flips home/away · another game: the two teams trade places
+  }
+  schDraw();
+};
+// 🎯 Shoot Out → Week N: the newest Shoot Out Draft's pairs (or the one in the link), for the teams in this league; everyone else keeps
+// playing in the games left, in order. Nothing goes to ESPN until Save.
+window.schShoot = function (did) {
+  authed("drafts").then(function (r) {
+    if (!r.ok) throw new Error(r.error);
+    var x = (r.drafts || []).filter(function (d) { return d.kind === "shootout" && (did ? d.id === did : true) && (d.pairs || []).length; })[0];
+    if (!x) { toast("No Shoot Out Draft with matchups yet"); return; }
+    var wk = regWks(); if (SCH.wk !== wk && SCH.d.weeks.some(function (w) { return w.wk === wk; })) schStart(wk);
+    if (schState(SCH.wk) === "locked") { toast("Week " + SCH.wk + " is in the books"); schDraw(); return; }
+    var tOf = {}; SCH.d.teams.forEach(function (t) { if (t.owner) tOf[t.owner] = t.id; });
+    var inWk = {}; SCH.work.forEach(function (g) { [g.home, g.away].forEach(function (t) { if (t != null) inWk[t] = 1; }); });
+    var pairs = x.pairs.map(function (p) { return [tOf[p[0]], tOf[p[1]]]; }).filter(function (p) { return inWk[p[0]] && inWk[p[1]]; });
+    if (!pairs.length) { toast("None of the " + x.pairs.length + " Shoot Out matchups are between teams in this league" + (SCH.d.live ? "" : " (the test league has 4)")); return; }
+    var got = pairs.length, used = {}; pairs.forEach(function (p) { used[p[0]] = used[p[1]] = 1; });
+    var homeNow = {}; SCH.work.forEach(function (g) { if (g.home != null) homeNow[g.home] = 1; });
+    var rest = []; SCH.work.forEach(function (g) { [g.away, g.home].forEach(function (t) { if (t != null && !used[t]) rest.push(t); }); });
+    for (var i = 0; i + 1 < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
+    SCH.work.forEach(function (g, i) { var p = pairs[i]; if (!p) return; var h = homeNow[p[1]] && !homeNow[p[0]] ? p[1] : p[0]; g.home = h; g.away = h === p[0] ? p[1] : p[0]; });
+    SCH.sel = null; schDraw();
+    toast("Loaded " + (got === x.pairs.length ? "all " + got : got + " of " + x.pairs.length) + " Shoot Out matchups" + (got < x.pairs.length ? " (the rest aren't in this league)" : "") + ". Check, then Save.");
+  }).catch(function (e) { toast(e.message); });
+};
+window.schSave = function (live) {
+  var wk = SCH.wk, ch = SCH.work.filter(schChanged), btn = $("#schSave");
+  if (!live && !confirm("Save Week " + wk + " on ESPN?\n\n" + SCH.work.map(function (g) { return g.away != null && g.home != null ? schName(g.away) + " @ " + schName(g.home) : schName(g.home != null ? g.home : g.away) + " (bye)"; }).join("\n"))) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Saving on ESPN…"; }
+  var base = schWeek(wk).map(function (g) { return g.id + ":" + (g.home == null ? "-" : g.home) + ":" + (g.away == null ? "-" : g.away); });
+  authed("schedsave", { week: wk, games: SCH.work, base: base, live: !!live, note: ($("#schNote") || {}).value || "" }).then(function (r) {
+    if (!r.ok && r.live && !live) { if (confirm(r.error + "\n\nSave anyway?")) return schSave(true); if (btn) { btn.disabled = false; btn.textContent = "Save Week " + wk + " on ESPN"; } return; }
+    if (!r.ok) throw new Error(r.error);
+    toast(r.same ? "Nothing changed" : "✓ Week " + wk + " is on ESPN (read back ✓)");
+    return authed("sched").then(function (x) { if (x.ok) { SCH.d = x; schStart(wk); schDraw(); } });
+  }).catch(function (e) { toast(e.message); alert(e.message); authed("sched").then(function (x) { if (x.ok && $("#sch")) { SCH.d = x; schDraw(); } }).catch(function () {}); if (btn) { btn.disabled = false; btn.textContent = "Save Week " + wk + " on ESPN"; } });
+};
+
+// ---- 🆕 What's new (RELEASES at the top of the script). Opened from your settings; each item opens its screen.
+SCREENS.new = function () {
+  var fresh = {}; newItems().forEach(function (x) { fresh[x.id] = 1; });
+  var mon = function (dt) { return new Date(dt + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+  var rs = RELEASES.map(function (r) { return { v: r.v, d: r.d, items: r.items.filter(function (it) { return !ME || newWho(it.who); }) }; }).filter(function (r) { return r.items.length; });
+  return back(ME ? "you" : "home", ME ? "Settings" : "Home") + '<h2>🆕 What\'s new</h2><p class="muted" style="margin:-6px 0 12px">You\'re on SPL HQ v' + APP_VERSION + '. Gold NEW = you haven\'t opened it yet.</p>' +
+    (rs.length ? rs.map(function (r) {
+      return '<div class="card"><div class="eyebrow">v' + esc(r.v) + ' · ' + esc(mon(r.d)) + '</div>' + r.items.map(function (it) {
+        return '<div class="rel' + (fresh[it.id] ? " fresh" : "") + '"><button onclick="go(\'' + esc(it.go) + '\')"><b>' + esc(it.t) + '</b>' + (fresh[it.id] ? '<span class="nw">New</span>' : '') + '<br><small class="muted">' + esc(it.s) + '</small></button></div>'; }).join("") + '</div>'; }).join("")
+      : '<div class="card"><p class="muted" style="margin:0">Nothing yet.</p></div>');
+};
+
 // ---- Ideas & feedback
 SCREENS.feedback = function () {
   if (!ME) return back("home", "Home") + '<h2>Ideas &amp; feedback</h2>' + needSignIn("to send a note");
@@ -4145,6 +4314,7 @@ SCREENS.ops = function () {
     grp("🏈 League") +
     opsSec("answers", "📋 Q&A with Joe", "opsAns", load, "…") +
     phaseSec(true) +
+    opsSec("sched", "🗓️ Schedule" + nw("sched"), "opsSc", schedSecBody(), "matchups", "ok") +
     opsSec("drafts", "🗓️ Drafts", "opsDr", '<p class="muted">Loading drafts…</p>', "…") +
     opsSec("keep", "🔒 Keeper Signing Day", "opsKp", load, "…") +
     grp("👥 Owners") +

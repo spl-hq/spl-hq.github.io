@@ -1,0 +1,33 @@
+name: Release tags
+# 🏷️ Every new app version gets a git tag (v0.37.0) and a GitHub Release whose notes are the newest RELEASES entry in index.html
+# (the same words owners see under 🆕 What's new). A new backend VERSION gets a tag too (backend-v0.32.0). Safe to re-run: a tag
+# that already exists is left alone. Writes no files, so it never commits.
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "backend/logic.js", ".github/workflows/release.yml", "tools/release_notes.js"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: App release
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          v=$(node tools/release_notes.js --version)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; exit 0; fi
+          node tools/release_notes.js > notes.md
+          gh release create "v$v" --target "$GITHUB_SHA" --title "SPL HQ v$v" --notes-file notes.md
+      - name: Backend tag
+        run: |
+          b=$(grep -o 'var VERSION = "[^"]*"' backend/logic.js | cut -d'"' -f2)
+          if git ls-remote --exit-code --tags origin "refs/tags/backend-v$b" >/dev/null; then echo "backend-v$b already tagged"; exit 0; fi
+          git tag "backend-v$b" "$GITHUB_SHA" && git push origin "backend-v$b"

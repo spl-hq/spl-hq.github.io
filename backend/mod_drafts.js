@@ -14,7 +14,7 @@
 //   shootout · SPL Shoot Out Draft (§K, Appendix Three): eve of Week 14, the current season. order = all 12 by seed after Week 13;
 //          fixed = the Rule 1 matchups (playoff-berth deciders), computed in the app and confirmed by the commish when he opens it.
 //          The best-seeded unmatched owner picks any unmatched opponent; the last two left are paired automatically (by "auto").
-//          Week 14 on ESPN is set by the commish (LM Tools → Edit Schedule) until the /schedule write is captured.
+//          Week 14 → ESPN: the finished room's "🗓️ Set Week 14 on ESPN" loads the pairs into the schedule editor (mod_sched, v0.32), commish Saves.
 //   spl  · the SPL Draft (17 rounds, snake, traded picks, keepers + tags skip their cells): mod_spldraft.js.
 // mode "test" = rehearsal (anyone can watch, ops can wipe, robot writes data/test/); "live" = the real thing for that season.
 // The on-the-clock owner picks; a commish (Joe or Mike) can enter a pick for him (recorded as "by"). Commish can undo the last pick.

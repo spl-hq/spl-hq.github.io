@@ -26,8 +26,11 @@ var ROBOTS = [
   { file: "build-data.yml", name: "Build league data", icon: "🧱", every: 0, why: "on every data/ change", msg: "Build league data",
     does: "Rebuilds the app's two data files from the gold CSVs whenever anything in data/ changes, so the app never runs on stale numbers.",
     when: "On every push that touches data/ (by a person or another robot).", reads: "Every gold CSV in data/", writes: "league-data.js, player-history.js" },
+  { file: "release.yml", name: "Release tags", icon: "🏷️", every: 0, why: "tags each new app + backend version", msg: "",
+    does: "Every time the app or backend version goes up, tags that exact code on GitHub (v0.37.0, backend-v0.32.0) and writes a GitHub Release from the newest What's new entry, so any version can be found, compared or rolled back to.",
+    when: "On every push that changes index.html or the backend's logic.js.", reads: "APP_VERSION + RELEASES in index.html, VERSION in logic.js", writes: "Git tags + GitHub Releases (no files)" },
   { file: "checks.yml", name: "Checks (CI)", icon: "✅", every: 0, why: "on every app/backend push", msg: "",
-    does: "Checks every push before anyone notices a problem: every backend file compiles and fits Apps Script's size limit, the backend smoke test (hundreds of checks), and the app's scripts compile. Red on main = something live is broken.",
+    does: "Checks every push before anyone notices a problem: every backend file compiles and fits Apps Script's size limit, the backend smoke test (hundreds of checks), the app's scripts compile, and every change raised its version number. Red on main = something live is broken.",
     when: "On every push to main.", reads: "The pushed code", writes: "Nothing (pass / fail only)" }
 ];
 // The backend's own robots (Apps Script, the hourly tick + on reads). log = Log-tab kinds that belong to each, shown on its page.

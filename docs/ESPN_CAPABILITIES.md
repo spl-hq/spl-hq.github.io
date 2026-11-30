@@ -20,7 +20,7 @@ Today: reads come from the real league (19583); writes go only to the test leagu
 ## ESPN's LM Tools can do it, call not captured yet (to prove on the test league)
 | What | Why we'd want it | Notes |
 |---|---|---|
-| **Edit head-to-head matchups** (Edit H2H Schedule → switch teams) | Seed 3 picks its Week 15 opponent, Seed 1 picks Week 16 (constitution G; ESPN's fixed bracket can't), Shoot Out pairings | ESPN says matchups can change "at any time". **Unknown: whether playoff-round games can be hand-edited.** Biggest one to prove. |
+| **Edit head-to-head matchups** (Edit H2H Schedule → switch teams) | Seed 3 picks its Week 15 opponent, Seed 1 picks Week 16 (constitution G; ESPN's fixed bracket can't), Shoot Out pairings, any week's schedule | **Built 11/29 (backend v0.32, 🗓️ Schedule on both desks):** `POST …/schedule` with the changed games (`[{id, home:{teamId, adjustment, adjustmentReason}, away:{…}}]`, the same rows MAFFL proved for score adjustments 11/25), read back. If ESPN refuses that shape it tries again with `matchupPeriodId` + `playoffTierType` (a refusal changes nothing) and remembers the winner (`ESPN_SCHED_SHAPE`). **First real test = Mike's demo on the test league.** If both are refused: capture ESPN's own Edit Schedule save (desktop, network log) and pin it. Still unknown: playoff-round games. |
 | **Schedule settings** (playoff bracket, seeding tiebreaker, season length) | set up each season from the app | |
 | **Adjust scoring** (add/subtract points for a team in a week) | penalties, rulings, stat fixes | standings update by themselves; the game shows an asterisk |
 | **Edit rosters after lock** | commish fixes | |

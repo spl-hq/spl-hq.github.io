@@ -728,7 +728,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   const joeT = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "reilly" }).phrase }).token;
   ok(w.post({ action: "opsx", token: joeT }).ok === false, "opsx is ops only");
   let x = w.post({ action: "opsx", token: wm });
-  ok(x.ok && x.robots.list.length === 6 && x.robots.tokenExp === GH.exp && x.sheet.limit === 10000000 && x.cookie.set && x.tick.at, "Ops desk feed: robots, token expiry, sheet size, cookie, tick");
+  ok(x.ok && x.robots.list.length === 7 && x.robots.tokenExp === GH.exp && x.sheet.limit === 10000000 && x.cookie.set && x.tick.at, "Ops desk feed: robots, token expiry, sheet size, cookie, tick");
   const nb = w.mails.length; x = w.post({ action: "opsx", token: wm, run: "backup" });
   ok(x.did && x.did.sentAt && w.mails.length === nb + 1, "Back up now sends one");
   x = w.post({ action: "opsx", token: wm, run: "tick" }); ok(x.did && x.did.ok && JSON.parse(w.props.OPS_TICK).by === "desk", "Run checks now from the desk");
@@ -862,6 +862,66 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   const k = Object.keys(e.cache).find(x => x === "r:Chat:" + e.cache["g:Chat"] + ":0");
   ok(k && /\{"\$d":\d+\}/.test(e.cache[k]), "Dates kept as {$d} in the cache");
   ok(e.post({ action: "me", token: mike }).ok, "sign-in check works from cached Owners"); }
+
+// 6z · 🗓️ Schedule (mod_sched): swap teams between games → one LM POST /schedule (test league only), read back; locks + guards
+{
+  // test league: 4 teams; Week 12 final, Week 13 in progress, Week 14 open (2 games each)
+  const S = [
+    { id: 21, matchupPeriodId: 12, winner: "HOME", home: { teamId: 1, totalPoints: 100 }, away: { teamId: 2, totalPoints: 90 } },
+    { id: 22, matchupPeriodId: 12, winner: "AWAY", home: { teamId: 3, totalPoints: 80 }, away: { teamId: 4, totalPoints: 95 } },
+    { id: 31, matchupPeriodId: 13, winner: "UNDECIDED", home: { teamId: 1, totalPoints: 30 }, away: { teamId: 3, totalPoints: 22 } },
+    { id: 32, matchupPeriodId: 13, winner: "UNDECIDED", home: { teamId: 2, totalPoints: 10 }, away: { teamId: 4, totalPoints: 12 } },
+    { id: 41, matchupPeriodId: 14, winner: "UNDECIDED", playoffTierType: "NONE", home: { teamId: 1, adjustment: 2.5, adjustmentReason: "ruling" }, away: { teamId: 4 } },
+    { id: 42, matchupPeriodId: 14, winner: "UNDECIDED", playoffTierType: "NONE", home: { teamId: 2 }, away: { teamId: 3 } }];
+  const posts = []; let refuseMin = false, lie = false;
+  const mock = (url, o) => {
+    const res = (code, b) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(b) });
+    if (o && o.method === "post") {
+      ok(/lm-api-writes.*leagues\/1722387564\/schedule$/.test(url), "schedule write goes only to the test league's /schedule");
+      const b = JSON.parse(o.payload); posts.push(b);
+      if (refuseMin && !("matchupPeriodId" in b[0])) return res(400, { messages: ["bad shape"] });
+      if (!lie) b.forEach(r => { const g = S.find(x => x.id === r.id); if (r.home) g.home = Object.assign({}, r.home); if (r.away) g.away = Object.assign({}, r.away); });
+      return res(200, {});
+    }
+    return res(200, { scoringPeriodId: 13, status: { currentMatchupPeriod: 13, latestScoringPeriod: 13 }, settings: { name: "Testing MAFFL HQ", scheduleSettings: { matchupPeriodCount: 14 } },
+      teams: [1, 2, 3, 4].map(id => ({ id, name: "Test " + id, owners: id === 3 ? ["{XYZ}"] : ["{OTHER}"], roster: { entries: [] } })), schedule: JSON.parse(JSON.stringify(S)) });
+  };
+  const w = makeEnv({ ESPN_S2: "abc", SWID: "XYZ" }, mock);
+  w.M.menuCheck(); const mp = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(w.alerts[0]) || [])[1];
+  const wm = w.post({ action: "login", pin: mp }).token;
+  const wj = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "reilly" }).phrase }).token;
+  const ws = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "smith" }).phrase }).token;
+  ok(w.post({ action: "sched", token: ws }).ok === false, "schedule is commish/ops only");
+  let d = w.post({ action: "sched", token: wj });
+  const st = k => d.weeks.find(x => x.wk === k).state;
+  ok(d.ok && d.cur === 13 && d.teams.find(t => t.id === 3).owner === "murello" && st(12) === "locked" && st(13) === "live" && st(14) === "open", "Joe reads the schedule: Wk 12 locked, 13 live, 14 open; Mike's ESPN team = Mike");
+  const base = wk => d.games.filter(g => g.wk === wk).map(g => g.id + ":" + (g.home == null ? "-" : g.home) + ":" + (g.away == null ? "-" : g.away));
+  // swap: Wk 14 1v4, 2v3 → 1v3, 2v4
+  const swap = { action: "schedsave", token: wj, week: 14, base: base(14), games: [{ id: 41, home: 1, away: 3 }, { id: 42, home: 2, away: 4 }] };
+  ok(/writes are off/.test(w.post(swap).error) && !posts.length, "writes off: nothing sent");
+  w.post({ action: "espnwrites", token: wm, on: true });
+  ok(/two games/.test(w.post(Object.assign({}, swap, { games: [{ id: 41, home: 1, away: 3 }, { id: 42, home: 3, away: 4 }] })).error), "a team can't be in two games");
+  ok(/stay in it/.test(w.post(Object.assign({}, swap, { games: [{ id: 41, home: 1, away: 3 }, { id: 42, home: 2, away: 9 }] })).error), "teams can't come or go");
+  ok(/in the books/.test(w.post(Object.assign({}, swap, { week: 12, base: base(12), games: [{ id: 21, home: 1, away: 3 }, { id: 22, home: 2, away: 4 }] })).error), "a week with a final game is locked");
+  let r = w.post(Object.assign({}, swap, { week: 13, base: base(13), games: [{ id: 31, home: 1, away: 2 }, { id: 32, home: 3, away: 4 }] }));
+  ok(r.live === true && !posts.length, "the week in progress needs an explicit OK");
+  ok(w.post(Object.assign({}, swap, { base: ["41:1:2", "42:4:3"] })).stale === true, "refused when ESPN changed since the phone loaded it");
+  refuseMin = true; r = w.post(swap);
+  ok(r.ok && r.after === "Mike @ Joe · Glen @ Al", "Joe swaps Week 14 → ESPN, read back ✓ (" + r.after + ")");
+  ok(posts.length === 2 && !("matchupPeriodId" in posts[0][0]) && posts[1][0].matchupPeriodId === 14 && w.props.ESPN_SCHED_SHAPE === "full", "refused shape → next shape; the one that works is remembered");
+  ok(posts[1].length === 2 && posts[1].find(x => x.id === 41).home.adjustment === 2.5 && posts[1].find(x => x.id === 41).away.teamId === 3, "only changed games sent; a team keeps its own adjustment");
+  ok(S.find(x => x.id === 41).away.teamId === 3 && S.find(x => x.id === 42).away.teamId === 4, "ESPN's Week 14 changed");
+  ok(/just saved/.test(w.post(swap).error), "double tap guard: one save per week per minute");
+  w.cache["schedsave:14"] = null; delete w.cache["schedsave:14"];
+  d = w.post({ action: "sched", token: wm });
+  ok(w.post(Object.assign({}, swap, { token: wm, base: base(14), games: [{ id: 41, home: 1, away: 3 }, { id: 42, home: 2, away: 4 }] })).same === true, "no changes: nothing sent");
+  lie = true; r = w.post(Object.assign({}, swap, { token: wm, base: base(14), games: [{ id: 41, home: 3, away: 1 }, { id: 42, home: 2, away: 4 }] }));
+  ok(r.ok === false && r.espn === "mismatch", "ESPN says 200 but reads back different → flagged, not trusted");
+  const tab = w.sheets.Schedule.rows;
+  ok(tab.length === 3 && tab[1][7] === "done" && tab[2][7] === "mismatch" && w.sheets.EspnLog.rows.filter(x => x[2] === "schedule").length === 3, "every save on the Schedule tab + every write in the ESPN log");
+  ok(!(w.sheets.Chat && w.sheets.Chat.rows.some(x => /schedule change/.test(x[4]))), "test league: nothing posted to league chat");
+  ok(w.post({ action: "sched", token: wm }).log.length === 2, "the desk shows the change history");
+}
 
 // 7 · size limit for the loader cache
 ok(src.length < 90000, "logic.js under 90 KB (" + src.length + ")");

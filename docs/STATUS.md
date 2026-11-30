@@ -1,9 +1,15 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.37.0 🗓️ schedule editor → ESPN + 🆕 New tags/What's new + 🏷️ version control; 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
+- **🗓️ Schedule demo (v0.37.0, backend v0.32.0), ready to try on the test league.** 🛠️ Ops desk → 🏈 Test league → writes on (if off) →
+  🗓️ Schedule → Open → Week 14 → tap Mike, tap Glen → Save. First real ESPN `/schedule` swap: ✅ in the 📜 Schedule changes list = proven
+  (also in 📜 Every ESPN write). ❌ "ESPN refused" = nothing changed; then capture ESPN's own Edit Schedule save once on a computer and Claude
+  pins it. Joe sees the same section on his desk with a gold **NEW** tag. Shoot Out: a finished Shoot Out room has "🗓️ Set Week 14 on ESPN".
+- **🏷️ Versions from now on:** every ship raises APP_VERSION / VERSION (CI fails it otherwise) and gets a git tag + GitHub Release
+  (Releases tab on the repo). First run of the new release robot tags v0.37.0 + backend-v0.32.0.
 - **📋 Joe answered (11/29, 10:22 PM), all 4 yes:** trade process ✅ (72 h off-season review = already the app) · ESPN writes ✅ "make Mike co-commish" ·
   history: sharing his 2019 Drive with Mike · constitution: "draft it" → **`docs/SPL_CONSTITUTION_2027_DRAFT.md`** (Draft 1). **Mike:** ① watch for
   Joe's ESPN co-commish invite on SPL 19583 (real-league writes still wait for launch) ② tell Claude when the Drive share lands ③ Joe's Desk now
@@ -42,6 +48,23 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.37.0 (backend v0.32.0) · 🗓️ **Schedule editor: the app owns the schedule, ESPN follows** (Mike: "schedule management for the
+  league, it's a pain in ESPN… let's own it on the app", showcase on the test league, Shoot Out as the example). New `mod_sched.js`: action `sched`
+  (commish/ops: the write league's every week + game, owner names, 🔒 locked = a final game, 🔴 live = the week being played, last 25 changes) and
+  `schedsave` (a week's games: same games, same teams, each once; refused if ESPN changed since the phone loaded it; the live week needs a second OK;
+  one save per week per minute). Sends only the changed games in one LM `POST …/schedule` (each team keeps its own score adjustment), second shape
+  with `matchupPeriodId`/`playoffTierType` only if ESPN refuses the first (remembered in `ESPN_SCHED_SHAPE`), reads ESPN back game by game;
+  every save → new **Schedule** tab + EspnLog. Live (after launch): league chat line, email to owners whose opponent changed, ESPN history robot
+  re-pulls. App: **🗓️ Schedule** section on the Commish desk + Ops desk → `#sched` (week chips, tap a team then the team to swap with, same game =
+  flip home/away, changed games in gold, Undo, note, Save on ESPN with confirm, history ✅/⚠️/❌). 🎯 **Load Shoot Out pairs** (newest Shoot Out
+  Draft, teams in this league; the rest keep playing in the games left); finished Shoot Out rooms get "🗓️ Set Week 14 on ESPN" (`#sched=14!<draft>`).
+  `teamMap_` factored out of `testLeague_` (mod_espn). **🆕 New tags + What's new:** `RELEASES` list in index.html (owner-facing changelog,
+  newest first); `nw(id)` puts a gold NEW pill on an entry point until that owner opens the screen (or 21 days); gold dot on the Desk button /
+  your initials while something's unseen; seen marks follow the sign-in (mod_home kind `seen`); Settings → 🆕 What's new (`#new`); the version
+  line links there. **🏷️ Version control:** `tests/version_check.js` in CI (APP_VERSION = RELEASES[0]; index.html change → version up + new SW
+  cache; backend change → VERSION up), new robot `release.yml` (tags `vX.Y.Z` + `backend-vX.Y.Z`, GitHub Release notes from RELEASES[0] via
+  `tools/release_notes.js`; on the Ops desk's robot list). `tools/preview_backend.js` mocks a 16-week test-league schedule. Smoke +20 checks
+  (incl. robots 7). Checked at 390 + 1440 px, swap → save → read back clicked through as Joe. SW `splhq-v127`.
 - 2026-11-29 · docs + Sheet · 📋 **Joe's first answers worked in** (Mike: "how to account for his responses?"). Read from the Answers tab; the 4 questions
   closed on the Questions tab with what follows from each; rulebook batch unparked; new `shoot_out` question (League email: voted out Jul 2025).
   **📜 2027 constitution Draft 1** (`docs/SPL_CONSTITUTION_2027_DRAFT.md`): 2023 text rewritten around the app (trades/vetoes/keepers/drafts/votes in

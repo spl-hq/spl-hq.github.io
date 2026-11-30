@@ -197,14 +197,19 @@ function espnPost_(kind, ref, body, by, path, method) {
   return { ok: code >= 200 && code < 300, code: code, msg: clip_(msg, 160) };
 }
 // The test league as SPL sees it: each team mapped to its SPL owner, players with ESPN ids.
-function testLeague_() {
-  var d = espn_(WRITE_LEAGUE, "view=mTeam&view=mRoster&view=mSettings&view=mStatus"), sw = "";
-  try { sw = swid_().toUpperCase(); } catch (e) {}
+// ESPN team id → SPL owner for the write league (test league: Mike's own team = Mike, then Joe, Al, Glen by id; live: by team name).
+function teamMap_(d) {
+  var sw = ""; try { sw = swid_().toUpperCase(); } catch (e) {}
   var teams = (d.teams || []).slice().sort(function (a, b) { return a.id - b.id; }), map = {}, left = DEMO_OWNERS.slice();
   var mine = teams.filter(function (t) { return (t.owners || []).some(function (o) { return String(o).toUpperCase() === sw; }); })[0];
   if (mine && left.indexOf("murello") >= 0) { map[mine.id] = "murello"; left.splice(left.indexOf("murello"), 1); }
   if (WRITE_LEAGUE === READ_LEAGUE) { var own = teamOwners_(); teams.forEach(function (t) { map[t.id] = own[norm_(teamName_(t))] || ""; }); }
   teams.forEach(function (t) { if (!map[t.id] && left.length) map[t.id] = left.shift(); });
+  return map;
+}
+function testLeague_() {
+  var d = espn_(WRITE_LEAGUE, "view=mTeam&view=mRoster&view=mSettings&view=mStatus");
+  var teams = (d.teams || []).slice().sort(function (a, b) { return a.id - b.id; }), map = teamMap_(d);
   return { sp: (d.status || {}).latestScoringPeriod || d.scoringPeriodId || 1, name: (d.settings || {}).name || "", limits: posLimits_(d.settings), teams: teams.map(function (t) {
     return { id: t.id, team: teamName_(t), owner: map[t.id] || "", players: (((t.roster || {}).entries) || []).map(function (e) {
       var pl = (e.playerPoolEntry || {}).player || {}; return { id: e.playerId || pl.id, n: pl.fullName || "?", pos: POS[pl.defaultPositionId] || "" }; }) }; }) };
