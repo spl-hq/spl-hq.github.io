@@ -18,7 +18,7 @@ Status log: `docs/STATUS.md`. Modeled on MAFFL HQ's REEL (`maffl-commish/maffl`)
   `tests/app_check.js` on every push: a red run on main is an alarm (it's already live), on a PR it's a gate.
 - `backend/Code.gs` is the loader pasted into Apps Script by hand. Change it only when unavoidable, and tell Mike
   to re-paste + Deploy → Manage deployments → ✏️ → New version.
-- Before any app push: syntax-check the inline script, and screenshot at **390 px** (iPhone, Home Screen standalone).
+- Before any app push: syntax-check the inline script, and screenshot at **390 px** (iPhone, Home Screen standalone) and at **~1440 px** (desktop mode: only wide + mouse; phones must never change).
 - Log every ship in `docs/STATUS.md` → Recently shipped (newest on top, dated). Record decisions in the plan's §0 journal.
 - **Use the app to manage the app**: questions for Joe, feedback, ops status and approvals belong in the app
   (Sheet-backed), not in side channels. Questions for Joe live in the Sheet (`mod_qa.js`): Mike asks / parks / closes / re-asks them on the

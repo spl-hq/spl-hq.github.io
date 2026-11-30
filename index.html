@@ -574,6 +574,31 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 .ofoot .btn{padding:5px 12px;font-size:13px;border-radius:10px;min-height:0;line-height:1.3}
 .ofoot .back{margin:0;font-size:13px;white-space:nowrap}
 .ofoot .ots{margin-left:auto;font-size:11px;white-space:nowrap}
+/* ===== 🖥️ Desktop mode, level 1 (Mike 11/29: Joe opened it on a computer first). Only a wide screen WITH a mouse matches
+   (phones and touch tablets never do), so the phone layout is untouched. Same pages, same tabs: a wider column, header and
+   tab bar lined up with it, hover feedback, keyboard on Home, sheets close on Esc / click outside (JS: DESK_MQ). ===== */
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  main{padding:22px max(24px, calc(50% - 370px)) 40px;scrollbar-width:thin;scrollbar-color:#C3C8CE transparent}
+  main::-webkit-scrollbar{width:10px} main::-webkit-scrollbar-thumb{background:#C3C8CE;border-radius:99px;border:3px solid #E8EAED}
+  header{padding-left:max(24px, calc(50% - 370px));padding-right:max(24px, calc(50% - 370px))}
+  nav.tabs{padding:4px max(24px, calc(50% - 370px)) 4px !important}
+  nav.tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:13px;padding:10px 0;border-radius:10px;margin:2px}
+  nav.tabs button span{font-size:18px}
+  nav.tabs button:hover{background:#EDEFF2;color:#041E42}
+  [onclick],summary,label[for]{cursor:pointer}
+  .btn,.bka,.saved,.chip,.dk,.me{transition:filter .12s,background-color .12s,box-shadow .12s}
+  .btn:hover,.bka:hover,.saved:hover,.me:hover{filter:brightness(1.08)}
+  .btn.ghost:hover,.chip:hover{background:#E9ECEF;filter:none}
+  .dk:hover{background:rgba(150,190,230,.18)} .dk.on:hover{background:#1E407C}
+  .crest:hover{filter:brightness(1.12)}
+  .card[onclick]:hover,.tile:hover{box-shadow:0 2px 4px rgba(30,35,40,.08),0 6px 18px rgba(30,35,40,.08);border-color:#C9CED4}
+  .feedwrap{max-width:600px}
+  .irail i{cursor:pointer} .irail i:hover{background:#96BEE6}
+  .sheet{padding:7vh 0 5vh}
+  .sheet .sbody{max-width:620px;box-shadow:0 20px 60px rgba(4,30,66,.35)}
+  .toast{bottom:90px} .undo{left:50%;transform:translate(-50%,20px);bottom:84px} .undo.on{transform:translateX(-50%)}
+  .undo button{cursor:pointer}
+}
 </style>
 </head>
 <body>
@@ -616,7 +641,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.34.5";
+var APP_VERSION = "0.35.0";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -978,7 +1003,7 @@ function drawFeed(keep) {
   FEED = b.cards.filter(function (x) { return x.needs || (!clr[x.id] && !pin[x.id]); }).map(function (x) { x.w = wk; if (x.tray && x.scope === "league") x.rk = rxKey(x); return x; });
   var left = FEED.filter(function (x) { return !x.needs; }).length, nn = FEED.length - left, nSv = bk("pin").length, nDn = bk("clr").length;
   $("#ibar").innerHTML = (nSv ? '<button class="saved" onclick="openBucket(\'pin\')">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button class="saved dnc" onclick="openBucket(\'clr\')">✓ Done ' + nDn + '</button>' : '') +
-    '<span class="ihow">' + (FEED.length ? "← done · save →" : "") + '</span><span class="icount">' + (FEED.length ? FEED.length + " left" : "All caught up") + '</span>';
+    '<span class="ihow">' + (FEED.length ? (DESK() ? "↑↓ move · ← done · save → (keys or drag)" : "← done · save →") : "") + '</span><span class="icount">' + (FEED.length ? FEED.length + " left" : "All caught up") + '</span>';
   var end = '<div class="dcard endc"><div class="zero">' + (left ? left : "✓") + '</div><h3 class="dt">' + (left ? "That's everything" : "All caught up") + '</h3><p class="story">' +
     (left ? (left === 1 ? "1 card is" : left + " cards are") + " still on Home.<br>Swipe each one: ← done, → save." : (FEED_N ? "You cleared Home." : "Nothing new right now.")) +
     (nn ? "<br>The " + (nn === 1 ? "one" : nn) + " at the top that need" + (nn === 1 ? "s you stays" : " you stay") + " until handled." : "") + (nSv ? "<br>Your saved cards are up top." : "") + '</p>' +
@@ -1044,6 +1069,35 @@ function swipeFeed(f) {
     else { s.card.classList.add("fly"); s.card.style.transform = ""; var u = s.slot.querySelector(".swu"); if (u) { u.firstChild.style.opacity = 0; u.lastChild.style.opacity = 0; } setTimeout(function () { s.card.classList.remove("fly"); }, 260); } };
   f.addEventListener("pointerup", end); f.addEventListener("pointercancel", end);
 }
+// 🖥️ Desktop mode (Mike 11/29): only a wide screen with a mouse. Phones never match, so none of this runs there.
+var DESK_MQ = window.matchMedia ? matchMedia("(min-width:900px) and (hover:hover) and (pointer:fine)") : null;
+function DESK() { return !!(DESK_MQ && DESK_MQ.matches); }
+function deskFeedGo(k) { var f = $("#feed"); if (!f) return; k = Math.max(0, Math.min(k, FEED.length)); f.scrollTo({ top: k * f.clientHeight, behavior: "smooth" }); }
+function deskFling(dir) { // same result as a swipe: → ⭐ Save, ← ✓ Done
+  var f = $("#feed"); if (!f) return; var slot = f.querySelector('.fslot[data-k="' + FPOS + '"]'), card = slot && slot.querySelector(".dcard");
+  if (!card || card.classList.contains("endc") || !FEED[FPOS]) return;
+  if (FEED[FPOS].needs) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); toast("This one needs you first"); return; }
+  var k = FPOS; card.classList.add("fly"); card.style.transform = "translateX(" + (dir > 0 ? 130 : -130) + "%) rotate(" + (dir > 0 ? 14 : -14) + "deg)"; card.style.opacity = "0";
+  setTimeout(function () { handleCard(k, dir > 0 ? "pin" : "clr"); }, 230);
+}
+function deskSheetClose() { var sh = $("#sheet"); if (!sh || sh.style.display === "none") return false;
+  var b = [].slice.call(sh.querySelectorAll("button")).filter(function (x) { return /^(Close|Done)$/.test(x.textContent.trim()); })[0];
+  if (b) { b.click(); return true; } return false; }
+document.addEventListener("keydown", function (e) {
+  if (!DESK() || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") { if (deskSheetClose()) e.preventDefault(); return; }
+  var t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  var sh = $("#sheet"); if (sh && sh.style.display !== "none") return;
+  var f = $("#feed"); if (!f || !f.offsetParent) return;
+  var m = { ArrowDown: 1, PageDown: 1, j: 1, " ": 1, ArrowUp: -1, PageUp: -1, k: -1 };
+  if (m[e.key]) { e.preventDefault(); deskFeedGo(FPOS + (e.shiftKey && e.key === " " ? -1 : m[e.key])); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); deskFling(e.key === "ArrowRight" ? 1 : -1); }
+});
+document.addEventListener("click", function (e) { // click outside a sheet closes it; click a rail dot to jump to that card
+  if (!DESK()) return;
+  if (e.target && e.target.id === "sheet") { deskSheetClose(); return; }
+  var dot = e.target.closest && e.target.closest("#irail i"); if (dot) deskFeedGo([].indexOf.call(dot.parentNode.children, dot));
+});
 // ⭐ Saved / ✓ Done: one sheet each, newest first, every card with a way out.
 function openBucket(kind) {
   var a = bk(kind), saved = kind === "pin"; var sh = $("#sheet");
