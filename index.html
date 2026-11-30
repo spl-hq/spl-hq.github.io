@@ -691,12 +691,14 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.39.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.40.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.40.0", d: "2026-11-29", items: [
+    { id: "serieslead", who: "all", t: "📈 Series lead chart", s: "Every rivalry page now draws the whole series as one line: who was ahead, by how much, every lead change and the playoff games along the way.", go: "rivalry" }] },
   { v: "0.39.0", d: "2026-11-29", items: [
     { id: "season", who: "desk", t: "📅 Build the season's schedule", s: "Once a year, after the Divisional Draft: the app builds the regular season from the divisions (division rivals early and late, everyone else once). Shuffle until it looks right, Joe approves, one tap writes every week to ESPN. In season: the Shoot Out week and the playoff matchups (Seed 3 and Seed 1 pick) are set from the same page.", go: "sched" }] },
   { v: "0.38.1", d: "2026-11-29", items: [] },
@@ -1889,6 +1891,37 @@ function h2h(a, b) {
 function recTxt(r) { return r.W + "–" + r.L + (r.T ? "–" + r.T : ""); }
 function wkTxt(g) { return "'" + String(g.y).slice(2) + " " + (g.t === "P" ? "playoffs wk " : g.t === "C" ? "consolation wk " : "wk ") + g.w; }
 function coverage() { var s = (window.LEAGUE_DATA || {}).seasons || []; return s.length ? s[0] + "–" + s[s.length - 1] + " from ESPN, minus " + [2020, 2021].filter(function (y) { return s.indexOf(y) < 0; }).join(" + ") + " (ESPN has no scores for those seasons) and 2004–05 (before ESPN)" : "no history loaded"; }
+function seriesChart(h, A, B) { // 📈 running series lead from A's side, one step per game (MAFFL HQ "The story" chart)
+  var g = h.main; if (g.length < 2) return "";
+  var v = [0], c = 0; g.forEach(function (x) { c += x.r === "W" ? 1 : x.r === "L" ? -1 : 0; v.push(c); });
+  var hi = Math.max.apply(null, v), lo = Math.min.apply(null, v); if (hi === lo) { hi++; lo--; }
+  var W = 340, H = 130, px = 6, py = 10, dx = (W - 2 * px) / v.length, Y = function (n) { return py + (hi - n) / (hi - lo) * (H - 2 * py); }, y0 = Y(0);
+  var d = "M" + px + "," + Y(v[0]).toFixed(1); v.forEach(function (n, i) { if (i) d += "V" + Y(n).toFixed(1); d += "H" + (px + (i + 1) * dx).toFixed(1); });
+  var area = d + "V" + y0.toFixed(1) + "H" + px + "Z", end = px + v.length * dx;
+  var dots = g.map(function (x, i) { return x.t === "P" ? '<circle cx="' + (px + (i + 1.5) * dx).toFixed(1) + '" cy="' + Y(v[i + 1]).toFixed(1) + '" r="3.2" fill="#B88A2E" stroke="#fff" stroke-width="1"/>' : ""; }).join("");
+  var last = v[v.length - 1], lab = last ? (last > 0 ? "+" : "−") + Math.abs(last) : "even";
+  // stats: lead changes, biggest lead each side, when the trailing side last led
+  var prev = 0, ch = 0, maxA = { n: 0 }, maxB = { n: 0 }, lastA = 0, lastB = 0;
+  v.forEach(function (n, i) { if (!i) return; var s = n > 0 ? 1 : n < 0 ? -1 : 0, y = g[i - 1].y;
+    if (s && prev && s !== prev) ch++; if (s) prev = s;
+    if (n > maxA.n) maxA = { n: n, y: y }; if (-n > maxB.n) maxB = { n: -n, y: y }; if (n > 0) lastA = y; if (n < 0) lastB = y; });
+  var big = maxA.n >= maxB.n ? (maxA.n ? "<b>" + esc(A) + " +" + maxA.n + "</b> (" + maxA.y + ")" : "") : "<b>" + esc(B) + " +" + maxB.n + "</b> (" + maxB.y + ")";
+  var trail = last > 0 ? (lastB ? esc(B) + " last led in " + lastB : esc(B) + " has never led") : last < 0 ? (lastA ? esc(A) + " last led in " + lastA : esc(A) + " has never led") : "";
+  var hasPo = g.some(function (x) { return x.t === "P"; });
+  return '<div class="card"><div class="eyebrow">📈 Series lead</div>' +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;margin:6px auto 0;max-width:620px" role="img" aria-label="Series lead over time">' +
+      '<defs><clipPath id="slA"><rect x="0" y="0" width="' + W + '" height="' + y0.toFixed(1) + '"/></clipPath><clipPath id="slB"><rect x="0" y="' + y0.toFixed(1) + '" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
+      '<path d="' + area + '" fill="rgba(30,64,124,.18)" clip-path="url(#slA)"/><path d="' + area + '" fill="rgba(200,16,46,.14)" clip-path="url(#slB)"/>' +
+      '<line x1="' + px + '" x2="' + end.toFixed(1) + '" y1="' + y0.toFixed(1) + '" y2="' + y0.toFixed(1) + '" stroke="#A2AAAD" stroke-width="1"/>' +
+      '<path d="' + d + '" fill="none" stroke="#041E42" stroke-width="2.2" stroke-linejoin="round"/>' + dots +
+      '<circle cx="' + (end - dx / 2).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="4.5" fill="#041E42"/></svg>' +
+    '<div style="display:flex;justify-content:space-between;font:700 12px var(--mono);color:#5F666D;margin:4px auto 0;max-width:620px"><span>' + g[0].y + '</span><span>now: ' + lab + '</span><span>' + g[g.length - 1].y + '</span></div>' +
+    '<div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;color:#5F666D;margin-top:8px">' +
+      '<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(30,64,124,.45);margin-right:5px"></i>' + esc(A) + ' ahead</span>' +
+      '<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(200,16,46,.4);margin-right:5px"></i>' + esc(B) + ' ahead</span>' +
+      (hasPo ? '<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#B88A2E;margin-right:5px"></i>playoff game</span>' : '') + '</div>' +
+    '<p style="font-size:13px;margin:10px 0 0">Lead changes <b>' + ch + '</b>' + (big ? ' · Biggest lead ' + big : '') + (trail ? ' · ' + trail : '') + '</p></div>';
+}
 SCREENS.rivalry = function (arg) {
   if (!ME) return '<h2>Rivalries</h2>' + needSignIn("to see rivalries");
   var ids = String(arg || "").split(","), a = ids[0] || ME.owner, b = ids[1] || "";
@@ -1916,7 +1949,7 @@ SCREENS.rivalry = function (arg) {
       '<div style="color:#96BEE6;font:800 14px var(--head)">' + (h.all.T ? h.all.T + " T" : "VS") + '</div><div><div class="sc" style="color:#fff">' + h.all.L + '</div><div class="tn" style="color:#fff">' + esc(B) + '</div></div></div>' +
       (function () { var rg = rivalryGrade(a, b); return '<p style="text-align:center;margin:10px 0 0">' + gradeTag(rg) + ' <b style="color:#fff">' + esc(rg.title) + '</b><br><small style="color:#96BEE6">' + esc(rg.why) + '.' + (rg.heat ? ' ' + esc(rg.heat) + '.' : '') + '</small></p>'; })() +
       '<p style="text-align:center;margin-top:10px">' + esc(lead) + (h.streak.n > 1 ? ' · ' + esc(h.streak.r === "W" ? A : h.streak.r === "L" ? B : "Ties") + ' won the last ' + h.streak.n : '') + '</p></div>' +
-    (h.main.length ? '<div class="card"><div class="eyebrow">The tape</div>' +
+    (h.main.length ? seriesChart(h, A, B) + '<div class="card"><div class="eyebrow">The tape</div>' +
       '<div class="kv"><span>Regular season</span><span>' + recTxt(h.reg) + '</span></div>' +
       '<div class="kv"><span>Playoffs</span><span>' + (h.po.W + h.po.L + h.po.T ? recTxt(h.po) : '<span class="muted">never met</span>') + '</span></div>' +
       '<div class="kv"><span>Points</span><span>' + fmtPts(h.pa) + ' – ' + fmtPts(h.pb) + '</span></div>' +
