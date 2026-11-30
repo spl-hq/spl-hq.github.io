@@ -7,8 +7,7 @@ _Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, 📋 
 - **📋 Joe answered (11/29, 10:22 PM), all 4 yes:** trade process ✅ (72 h off-season review = already the app) · ESPN writes ✅ "make Mike co-commish" ·
   history: sharing his 2019 Drive with Mike · constitution: "draft it" → **`docs/SPL_CONSTITUTION_2027_DRAFT.md`** (Draft 1). **Mike:** ① watch for
   Joe's ESPN co-commish invite on SPL 19583 (real-league writes still wait for launch) ② tell Claude when the Drive share lands ③ Joe's Desk now
-  shows 4 new rulebook questions (`shoot_out`, `playoff_rules`, `money_rules`, `late_adds`); opened by hand in the Sheet, so **no email went to
-  Joe**: text him or ⬆ them from the Ops desk if you want the email.
+  shows 4 new rulebook questions (`shoot_out`, `playoff_rules`, `money_rules`, `late_adds`). Round 2 waits in 🅿️ Saved for later.
 - **🍂 Off-season switch live (v0.27, backend v0.21.0):** 📥 Commish desk + 🛠️ Ops desk → 🍂 Season / off-season → *Switch to off-season*. Gold nudge (desk card + Home Needs you)
   once ESPN has no games left; nothing flips by itself. **Mike:** try 👁️ *Preview off-season* on the Ops desk (your phone only) before Joe flips it.
 - **🚀 Getting Joe in (Mike 11/27, ready):** backend healthy (Sheet ✅, SPL 19583 ✅, test league ✅, ESPN writes off, 1 of 12 signed up).
@@ -36,6 +35,7 @@ _Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, 📋 
 ## Open questions (in the app: 📥 Commish desk → 📋 Questions)
 **11/29:** Joe answered trade_process, espn_writes, history_gaps, rules_rewrite (all closed with notes). Open now, for the 2027 constitution:
 shoot_out · playoff_rules · money_rules · late_adds. Parked: deadlines, first_wish, chat_move.
+**Round 2 (saved for later, Mike sends from the Ops desk):** espn_cocommish · launch_plan · winter_meeting · money_book · gm_report · roast_ok.
 _Before 11/29:_ Joe saw 8 (history_gaps added 11/27): ESPN co-commish · test-league demo · **league veto vote in the app** (constitution: 24 h / 6 vetoes in season, 72 h challenge off-season) ·
 **Mike's calls** (traded contracts travel, next-season picks only, Divisional Draft rules) · 2027 dates · move league talk to app chat · Joe's #1 wish.
 Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_years, div_draft, al_name, trade_review, commish_trades; review_window + chat superseded.
