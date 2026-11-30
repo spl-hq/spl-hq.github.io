@@ -595,7 +595,7 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.34.3";
+var APP_VERSION = "0.34.4";
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
 var OWNERS = [
@@ -1456,26 +1456,29 @@ function dropSheet(title, players, need, cb) {
     var n = Object.keys(on).length, g = $("#dsGo"); g.textContent = "Drop " + n; g.disabled = n < need; }; });
   $("#dsGo").onclick = function () { var list = Object.keys(on).map(function (i) { var p = players[i]; return { n: p.n, pos: p.pos, tm: p.tm, id: p.id }; }); pclose(); cb(list); };
 }
-function dropFor(owner, out, inn, title, cb) {
+function dropFor(owner, out, inn, title, cb, why) { // why = the backend's needDrops answer: its words become the title, a capped position (needPos) goes first
+  if (why && why.needPos && why.needPos.length) title = why.error;
   loadRosters().then(function (ro) {
     var t = teamRoster(ro, owner); if (!t) throw new Error("Couldn't read your roster.");
     var max = (TRADES && TRADES.rosterMax) || 17, act = t.players.filter(function (p) { return p.slot !== "IR"; }), outN = act.filter(function (p) { return out.some(function (q) { return q.n === p.n; }); });
     var need = Math.max(1, act.length - outN.length + inn.length - max);
-    dropSheet(title, act.filter(function (p) { return !out.some(function (q) { return q.n === p.n; }); }), need, cb);
+    var pos = (why && why.needPos) || [], list = act.filter(function (p) { return !out.some(function (q) { return q.n === p.n; }); });
+    if (pos.length) list = list.filter(function (p) { return pos.indexOf(p.pos) >= 0; }).concat(list.filter(function (p) { return pos.indexOf(p.pos) < 0; }));
+    dropSheet(title, list, need, cb);
   }).catch(function (e) { toast(e.message); });
 }
 function pickDrops(id) {
   var o = ((TRADES && TRADES.offers) || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
   var mine = o.from === ME.owner, out = (mine ? o.give : o.get).players || [], inn = (mine ? o.get : o.give).players || [];
   dropFor(ME.owner, out, inn, "Finish your trade", function (list) {
-    authed("tradedrops", { id: id, drops: list }).then(function (r) { if (!r.ok) throw new Error(r.error); TRADES = null; toast("✓ Drop set"); render(); }).catch(function (e) { toast(e.message); }); });
+    authed("tradedrops", { id: id, drops: list }).then(function (r) { if (!r.ok && r.needDrops) { toast(r.error); return; } if (!r.ok) throw new Error(r.error); TRADES = null; toast("✓ Drop set"); render(); }).catch(function (e) { toast(e.message); }); });
 }
 function answerOffer(id, d, drops) {
   var msg = { accept: "Accept this trade?\n\nIt goes on the trade wire for review (24 h in season), then goes through unless 6 owners veto it.", decline: "Decline this offer?", withdraw: "Withdraw your offer?" }[d];
   if (!drops && !confirm(msg)) return;
   authed("respond", { id: id, decision: d, drops: drops || [] }).then(function (r) {
     if (!r.ok && r.needDrops) { var o = ((TRADES && TRADES.offers) || []).filter(function (x) { return x.id === id; })[0]; if (!o) throw new Error(r.error);
-      return dropFor(ME.owner, o.get.players || [], o.give.players || [], "Accept: pick your drop", function (list) { answerOffer(id, d, list); }); }
+      return dropFor(ME.owner, o.get.players || [], o.give.players || [], "Accept: pick your drop", function (list) { answerOffer(id, d, list); }, r); }
     if (!r.ok) throw new Error(r.error); toast({ accept: "✓ Accepted · on the trade wire", decline: "Declined", withdraw: "Withdrawn" }[d]); TRADES = null; HOME_D = null; render(); }).catch(function (e) { toast(e.message); });
 }
 function deskTrade(id, d) {
@@ -1578,7 +1581,7 @@ SCREENS.trade.after = function (arg) {
       if (!confirm((counterOf ? "Send this counter to " : "Send this offer to ") + oname(other) + "?\n\nYou send: " + lbl(g, me).join(", ") + "\nYou get: " + lbl(r, other).join(", "))) return;
       var btn = this; btn.disabled = true; btn.textContent = "Sending…";
       var send = function (drops) { authed("offer", { to: other, give: g, get: r, note: $("#tnote").value, counterOf: counterOf, drops: drops || [] }).then(function (x) {
-        if (!x.ok && x.needDrops) { btn.disabled = false; btn.textContent = counterOf ? "Counter" : "Send"; return dropFor(me, g.players, r.players, "Send: pick your drop", send); }
+        if (!x.ok && x.needDrops) { btn.disabled = false; btn.textContent = counterOf ? "Counter" : "Send"; return dropFor(me, g.players, r.players, "Send: pick your drop", send, x); }
         if (!x.ok) throw new Error(x.error); TRADES = null; toast(x.dup ? "Already sent" : "✓ Offer sent to " + oname(other)); go("trades", x.offer.id);
       }).catch(function (e) { toast(e.message); btn.disabled = false; btn.textContent = counterOf ? "Counter" : "Send"; }); };
       send();

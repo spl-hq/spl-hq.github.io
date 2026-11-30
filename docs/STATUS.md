@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,13 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.4 (backend v0.31.1) · 📏 **Trades respect ESPN's per-position caps** (Mike's 🧪 Al ⇄ Glen test trade: ESPN said 409 "Too many
+  players with default position QB (maximum 4)". Al already had 4 QBs; Burrow made 5). The app only checked the 17-man roster. Now: ① the roster
+  check also counts each position against ESPN's "Maximum players per position" (read from league settings; real league, plus the test league
+  while trades run there, stricter wins; IR counts), so Send / Accept / Finish-your-trade ask for "a QB to drop" and the drop sheet lists QBs
+  first ② on ESPN, a team that only fits with its drops gets those drops sent **before** the trade (others still after); still over even
+  with drops → nothing sent and the card says exactly who needs what ③ 🎲 test trades auto-drop a player of the capped position. The stuck
+  Al ⇄ Glen card: tap ✓ Done on ESPN (practice) or wipe test trades and make a new one.
 - 2026-11-29 · ops · 🎭 **Rehearsal #3: ✅ Held up** (Mike, 4.4 min, 590 calls, 17 picks (3 late), 0 busy, 0 errors). Pick 1.4 s typical / 2.7 s slow
   (was 2.5 / 7.2), 12-at-once 2.2 s / 4.7 s, board reads 0.2 s, ⚡ cache 93%, 🚦 lock wait 88 ms typical / 1.9 s slow. Baseline for draft night: re-run
   🎭 after any backend change that touches drafts, trades or chat. Still the slowest: offers and accepts (~3.4 s slow); fine for now.

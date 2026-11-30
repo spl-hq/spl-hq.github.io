@@ -85,7 +85,7 @@ function offer_(me, b) {
   var give = cleanSide_(b.give), get = cleanSide_(b.get);
   if (!(give.players.length + give.picks.length) || !(get.players.length + get.picks.length)) return { ok: false, error: "Both sides need at least one player or pick." };
   var picks = seedPicks_(), e1 = checkSide_(me.owner, give, picks) || checkSide_(to, get, picks); if (e1) return { ok: false, error: e1 };
-  var dropsFrom = cleanDrops_(b.drops), e2 = rosterRoom_(me.owner, give.players, get.players, dropsFrom); if (e2) return { ok: false, error: e2, needDrops: true };
+  var dropsFrom = cleanDrops_(b.drops), e2 = needDrops_(me.owner, give.players, get.players, dropsFrom); if (e2) return e2;
   var all = offers_(), sig = JSON.stringify([me.owner, to, give, get]);
   var dup = all.filter(function (r) { return r.status === "PROPOSED" && JSON.stringify([r.from, r.to, r.giveO, r.getO]) === sig; })[0];
   if (dup) return { ok: true, offer: pub_offer_(dup), dup: true };
@@ -109,7 +109,7 @@ function respond_(me, b) {
   else if (d === "accept") {
     if (r.to !== me.owner) return { ok: false, error: "Not your offer to answer." };
     var picks = seedPicks_(), err = checkSide_(r.from, r.giveO, picks) || checkSide_(r.to, r.getO, picks); if (err) return { ok: false, error: err };
-    var dr = parseJ_(r.drops), dropsTo = cleanDrops_(b.drops), e2 = rosterRoom_(r.to, r.getO.players, r.giveO.players, dropsTo); if (e2) return { ok: false, error: e2, needDrops: true };
+    var dr = parseJ_(r.drops), dropsTo = cleanDrops_(b.drops), e2 = needDrops_(r.to, r.getO.players, r.giveO.players, dropsTo); if (e2) return e2;
     r.drops = JSON.stringify({ from: dr.from || [], to: dropsTo });
     var dd = draftDay_(r); r.status = "ACCEPTED"; r.review_ends = new Date(now.getTime() + (dd ? 30 * 864e5 : reviewH_() * 36e5)); // draft-day: no clock, the commish stamps it
   } else return { ok: false, error: "Unknown answer" };
@@ -211,8 +211,8 @@ function tradeTick_() {
       if (r.status !== "ACCEPTED" || Date.now() < reviewEnds_(r) || draftDay_(r)) return; // draft-day trades wait for the commish's stamp
       var dr = parseJ_(r.drops), hold = rosterRoom_(r.from, r.giveO.players, r.getO.players, dr.from || []) ? r.from : rosterRoom_(r.to, r.getO.players, r.giveO.players, dr.to || []) ? r.to : "";
       if (hold) { if (holdOf_(r) !== hold) { r.espn_note = "HOLD:" + hold; delete r.giveO; delete r.getO; setRow_("Offers", i, r);
-          notify_(hold, "commish", "Pick a drop to finish your trade", "Your trade is through review, but your roster is over " + ROSTER_MAX + " now. Pick who you'll drop: " + APP_URL + "#trades");
-          log_("tradehold", r.offer_id + " " + hold); botPost_(dmRoom_(r.from, r.to), "⏸️ Review's over. " + oName_(hold) + " is over the roster limit now and picks a drop, then it goes through.", r.offer_id); }
+          notify_(hold, "commish", "Pick a drop to finish your trade", "Your trade is through review, but your roster won't fit now (" + rosterRoom_(hold, hold === r.from ? r.giveO.players : r.getO.players, hold === r.from ? r.getO.players : r.giveO.players, hold === r.from ? dr.from || [] : dr.to || []) + "). Pick who you'll drop: " + APP_URL + "#trades");
+          log_("tradehold", r.offer_id + " " + hold); botPost_(dmRoom_(r.from, r.to), "⏸️ Review's over. " + oName_(hold) + " is over a roster limit now and picks a drop, then it goes through.", r.offer_id); }
         return; }
       if (approveTrade_({ row: r, idx: i }, review, "").ok) n++;
     });
@@ -225,7 +225,7 @@ function tradeDrops_(me, b) {
   var r = f.row; if (r.status !== "ACCEPTED") return { ok: false, error: "That trade isn't open." };
   var side = me.owner === r.from ? "from" : me.owner === r.to ? "to" : ""; if (!side) return { ok: false, error: "Not your trade." };
   var drops = cleanDrops_(b.drops), dr = parseJ_(r.drops), out = side === "from" ? r.giveO.players : r.getO.players, inn = side === "from" ? r.getO.players : r.giveO.players;
-  var e = rosterRoom_(me.owner, out, inn, drops); if (e) return { ok: false, error: e, needDrops: true };
+  var e = needDrops_(me.owner, out, inn, drops); if (e) return e;
   dr[side] = drops; r.drops = JSON.stringify(dr); if (holdOf_(r) === me.owner) r.espn_note = ""; var gi = r.giveO, ge = r.getO; delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r);
   log_("tradedrops", r.offer_id + " " + me.owner);
   if (Date.now() >= reviewEnds_(r)) { r.giveO = gi; r.getO = ge; var x = approveTrade_(findOffer_(r.offer_id), { owner: "review", name: "the review" }, ""); if (!x.ok) return x; }
@@ -233,16 +233,31 @@ function tradeDrops_(me, b) {
 }
 // 📏 Roster room: after the trade (players out, players in, minus drops) a team must fit ROSTER_MAX (IR not counted). "" = fits.
 function cleanDrops_(list) { return (Array.isArray(list) ? list : []).slice(0, 10).map(function (p) { var o = { n: clip_(p.n, 60), pos: clip_(p.pos, 5), tm: clip_(p.tm, 4) }; if (Number(p.id) > 0) o.id = Number(p.id); return o; }); }
-function rosterRoom_(ownerId, out, inn, drops) {
-  var ro = rosterOf_(ownerId); if (!ro || !ro.length) return ""; // no ESPN roster (off-season reset): nothing to check
+// 📏 Plus ESPN's per-position caps (11/29: max 4 QBs; counted over the whole roster, IR too). Caps come from the real league and, while
+// trades run on the test league, the test league too (the stricter wins). need = { err, pos: positions over their cap }.
+function posCaps_() {
+  var out = {}; try { var a = rosters_().limits || {}; Object.keys(a).forEach(function (k) { out[k] = a[k]; }); } catch (e) {}
+  if (WRITE_LEAGUE !== READ_LEAGUE) try { var b = cacheJson_("tlimits", 3600, function () { return posLimits_(espn_(WRITE_LEAGUE, "view=mSettings").settings); });
+    Object.keys(b).forEach(function (k) { out[k] = out[k] ? Math.min(out[k], b[k]) : b[k]; }); } catch (e) {}
+  return out;
+}
+function rosterNeed_(ownerId, out, inn, drops) {
+  var ro = rosterOf_(ownerId); if (!ro || !ro.length) return { err: "", pos: [] }; // no ESPN roster (off-season reset): nothing to check
   var act = ro.filter(function (p) { return p.slot !== "IR"; }), outN = (out || []).filter(function (p) { return act.some(function (q) { return q.n === p.n; }); }).length;
   for (var i = 0; i < (drops || []).length; i++) {
-    var d = drops[i]; if (!act.some(function (q) { return q.n === d.n; })) return d.n + " isn't on " + oName_(ownerId) + "'s active roster to drop.";
-    if ((out || []).some(function (q) { return q.n === d.n; })) return d.n + " is in the trade, so he can't be a drop too.";
+    var d = drops[i]; if (!act.some(function (q) { return q.n === d.n; })) return { err: d.n + " isn't on " + oName_(ownerId) + "'s active roster to drop.", pos: [] };
+    if ((out || []).some(function (q) { return q.n === d.n; })) return { err: d.n + " is in the trade, so he can't be a drop too.", pos: [] };
   }
-  var after = act.length - outN + (inn || []).length, over = after - ROSTER_MAX - (drops || []).length;
-  return over > 0 ? oName_(ownerId) + " would have " + after + " players (max " + ROSTER_MAX + "): pick " + over + " more to drop." : "";
+  var after = act.length - outN + (inn || []).length, over = after - ROSTER_MAX - (drops || []).length, msgs = [], pos = [];
+  if (over > 0) msgs.push(oName_(ownerId) + " would have " + after + " players (max " + ROSTER_MAX + "): pick " + over + " more to drop.");
+  var caps = posCaps_(), gone = {}, c = {}; (out || []).concat(drops || []).forEach(function (p) { gone[p.n] = 1; });
+  ro.filter(function (p) { return !gone[p.n]; }).concat(inn || []).forEach(function (p) { c[p.pos] = (c[p.pos] || 0) + 1; });
+  Object.keys(caps).forEach(function (k) { if ((c[k] || 0) > caps[k]) { pos.push(k);
+    msgs.push(oName_(ownerId) + " would have " + c[k] + " " + k + "s (ESPN allows " + caps[k] + "): pick " + (c[k] - caps[k]) + " more " + k + " to drop."); } });
+  return { err: msgs.join(" "), pos: pos };
 }
+function rosterRoom_(ownerId, out, inn, drops) { return rosterNeed_(ownerId, out, inn, drops).err; }
+function needDrops_(ownerId, out, inn, drops) { var n = rosterNeed_(ownerId, out, inn, drops); return n.err ? { ok: false, error: n.err, needDrops: true, needPos: n.pos } : null; }
 function dropText_(r) { var d = parseJ_(r.drops), l = (d.from || []).map(function (p) { return oName_(r.from) + " drops " + p.n; }).concat((d.to || []).map(function (p) { return oName_(r.to) + " drops " + p.n; })); return l.length ? " · " + l.join(" · ") : ""; }
 
 // 🎲 Test trades (Mike 11/28): Ops makes a practice trade between two demo owners who aren't signed in (default Al → Glen), so the
@@ -265,8 +280,10 @@ function testTrade_(me, b) {
     if (!pk.length) return { ok: false, error: oName_(to) + " has no round 3+ pick to trade." }; get.picks = [pk[Math.floor(Math.random() * pk.length)].pid]; }
   else get.players = take(rb, shape === "2for2" ? 2 : 1).map(pl);
   if (give.players.length + get.players.length < (shape === "2for2" ? 4 : shape === "pick" ? 1 : 2)) return { ok: false, error: "Not enough free players (some are already in open trades). Wipe test trades or try another shape." };
-  var autoDrops = function (owner, out, inn, list) { var drops = [], e = rosterRoom_(owner, out, inn, drops), bench = list.filter(function (p) { return !out.some(function (q) { return q.n === p.n; }); }).slice().reverse();
-    while (e && /more to drop/.test(e) && bench.length) { drops.push(pl(bench.shift())); e = rosterRoom_(owner, out, inn, drops); } return e ? null : drops; };
+  var autoDrops = function (owner, out, inn, list) { var drops = [], n = rosterNeed_(owner, out, inn, drops), bench = list.filter(function (p) { return !out.some(function (q) { return q.n === p.n; }); }).slice().reverse();
+    while (n.err && /more .*to drop/.test(n.err) && bench.length) { // a position over its cap drops one of that position, else the end of the bench
+      var i = n.pos.length ? bench.map(function (p) { return p.pos; }).indexOf(n.pos[0]) : 0; if (i < 0) return null;
+      drops.push(pl(bench.splice(i, 1)[0])); n = rosterNeed_(owner, out, inn, drops); } return n.err ? null : drops; };
   var dFrom = autoDrops(from, give.players, get.players, ra), dTo = autoDrops(to, get.players, give.players, rb);
   if (!dFrom || !dTo) return { ok: false, error: "Couldn't make roster room." };
   var asFrom = { owner: from, name: oName_(from) }, asTo = { owner: to, name: oName_(to) }, res;

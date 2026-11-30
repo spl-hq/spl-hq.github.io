@@ -50,6 +50,10 @@ function standings_() {
 }
 
 var POS = { 1: "QB", 2: "RB", 3: "WR", 4: "TE", 5: "K", 7: "P", 16: "D/ST" };
+// 📏 ESPN's per-position roster caps (League settings → "Maximum players per position", keyed by default position; 0 = no cap).
+// 11/29: ESPN refused a test trade with 409 "Too many players with default position QB (maximum 4)": Al would have had 5 QBs.
+function posLimits_(settings) { var pl = (((settings || {}).rosterSettings) || {}).positionLimits || {}, out = {};
+  Object.keys(pl).forEach(function (k) { var n = Number(pl[k]); if (POS[k] && n > 0) out[POS[k]] = n; }); return out; }
 var PRO = { 1: "ATL", 2: "BUF", 3: "CHI", 4: "CIN", 5: "CLE", 6: "DAL", 7: "DEN", 8: "DET", 9: "GB", 10: "TEN", 11: "IND", 12: "KC", 13: "LV", 14: "LAR", 15: "MIA", 16: "MIN", 17: "NE", 18: "NO", 19: "NYG", 20: "NYJ", 21: "PHI", 22: "ARI", 23: "PIT", 24: "LAC", 25: "SF", 26: "SEA", 27: "TB", 28: "WSH", 29: "CAR", 30: "JAX", 33: "BAL", 34: "HOU" };
 var SLOT = { 0: "QB", 2: "RB", 3: "RB/WR", 4: "WR", 5: "WR/TE", 6: "TE", 7: "OP", 16: "D/ST", 17: "K", 20: "BE", 21: "IR", 23: "FLEX" };
 var SLOT_ORDER = [0, 7, 2, 4, 6, 3, 5, 23, 16, 17, 20, 21];
@@ -131,7 +135,7 @@ function rosters_() {
     return cacheJson_("rosters", 1800, function () {
       var d = espn_(READ_LEAGUE, "view=mTeam&view=mRoster&view=mSettings"), own = teamOwners_(), divs = {};
       (((d.settings || {}).scheduleSettings || {}).divisions || []).forEach(function (x) { divs[x.id] = x.name; });
-      return { ok: true, at: new Date().toISOString(), teams: (d.teams || []).map(function (tm) {
+      return { ok: true, at: new Date().toISOString(), limits: posLimits_(d.settings), teams: (d.teams || []).map(function (tm) {
         var name = teamName_(tm), r = (tm.record || {}).overall || {};
         return { id: tm.id, team: name, owner: own[norm_(name)] || "", div: divs[tm.divisionId] || "", rec: (r.wins || 0) + "–" + (r.losses || 0) + (r.ties ? "–" + r.ties : ""),
           players: (((tm.roster || {}).entries) || []).map(function (e) {
@@ -201,7 +205,7 @@ function testLeague_() {
   if (mine && left.indexOf("murello") >= 0) { map[mine.id] = "murello"; left.splice(left.indexOf("murello"), 1); }
   if (WRITE_LEAGUE === READ_LEAGUE) { var own = teamOwners_(); teams.forEach(function (t) { map[t.id] = own[norm_(teamName_(t))] || ""; }); }
   teams.forEach(function (t) { if (!map[t.id] && left.length) map[t.id] = left.shift(); });
-  return { sp: (d.status || {}).latestScoringPeriod || d.scoringPeriodId || 1, name: (d.settings || {}).name || "", teams: teams.map(function (t) {
+  return { sp: (d.status || {}).latestScoringPeriod || d.scoringPeriodId || 1, name: (d.settings || {}).name || "", limits: posLimits_(d.settings), teams: teams.map(function (t) {
     return { id: t.id, team: teamName_(t), owner: map[t.id] || "", players: (((t.roster || {}).entries) || []).map(function (e) {
       var pl = (e.playerPoolEntry || {}).player || {}; return { id: e.playerId || pl.id, n: pl.fullName || "?", pos: POS[pl.defaultPositionId] || "" }; }) }; }) };
 }
@@ -267,19 +271,40 @@ function espnTrade_(r, me) {
     var tl = testLeague_(), teamOf = {}; tl.teams.forEach(function (t) { if (t.owner) teamOf[t.owner] = t; });
     var items = [], miss = [];
     players.forEach(function (x) { var t = teamOf[x.from], hit = t && t.players.filter(function (q) { return (x.p.id && q.id === x.p.id) || norm_(q.n) === norm_(x.p.n); })[0];
-      if (!hit || !teamOf[x.to]) miss.push(x.p.n); else items.push({ playerId: hit.id, type: "TRADE", fromTeamId: t.id, toTeamId: teamOf[x.to].id, n: hit.n }); });
+      if (!hit || !teamOf[x.to]) miss.push(x.p.n); else items.push({ playerId: hit.id, type: "TRADE", fromTeamId: t.id, toTeamId: teamOf[x.to].id, n: hit.n, pos: hit.pos }); });
     if (miss.length) return { espn: "todo", note: "Not on the test team (re-mirror): " + miss.join(", ") };
+    // 📏 Position caps first (ESPN refuses the whole trade if one team ends up over). Count with and without the drops: still over with
+    // them = send nothing and say why; over only without them = that team's drops go to ESPN BEFORE the trade, the rest after.
+    var dr = parseJ_(r.drops), dropsOf = {}; dropsOf[r.from] = dr.from || []; dropsOf[r.to] = dr.to || [];
+    var overCaps = function (useDrops) { var bad = [];
+      [r.from, r.to].forEach(function (o) { var t = teamOf[o]; if (!t) return; var c = {};
+        var gone = {}; items.forEach(function (i) { if (i.fromTeamId === t.id) gone[i.playerId] = 1; });
+        if (useDrops) dropsOf[o].forEach(function (p) { t.players.forEach(function (q) { if ((p.id && q.id === p.id) || norm_(q.n) === norm_(p.n)) gone[q.id] = 1; }); });
+        t.players.forEach(function (q) { if (!gone[q.id]) c[q.pos] = (c[q.pos] || 0) + 1; });
+        items.forEach(function (i) { if (i.toTeamId === t.id) c[i.pos] = (c[i.pos] || 0) + 1; });
+        Object.keys(tl.limits || {}).forEach(function (k) { if ((c[k] || 0) > tl.limits[k]) bad.push({ owner: o, pos: k, n: c[k], max: tl.limits[k] }); }); });
+      return bad; };
+    var still = overCaps(true);
+    if (still.length) return { espn: "todo", note: "Not sent to ESPN: " + still.map(function (b) { return oName_(b.owner) + " would have " + b.n + " " + b.pos + "s (ESPN allows " + b.max + ")"; }).join(", ") +
+      ". Drop " + still.map(function (b) { return "a " + b.pos + " for " + oName_(b.owner); }).join(" and ") + " on ESPN, then make the trade there." };
+    var first = overCaps(false).map(function (b) { return b.owner; }).filter(function (o, i, a) { return a.indexOf(o) === i; });
+    if (first.length) {
+      var left = espnDrops_(r, me, tl, teamOf, function (o) { return first.indexOf(o) >= 0; });
+      if (left) return { espn: "todo", note: "Not sent to ESPN: the drops that make room for this trade didn't go through (" + left + "). Drop them on ESPN, then make the trade there." };
+    }
     var res = espnPost_("trade", r.offer_id, lmTrade_(items[0].fromTeamId, tl.sp, items.map(function (i) { return { playerId: i.playerId, type: "TRADE", fromTeamId: i.fromTeamId, toTeamId: i.toTeamId }; }), "SPL HQ " + r.offer_id), me.owner);
     var back = testLeague_(), on = {}; back.teams.forEach(function (t) { t.players.forEach(function (q) { on[q.id] = t.id; }); });
     var moved = items.filter(function (i) { return on[i.playerId] === i.toTeamId; });
-    if (moved.length === items.length) { var dl = espnDrops_(r, me, back, teamOf); return dl ? { espn: "todo", note: "Players moved. Drops still to do on ESPN: " + dl } : { espn: "done", note: "Moved on ESPN test league " + WRITE_LEAGUE }; }
+    if (moved.length === items.length) { var dl = espnDrops_(r, me, back, teamOf, function (o) { return first.indexOf(o) < 0; }); return dl ? { espn: "todo", note: "Players moved. Drops still to do on ESPN: " + dl } : { espn: "done", note: "Moved on ESPN test league " + WRITE_LEAGUE }; }
     return { espn: "todo", note: (res.ok ? "ESPN took it but " : "ESPN said " + res.code + (res.msg ? " (" + res.msg + ")" : "") + ": ") + (items.length - moved.length) + " of " + items.length + " players not moved. Check ESPN (a proposal may be pending) before doing it by hand." };
   } catch (e) { return { espn: "todo", note: "ESPN write failed: " + String(e.message || e).slice(0, 140) }; }
 }
 // 📏 The drops that make room (Mike 11/28): after the trade lands, one ESPN drop per player (like the mirror), then read back.
 // Returns "" when every drop is off the roster, else the names still to drop by hand.
-function espnDrops_(r, me, tl, teamOf) {
+// `which(owner)` (optional) picks whose drops to send: the position-cap drops go before the trade, the rest after.
+function espnDrops_(r, me, tl, teamOf, which) {
   var d = parseJ_(r.drops), list = (d.from || []).map(function (p) { return { p: p, owner: r.from }; }).concat((d.to || []).map(function (p) { return { p: p, owner: r.to }; }));
+  if (which) list = list.filter(function (x) { return which(x.owner); });
   if (!list.length) return "";
   var sw = swid_(), miss = [];
   list.forEach(function (x) {
