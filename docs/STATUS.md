@@ -35,7 +35,7 @@ _Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, 📋 
 ## Open questions (in the app: 📥 Commish desk → 📋 Questions)
 **11/29:** Joe answered trade_process, espn_writes, history_gaps, rules_rewrite (all closed with notes). Open now, for the 2027 constitution:
 shoot_out · playoff_rules · money_rules · late_adds. Parked: deadlines, first_wish, chat_move.
-**Round 2 (saved for later, Mike sends from the Ops desk):** espn_cocommish · launch_plan · winter_meeting · money_book · gm_report · roast_ok.
+**Round 2 (saved for later, Mike sends from the Ops desk):** test_demo + lost_seasons first (Mike) · espn_cocommish · launch_plan · winter_meeting · money_book · gm_report · roast_ok.
 _Before 11/29:_ Joe saw 8 (history_gaps added 11/27): ESPN co-commish · test-league demo · **league veto vote in the app** (constitution: 24 h / 6 vetoes in season, 72 h challenge off-season) ·
 **Mike's calls** (traded contracts travel, next-season picks only, Divisional Draft rules) · 2027 dates · move league talk to app chat · Joe's #1 wish.
 Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_years, div_draft, al_name, trade_review, commish_trades; review_window + chat superseded.
