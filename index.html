@@ -273,6 +273,17 @@ nav.tabs .badge{position:absolute;top:2px;left:55%;background:var(--coral);color
 .msg .t{font:10px var(--mono);opacity:.6;margin-top:3px}
 .msg.del{opacity:.5;font-style:italic}
 .msg.hq{align-self:center;max-width:92%;background:var(--raised);border-color:var(--gold)}
+.msg.tcard{width:92%;padding:10px 12px}
+.tc-hd{font:800 12px var(--body);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.tc-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start}
+.tc-side{min-width:0}
+.tc-who{font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.tc-it{font-size:14px;font-weight:600;line-height:1.3;margin-top:2px}
+.tc-x{align-self:center;font-size:16px;color:var(--muted)}
+.tc-dr{font-size:12px;color:var(--muted);margin-top:8px}
+.tc-st{font-size:12px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);line-height:1.4}
+.tc-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.tc-ft>div{margin:0!important} .tc-ft .back{margin:0} .tc-ft .t{margin:0 0 0 auto}
 /* 💬 room header stays put while the messages scroll (Mike 11/29): ‹ Chats + room name, sticky at the top of #view (not fixed). */
 .chead{position:sticky;top:-14px;z-index:9;display:flex;align-items:center;gap:12px;margin:-14px -14px 10px;padding:10px 14px 8px;background:inherit;border-bottom:1px solid var(--line)}
 .chead .back{margin:0;white-space:nowrap;flex:none}
@@ -728,6 +739,33 @@ function hqLink(ref, text) {
   ref = String(ref || ""); if (/^D/.test(ref) && / cancelled by /.test(String(text || ""))) return ""; // a cancelled draft's room is gone
   var to = /^T[0-9A-Z]+$/.test(ref) ? ["trades", ref, "Open trade"] : /^D[0-9A-Z]+$/.test(ref) ? ["droom", ref, "Open draft room"] : /^(K[0-9A-Z]+|keep:\d{4})$/.test(ref) ? ["keepers", "", "Open keepers"] : null;
   return to ? '<div style="margin-top:6px"><button class="back" onclick="go(\'' + to[0] + '\'' + (to[1] ? ',\'' + esc(to[1]) + '\'' : '') + ')">' + to[2] + ' ›</button></div>' : '';
+}
+// 🔁 Trade posts as a card, not a paragraph (Mike 11/29): the backend's "🤝 On the trade wire / Draft-day trade" and "✅ Trade done"
+// texts are parsed back into who gets what (two columns, one player per line), drops, and one status line. Anything that doesn't parse
+// stays plain text, so old or odd posts never break.
+function hqTrade(text) {
+  var t = String(text || ""), m, kind, how = "", tail = "", body, sides = [], drops = [], espn = "";
+  if ((m = /^🤝 (Trade in review|On the trade wire|Draft-day trade): ([\s\S]+?)\. (It goes through [\s\S]*|Waiting on the commish[\s\S]*)$/.exec(t))) { kind = m[1]; body = m[2]; tail = m[3]; }
+  else if ((m = /^✅ Trade done(?: \(([^)]*)\))?: ([\s\S]+)$/.exec(t))) { kind = "Trade done"; how = m[1] || ""; body = m[2]; }
+  else return "";
+  body.split(" · ").forEach(function (p) {
+    var g;
+    if (/^🏈 /.test(p)) espn = p.replace(/^🏈 /, "");
+    else if ((g = /^(.+?) (sends|gets) (.+)$/.exec(p))) sides.push({ who: g[1], verb: g[2], items: g[3] === "nothing" ? [] : g[3].split(", ") });
+    else if ((g = /^(.+?) drops (.+)$/.exec(p))) drops.push(g[1] + " drops " + g[2]);
+  });
+  if (sides.length !== 2) return "";
+  if (sides[0].verb === "sends") { var a = sides[0].items; sides[0].items = sides[1].items; sides[1].items = a; } // always show "gets"
+  var col = function (s) { return '<div class="tc-side"><div class="tc-who">' + esc(s.who) + ' gets</div>' +
+    (s.items.length ? s.items.map(function (x) { return '<div class="tc-it">' + (/^'\d\d R\d/.test(x) ? "🎟️ " : "") + esc(x) + '</div>'; }).join("") : '<div class="tc-it muted">Nothing</div>') + '</div>'; };
+  var st = [];
+  if (tail) { var w = /^It goes through (.+?) unless (\d+) owners veto/.exec(tail); st.push(w ? "⏳ Goes through " + w[1] + " · " + w[2] + " vetoes kill it" : "⏳ " + tail.replace(/\.$/, "")); }
+  if (how) st.push(how.charAt(0).toUpperCase() + how.slice(1));
+  if (espn) st.push("🏈 " + espn.charAt(0).toUpperCase() + espn.slice(1));
+  return '<div class="tc"><div class="tc-hd">' + (kind === "Trade done" ? "✅ Trade done" : "🤝 " + esc(kind === "On the trade wire" ? "Trade in review" : kind)) + '</div>' +
+    '<div class="tc-grid">' + col(sides[0]) + '<div class="tc-x">⇄</div>' + col(sides[1]) + '</div>' +
+    (drops.length ? '<div class="tc-dr">✂️ ' + drops.map(esc).join(" · ") + '</div>' : '') +
+    (st.length ? '<div class="tc-st">' + st.map(esc).join("<br>") + '</div>' : '') + '</div>';
 }
 function go(name, arg) { location.hash = name + (arg ? "=" + arg : ""); }
 // ✕ on every search box (Mike 11/27): any input whose placeholder starts with "Search" gets a clear button, wherever it's drawn
@@ -1796,7 +1834,9 @@ SCREENS.chat.after = function (room) {
     var V = $("#view"), atBottom = V.scrollTop + V.clientHeight >= V.scrollHeight - 80, group = !/^dm:/.test(room);
     el.innerHTML = msgs.length ? msgs.map(function (m) {
       var mine = m.who === ME.owner;
-      if (m.who === "hq") return '<div class="msg hq">' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>';
+      if (m.who === "hq") { var tc = hqTrade(m.text);
+        if (tc) return '<div class="msg hq tcard">' + tc + '<div class="tc-ft">' + hqLink(m.ref, m.text) + '<span class="t">' + stamp(m.ts) + '</span></div></div>';
+        return '<div class="msg hq">' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>'; }
       var canDel = !m.del && (mine || (isRole("commish") && room === "league"));
       return '<div class="msg' + (mine ? " me" : "") + (m.del ? " del" : "") + (!mine && !m.del && tagsMe(m.text) ? " tagme" : "") + '"' + (canDel ? ' onclick="delMsg(\'' + esc(m.id) + '\')"' : '') + '>' +
         (!mine && group ? '<div class="who">' + atO(m.who) + '</div>' : '') + (m.del ? "Message deleted" : fmtText(m.text)) +
