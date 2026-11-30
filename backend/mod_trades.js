@@ -119,8 +119,8 @@ function respond_(me, b) {
   botPost_(room, { accept: "✅ " + me.name + " accepted. " + (dd ? "Draft-day trade: it goes through as soon as the commish stamps it." : "It's in review until " + ends + " ET, then it goes through."), decline: "❌ " + me.name + " declined" + (o.reason ? ": “" + o.reason + "”" : "."), withdraw: "↩️ " + me.name + " withdrew the offer." }[d], o.offer_id);
   if (d === "accept") {
     botPost_("league", "🤝 " + (dd ? "Draft-day trade" : "Trade in review") + ": " + oName_(o.from) + " sends " + sideText_(o.giveO) + " · " + oName_(o.to) + " sends " + sideText_(o.getO) + dropText_(o) +
-      (dd ? ". Waiting on the commish's stamp (draft room)." : ". It goes through " + ends + " ET unless " + VETO_KILL + " owners veto it (Team → Trades)."), o.offer_id);
-    if (!dd) mail_("SPL HQ · trade in review", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. " + APP_URL + "#trades");
+      (dd ? ". Waiting on the commish's stamp (draft room)." : ". It goes through " + ends + " ET unless " + VETO_KILL + " owners veto it (veto right on this post)."), o.offer_id);
+    if (!dd) mail_("SPL HQ · trade in review", oName_(o.from) + " sends " + sideText_(o.giveO) + "\n" + oName_(o.to) + " sends " + sideText_(o.getO) + "\n\nReview ends " + ends + " ET. Veto it in league chat: " + APP_URL + "#chat=league");
   }
   if (d === "accept" || d === "decline") notify_(o.from, d === "accept" ? "accepted" : "declined", me.name + (d === "accept" ? " accepted your trade" : " declined your offer"),
     "You send " + sideText_(o.giveO) + "\n" + me.name + " sends " + sideText_(o.getO) + (d === "accept" ? "\n\nIt's in review until " + ends + " ET, then it goes through unless " + VETO_KILL + " owners veto it." : (o.reason ? "\n\n“" + o.reason + "”" : "")));
@@ -191,7 +191,7 @@ function tradeVeto_(me, b) {
   if (on && !r.challenge_ts) { // the first veto opens the vote: the league hears about it
     r.challenge_ts = now; var min = now.getTime() + CHALLENGE_MIN_H * 36e5; if (phase_().phase === "offseason" && reviewEnds_(r) < min && !draftDay_(r)) r.review_ends = new Date(min);
     delete r.giveO; delete r.getO; setRow_("Offers", f.idx, r); f = findOffer_(r.offer_id); r = f.row;
-    botPost_("league", "🚫 Veto vote on the " + deal + " trade: " + me.name + " wants it vetoed. " + VETO_KILL + " vetoes kill it; vote by " + whenTxt_(reviewEnds_(r)) + " ET in Team → Trades.", r.offer_id);
+    botPost_("league", "🚫 Veto vote on the " + deal + " trade: " + me.name + " wants it vetoed. " + VETO_KILL + " vetoes kill it; vote by " + whenTxt_(reviewEnds_(r)) + " ET: tap 🚫 Veto on the trade post in league chat.", r.offer_id);
     [r.from, r.to].forEach(function (id) { notify_(id, "commish", "Veto vote on your trade", me.name + " started a veto vote on your trade with " + oName_(id === r.from ? r.to : r.from) + ". " + VETO_KILL + " vetoes kill it."); });
   }
   if (v.length >= VETO_KILL) {

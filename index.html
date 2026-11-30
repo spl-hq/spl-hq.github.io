@@ -282,6 +282,9 @@ nav.tabs .badge{position:absolute;top:2px;left:55%;background:var(--coral);color
 .tc-x{align-self:center;font-size:16px;color:var(--muted)}
 .tc-dr{font-size:12px;color:var(--muted);margin-top:8px}
 .tc-st{font-size:12px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);line-height:1.4}
+.tc-veto{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
+.tc-veto .btn{padding:6px 12px;font-size:13px;flex:none} .tc-vb{color:#C8102E!important;border-color:#C8102E!important}
+.rcrest{height:1.05em;width:auto;vertical-align:-.15em;margin-right:5px}
 .tc-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .tc-ft>div{margin:0!important} .tc-ft .back{margin:0} .tc-ft .t{margin:0 0 0 auto}
 /* 💬 room header stays put while the messages scroll (Mike 11/29): ‹ Chats + room name, sticky at the top of #view (not fixed). */
@@ -882,7 +885,7 @@ function buildFeed(d) {
       cards.push({ id: "onwire:" + o.id + ":" + (o.vetoes || []).length, at: o.updated, scope: "league", eb: "⏳ Trade in review" + (o.challenged ? " · 🚫 veto vote" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
         body: '<div class="grid" style="gap:12px"><div><div class="eyebrow">' + esc(oname(o.to)) + ' gets</div>' + sideList(o.give, o.from) + '</div><div><div class="eyebrow">' + esc(oname(o.from)) + ' gets</div>' + sideList(o.get, o.to) + '</div></div>' + dropsLine(o) + reviewLine(o) +
           (!mineO ? '<div class="row" style="margin-top:10px">' + ((o.vetoes || []).indexOf(me) >= 0 ? '<button class="btn ghost" onclick="vetoTrade(\'' + o.id + '\',false)">↩️ Take back my veto</button>' : '<button class="btn ghost" style="color:var(--coral);border-color:var(--coral)" onclick="vetoTrade(\'' + o.id + '\',true)">🚫 Veto</button>') + '</div>' : ''),
-        action: ["Trades", "go('trades','" + o.id + "')"] }); });
+        action: ["League chat", "go('chat','league')"] }); });
     // ⚡ Instant: 🤝 done deals (7 days)
     T.offers.filter(function (o) { return o.status === "APPROVED" && Date.now() - new Date(o.updated).getTime() < 7 * 864e5; }).slice(0, 3).forEach(function (o) {
       cards.push({ id: "wire:" + o.id, at: o.updated, scope: "league", eb: "🤝 Done deal" + (o.mode === "test" ? " · test" : ""), title: atO(o.from) + " ⇄ " + atO(o.to),
@@ -1526,6 +1529,26 @@ function deskTrade(id, d) {
   authed("tradeact", body).then(function (r) { if (!r.ok) throw new Error(r.error); toast(d === "approve" ? "✓ Approved" : d === "negate" ? "Negated" : "✓ Marked done"); TRADES = null; render(); authed("me").then(function (m) { if (m.ok) setMe(m); }).catch(function () {}); }).catch(function (e) { toast(e.message); });
 }
 function testBanner(t) { return t && t.mode === "test" ? '<div class="card" style="border-color:var(--gold);padding:10px 14px"><small class="gold">🧪 Test mode: trades here are practice. Mike can wipe them. Trades between Mike, Joe, Al and Glen move on the ESPN test league when Mike has ESPN writes on; nothing ever touches the real SPL league. Rules use defaults until Joe answers his questions.</small></div>' : ''; }
+// 📚 Your trades before the app (Mike 11/29): ESPN's transaction log (2018-19, 2022-26) + gold Trade_History.csv (league email / Packet),
+// both in player-history.js `t` as [season, date, TRADE, from, to, asset]. One row per deal: same season + day + the two owners.
+function histTrades(me) {
+  var ph = window.PLAYER_HISTORY; if (!ph || !ph.t) return "";
+  var deals = {}, keys = [];
+  ph.t.forEach(function (r) {
+    if (r[2] !== "TRADE" || (r[3] !== me && r[4] !== me) || !r[3] || !r[4]) return;
+    var them = r[3] === me ? r[4] : r[3], k = r[0] + "|" + r[1] + "|" + them;
+    if (!deals[k]) { deals[k] = { s: r[0], d: r[1], them: them, got: [], sent: [] }; keys.push(k); }
+    var a = deals[k][r[4] === me ? "got" : "sent"]; if (a.indexOf(r[5]) < 0) a.push(r[5]);
+  });
+  if (!keys.length) return "";
+  var list = keys.map(function (k) { return deals[k]; }).sort(function (a, b) { return b.s - a.s || String(b.d).localeCompare(String(a.d)); });
+  var row = function (x) { var dt = /^\d{4}-\d\d-\d\d$/.test(x.d) ? new Date(x.d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" }) : x.d;
+    return '<div class="kv" style="display:block;font-size:13px"><b>' + x.s + (dt ? ' · ' + esc(dt) : '') + '</b> · with ' + esc(oname(x.them)) +
+      '<br><span class="muted">You got</span> ' + (x.got.length ? x.got.map(esc).join(", ") : "nothing listed") + '<br><span class="muted">You sent</span> ' + (x.sent.length ? x.sent.map(esc).join(", ") : "nothing listed") + '</div>'; };
+  return '<div class="card"><div class="eyebrow">📚 Before the app · ' + list.length + ' trade' + (list.length > 1 ? "s" : "") + '</div>' +
+    '<p class="muted" style="font-size:12px;margin:0 0 6px">From ESPN\'s log and league email. Missing one? Tell Mike in 💡 Feedback.</p>' + list.slice(0, 6).map(row).join("") +
+    (list.length > 6 ? '<details><summary class="muted" style="cursor:pointer;font-size:13px;margin-top:6px">' + (list.length - 6) + ' more</summary>' + list.slice(6).map(row).join("") + '</details>' : '') + '</div>';
+}
 SCREENS.trades = function (focus) {
   if (!ME) return '<h2>Trades</h2>' + needSignIn("to trade");
   return gmBar("trades") + '<div id="trd"><div class="card"><p class="muted">Loading…</p></div></div>';
@@ -1533,20 +1556,31 @@ SCREENS.trades = function (focus) {
 SCREENS.trades.after = function (focus) {
   if (!$("#trd")) return;
   loadTrades(true).then(function (t) {
-    var me = ME.owner, inb = t.offers.filter(function (o) { return o.status === "PROPOSED" && o.to === me; }),
-      out = t.offers.filter(function (o) { return o.from === me && o.status === "PROPOSED"; }),
-      wire = t.offers.filter(function (o) { return o.status === "ACCEPTED" || o.status === "APPROVED" || (o.status === "VETOED" && Date.now() - new Date(o.updated).getTime() < 7 * 864e5); }),
-      past = t.offers.filter(function (o) { return (o.from === me || o.to === me) && ["DECLINED", "WITHDRAWN", "NEGATED"].indexOf(o.status) >= 0; }).slice(0, 8),
-      mine = t.picks.filter(function (p) { return p.owner === me; });
-    var html = testBanner(t) + '<div class="card"><div class="eyebrow">➕ New trade</div><p style="margin:0">See every roster side by side, then tap a team.</p><p style="margin-top:12px"><button class="btn" onclick="go(\'trade\')">Browse all teams</button></p></div>';
+    // Just yours (Mike 11/29): pending, in review, closed, and the trades before the app. The league's trades live in league chat (veto there).
+    var me = ME.owner, mineAll = t.offers.filter(function (o) { return o.from === me || o.to === me; }),
+      inb = mineAll.filter(function (o) { return o.status === "PROPOSED" && o.to === me; }),
+      out = mineAll.filter(function (o) { return o.status === "PROPOSED" && o.from === me; }),
+      rev = mineAll.filter(function (o) { return o.status === "ACCEPTED"; }),
+      done = mineAll.filter(function (o) { return ["APPROVED", "VETOED", "DECLINED", "WITHDRAWN", "NEGATED"].indexOf(o.status) >= 0; })
+        .sort(function (a, b) { return new Date(b.updated || b.ts) - new Date(a.updated || a.ts); }),
+      mine = t.picks.filter(function (p) { return p.owner === me; }),
+      other = focus && !mineAll.some(function (o) { return o.id === focus; }) ? t.offers.filter(function (o) { return o.id === focus; })[0] : null;
+    var html = testBanner(t);
+    if (other) html += '<div class="eyebrow">🔎 League trade</div>' + offerCard(other) + (other.status === "ACCEPTED" ? '<p class="muted" style="font-size:12px;margin:-4px 0 12px">The league reviews trades in <a href="#chat=league">league chat</a>: veto it there or here.</p>' : '');
+    html += '<div class="card"><div class="eyebrow">➕ New trade</div><p style="margin:0">See every roster side by side, then tap a team.</p><p style="margin-top:12px"><button class="btn" onclick="go(\'trade\')">Browse all teams</button></p></div>';
     html += blockCard(t);
     if (inb.length) html += '<div class="eyebrow">📥 Needs your answer</div>' + inb.map(offerCard).join("");
     if (out.length) html += '<div class="eyebrow">📤 Your open offers</div>' + out.map(offerCard).join("");
-    html += '<div class="eyebrow">🤝 Done deals</div>' + (wire.length ? wire.map(offerCard).join("") : '<div class="card"><p class="muted" style="margin:0">No agreed trades yet.</p></div>');
+    if (rev.length) html += '<div class="eyebrow">⏳ Your trades in review</div>' + rev.map(offerCard).join("");
+    if (!inb.length && !out.length && !rev.length) html += '<div class="card"><p class="muted" style="margin:0">Nothing pending. League trades in review show up in <a href="#chat=league">league chat</a>, where you can veto them.</p></div>';
+    html += '<div class="eyebrow">📁 Your closed trades</div>' + (done.length ? done.slice(0, 5).map(offerCard).join("") +
+      (done.length > 5 ? '<details class="card"><summary class="eyebrow" style="cursor:pointer;margin:0">' + (done.length - 5) + ' more</summary>' + done.slice(5).map(offerCard).join("") + '</details>' : '')
+      : '<div class="card"><p class="muted" style="margin:0">No trades in the app yet.</p></div>');
+    html += '<div id="trhist"></div>';
     html += '<div class="card"><div class="eyebrow">🎟️ Your picks · ' + t.seasons.join(" + ") + '</div><div class="chips">' + mine.sort(function (a, b) { return a.season - b.season || a.round - b.round; }).map(function (p) { return '<span class="chip">' + esc(pickLabel(p.pid, me)) + '</span>'; }).join("") + '</div>' +
       '<p class="muted" style="font-size:12px">' + (mine.length === t.rounds * t.seasons.length ? "All your own picks." : mine.length + " picks.") + ' Seasons follow Joe\'s answer on pick trading (' + esc((t.rules || {}).pickYearsFrom || "default") + '). A pick already traded outside the app? The commish fixes it on the desk.</p></div>';
-    if (past.length) html += '<details class="card"><summary class="eyebrow" style="cursor:pointer">Older offers</summary>' + past.map(offerCard).join("") + '</details>';
     $("#trd").innerHTML = html;
+    phLoad().then(function () { var el = $("#trhist"); if (el) el.innerHTML = histTrades(me); });
     if (focus) { var el = document.getElementById("o-" + focus); if (el) { el.style.borderColor = "var(--lime)"; el.scrollIntoView({ block: "center" }); } }
   }).catch(function (e) { if ($("#trd")) $("#trd").innerHTML = '<div class="card"><p class="coral">' + esc(e.message) + '</p></div>'; });
 };
@@ -1767,7 +1801,7 @@ function myDiv() { return (CHAT.div && CHAT.div.name) || (owner(ME && ME.owner) 
 function divRoom() { return CHAT.div ? CHAT.div.room : "div:" + myDiv().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20); }
 function divMembers() { return CHAT.div ? CHAT.div.members : OWNERS.filter(function (o) { return o.div === myDiv(); }).map(function (o) { return o.id; }); }
 function roomName(room) { if (room === "league") return "League chat"; if (/^div:/.test(room)) return myDiv() + " division"; var ids = room.slice(3).split(","); return oname(ids[0] === ME.owner ? ids[1] : ids[0]); }
-function roomIcon(room) { return room === "league" ? "🏟️ " : /^div:/.test(room) ? "🛡️ " : "👤 "; }
+function roomIcon(room) { return room === "league" ? '<img class="rcrest" src="icons/crest.png?v=3" alt="">' : /^div:/.test(room) ? "🛡️ " : "👤 "; }
 function roomMembers(room) { // who you can @ in this room (not you)
   var ids = room === "league" ? OWNERS.map(function (o) { return o.id; }) : /^div:/.test(room) ? divMembers() : room.slice(3).split(",");
   return ids.filter(function (id) { return ME && id !== ME.owner && owner(id); });
@@ -1835,7 +1869,8 @@ SCREENS.chat.after = function (room) {
     el.innerHTML = msgs.length ? msgs.map(function (m) {
       var mine = m.who === ME.owner;
       if (m.who === "hq") { var tc = hqTrade(m.text);
-        if (tc) return '<div class="msg hq tcard">' + tc + '<div class="tc-ft">' + hqLink(m.ref, m.text) + '<span class="t">' + stamp(m.ts) + '</span></div></div>';
+        if (tc) { var tv = chatTrade(m), lk = tv.mine === false ? "" : hqLink(m.ref, m.text);
+          return '<div class="msg hq tcard">' + tc + tv.html + '<div class="tc-ft">' + lk + '<span class="t">' + stamp(m.ts) + '</span></div></div>'; }
         return '<div class="msg hq">' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>'; }
       var canDel = !m.del && (mine || (isRole("commish") && room === "league"));
       return '<div class="msg' + (mine ? " me" : "") + (m.del ? " del" : "") + (!mine && !m.del && tagsMe(m.text) ? " tagme" : "") + '"' + (canDel ? ' onclick="delMsg(\'' + esc(m.id) + '\')"' : '') + '>' +
@@ -1846,9 +1881,34 @@ SCREENS.chat.after = function (room) {
       return '<div class="msg me" style="opacity:.6">' + fmtText(m.text) + '<div class="t">⏳ Waiting for signal, sends when you\'re back</div></div>'; }).join("");
     if (atBottom || !last) V.scrollTop = V.scrollHeight;
   };
+  // 🚫 Veto right on the trade post (Mike 11/29): league chat is where the league reviews trades; Team → Trades is just your own.
+  // The post's ref is the offer id; its live state comes from the trades read (cached 20 s). The review post shows the veto count and
+  // your Veto / Take back; once the trade settles it says how it ended. Draft-day trades have no vetoes (the commish stamps them).
+  var chatTrade = function (m) {
+    var id = String(m.ref || ""), o = /^T[0-9A-Z]+$/.test(id) && TRADES ? TRADES.offers.filter(function (x) { return x.id === id; })[0] : null;
+    if (!o) return { html: "" };
+    var me = ME.owner, mineO = o.from === me || o.to === me, out = "";
+    if (/^🤝 (Trade in review|On the trade wire)/.test(m.text)) {
+      if (o.status === "ACCEPTED") {
+        var v = o.vetoes || [], need = o.vetoNeed || 6, iv = v.indexOf(me) >= 0;
+        out = '<div class="tc-veto"><div>🚫 <b>' + v.length + ' of ' + need + '</b> vetoes' + (v.length ? ': ' + v.map(function (x) { return esc(oname(x)); }).join(", ") : '') + '</div>' +
+          (o.hold ? '<small class="muted">Review\'s over · waiting on ' + esc(oname(o.hold)) + '\'s drop</small>' : mineO ? '<small class="muted">Your trade: the other owners decide</small>' :
+            iv ? '<button class="btn ghost" onclick="chatVeto(\'' + esc(o.id) + '\',false)">↩️ Take back my veto</button>' :
+            '<button class="btn ghost tc-vb" onclick="chatVeto(\'' + esc(o.id) + '\',true)">🚫 Veto</button>') + '</div>';
+      } else { var st = STATUS[o.status]; if (st) out = '<div class="tc-veto"><span class="' + st[1] + '"><b>' + (o.status === "APPROVED" ? "✅ Went through" : esc(st[0])) + '</b></span></div>'; }
+    }
+    return { html: out, mine: mineO };
+  };
+  window.chatVeto = function (id, on) {
+    if (on && !confirm("Veto this trade?\n\nThe league sees your name. 6 vetoes kill it. You can take it back while the review runs.")) return;
+    authed("tradeveto", { id: id, on: on }).then(function (r) { if (!r.ok) throw new Error(r.error); HOME_D = null;
+      toast(r.status === "VETOED" ? "🚫 That was the 6th: the trade is vetoed" : on ? "🚫 Veto in (" + r.vetoes.length + " of 6)" : "↩️ Veto taken back");
+      return loadTrades(true).then(draw); }).catch(function (e) { toast(e.message); });
+  };
   var pull = function () {
     return authed("chat", { room: room }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
+      if (r.msgs.some(function (m) { return m.who === "hq" && /^T[0-9A-Z]+$/.test(String(m.ref || "")); })) loadTrades().then(draw).catch(function () {});
       msgs = r.msgs; last = msgs.length ? msgs[msgs.length - 1].ts : last; takeChat(r); seen(room, Date.now()); paintBadge(); draw();
     }).catch(function (e) { if (!navigator.onLine) return draw(); if ($("#msgs")) $("#msgs").innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; });
   };

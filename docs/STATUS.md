@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,13 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.7 (backend v0.31.3) · 🚫 **Veto trades right in league chat; Team → Trades is just yours** (Mike). The "🤝 Trade in review"
+  post in league chat now shows the live veto count (who vetoed) and a 🚫 Veto / ↩️ Take back button for owners not in it; once the trade settles
+  the post says how it ended (✅ Went through / Vetoed / Negated). "Open trade" only shows on posts for your own trades. Team → Trades drops the
+  league's trades: 📥 needs your answer · 📤 your open offers · ⏳ your trades in review · 📁 your closed trades (5, then "more") · 📚 **before the
+  app** (your trades from ESPN's log + league email, grouped by deal: you got / you sent) · your picks. A link to someone else's trade still opens
+  it on top ("🔎 League trade"). Home's in-review card button → League chat. Backend posts/emails now say veto in league chat (no more
+  "Team → Trades"). 🏟️ → **SPL crest** as the league chat icon (Mike). SW `splhq-v122`.
 - 2026-11-29 · v0.34.6 · 🔁 **Trade posts in chat are cards, not paragraphs** (Mike: "paragraph form, that is not what we want"). The 🤝 Trade in
   review / Draft-day trade and ✅ Trade done posts now show a header, two side-by-side columns ("Al gets" / "Glen gets", one player per
   line, 🎟️ on picks), ✂️ drops, then one status block (⏳ when it goes through · vetoes, who approved, 🏈 ESPN), with Open trade › and the time
