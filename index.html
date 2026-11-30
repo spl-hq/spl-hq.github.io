@@ -137,8 +137,7 @@ pre{white-space:pre-wrap;font:12px var(--mono);color:var(--soft)}
 .bka.home{background:var(--lime);color:#fff}.bka.sv{border-color:var(--gold);color:var(--gold)}
 .bkold{margin-right:auto;font:600 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 /* WS4: rivalry grade, reactions, up next, votes, awards (docs/SPL_REEL_SERIES.md) */
-.grade{display:inline-block;min-width:22px;height:22px;border-radius:6px;font:800 13px/22px var(--head);text-align:center;background:#D6DFEC;color:#0B1F3A}
-.grade.gA{background:#B88A2E;color:#fff} .grade.gB{background:#1E407C;color:#fff} .grade.gC{background:#96BEE6;color:#041E42}
+.grade{display:inline-block;min-width:26px;height:26px;border-radius:8px;font:15px/26px system-ui,sans-serif;text-align:center;background:#D6DFEC}
 .rx{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .rx button{border:1px solid var(--line);background:transparent;border-radius:99px;padding:4px 9px;font-size:15px;line-height:1.2;cursor:pointer;opacity:.55}
 .rx button.has{opacity:1} .rx button.on{border-color:var(--lime);background:rgba(30,64,124,.1);opacity:1}
@@ -685,12 +684,14 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.37.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.38.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.38.0", d: "2026-11-29", items: [
+    { id: "rivcast", who: "all", t: "⚔️ Rivalry personalities", s: "Letter grades are gone. Every rivalry now has a personality: Blood Feud, Thanksgiving Uncle, December Daddy, December Ghost, Landlord, Paying Rent, Coin Flip or Pen Pals. Find out who's collecting rent from you.", go: "rivalry" }] },
   { v: "0.37.0", d: "2026-11-29", items: [
     { id: "sched", who: "desk", t: "🗓️ Schedule", s: "Change any week's matchups right here: tap a team, tap the team to swap with, save. ESPN follows by itself and the app reads it back to check. Shoot Out pairs load in with one tap.", go: "sched" },
     { id: "whatsnew", who: "all", t: "🆕 What's new", s: "New things in SPL HQ get a gold NEW tag until you open them. The full list lives in your settings (tap your initials).", go: "new" }] },
@@ -1889,9 +1890,9 @@ SCREENS.rivalry = function (arg) {
       (un.length ? '<div class="card"><div class="eyebrow">🗓️ Up next</div>' + upNextRows(un, a) + '</div>' : '') +
       '<div class="hscroll">' + OWNERS.map(function (o) { return '<button class="chip' + (o.id === a ? " on" : "") + '" onclick="go(\'rivalry\',\'' + o.id + '\')">' + esc(o.name) + '</button>'; }).join("") + '</div>' +
       '<div class="card">' + list.map(function (x) { var d = x.h.all.W - x.h.all.L;
-        return '<div class="kv" style="cursor:pointer;align-items:center" onclick="go(\'rivalry\',\'' + a + ',' + x.o.id + '\')"><span><b>vs ' + esc(x.o.name) + '</b><br><small class="muted">' + x.h.main.length + ' games' + (x.h.po.W + x.h.po.L ? ' · playoffs ' + recTxt(x.h.po) : '') + (x.h.streak.n > 1 ? ' · ' + x.h.streak.r + x.h.streak.n + ' streak' : '') + '</small></span>' +
-          '<span style="display:flex;align-items:center;gap:8px"><span style="font:800 20px var(--head)" class="' + (d > 0 ? "lime" : d < 0 ? "coral" : "") + '">' + recTxt(x.h.all) + '</span>' + gradeTag(rivalryGrade(a, x.o.id)) + '<span class="muted">›</span></span></div>'; }).join("") + '</div>' +
-      '<p class="muted" style="font-size:12px">Grade = how big the rivalry is (games, how even, playoff meetings), on the curve: A Blood feud · B Real rivalry · C Familiar foes · D Passing strangers.</p>' +
+        return '<div class="kv" style="cursor:pointer;align-items:center" onclick="go(\'rivalry\',\'' + a + ',' + x.o.id + '\')"><span><b>vs ' + esc(x.o.name) + '</b><br><small class="muted">' + x.h.main.length + ' games' + (x.h.po.W + x.h.po.L ? ' · playoffs ' + recTxt(x.h.po) : '') + (x.h.streak.n > 1 ? ' · ' + (x.h.streak.n >= 4 && x.h.streak.r !== "T" ? (x.h.streak.r === "W" ? "🔥 " : "🧊 ") : '') + x.h.streak.r + x.h.streak.n + ' streak' : '') + ' · ' + esc(rivalryGrade(a, x.o.id).label) + '</small></span>' +
+          '<span style="display:flex;align-items:center;gap:8px"><span style="font:800 20px var(--head);white-space:nowrap" class="' + (d > 0 ? "lime" : d < 0 ? "coral" : "") + '">' + recTxt(x.h.all) + '</span>' + gradeTag(rivalryGrade(a, x.o.id)) + '<span class="muted">›</span></span></div>'; }).join("") + '</div>' +
+      '<p class="muted" style="font-size:12px">' + esc(CAST_LEGEND) + '</p>' +
       '<p class="muted" style="font-size:12px">Regular season + playoffs. ' + esc(coverage()) + '.</p>';
   }
   var h = h2h(a, b), A = oname(a), B = oname(b), d = h.all.W - h.all.L;
@@ -1903,7 +1904,7 @@ SCREENS.rivalry = function (arg) {
     '<div class="hscroll">' + OWNERS.filter(function (o) { return o.id !== a; }).map(function (o) { return '<button class="chip' + (o.id === b ? " on" : "") + '" onclick="go(\'rivalry\',\'' + a + ',' + o.id + '\')">vs ' + esc(o.name) + '</button>'; }).join("") + '</div>' +
     '<div class="card lead"><div class="eyebrow">⚔️ Rivalry · ' + h.main.length + ' games</div><div class="vs" style="margin-top:6px"><div><div class="sc" style="color:#fff">' + h.all.W + '</div><div class="tn" style="color:#fff">' + esc(A) + '</div></div>' +
       '<div style="color:#96BEE6;font:800 14px var(--head)">' + (h.all.T ? h.all.T + " T" : "VS") + '</div><div><div class="sc" style="color:#fff">' + h.all.L + '</div><div class="tn" style="color:#fff">' + esc(B) + '</div></div></div>' +
-      (function () { var rg = rivalryGrade(a, b); return '<p style="text-align:center;margin:10px 0 0">' + gradeTag(rg) + ' <b style="color:#fff">' + esc(rg.label) + '</b><br><small style="color:#96BEE6">' + esc(rg.why) + '</small></p>'; })() +
+      (function () { var rg = rivalryGrade(a, b); return '<p style="text-align:center;margin:10px 0 0">' + gradeTag(rg) + ' <b style="color:#fff">' + esc(rg.title) + '</b><br><small style="color:#96BEE6">' + esc(rg.why) + '.' + (rg.heat ? ' ' + esc(rg.heat) + '.' : '') + '</small></p>'; })() +
       '<p style="text-align:center;margin-top:10px">' + esc(lead) + (h.streak.n > 1 ? ' · ' + esc(h.streak.r === "W" ? A : h.streak.r === "L" ? B : "Ties") + ' won the last ' + h.streak.n : '') + '</p></div>' +
     (h.main.length ? '<div class="card"><div class="eyebrow">The tape</div>' +
       '<div class="kv"><span>Regular season</span><span>' + recTxt(h.reg) + '</span></div>' +
@@ -3709,8 +3710,8 @@ function weekCards(season, wk, me) {
     var oh = n0.opp ? n0.rg.h : null;
     out.push({ id: "next", scope: "me", eb: "⏭️ Up next · Week " + n0.wk,
       body: (n0.opp ? vs2(me, esc((T[me] || {}).rec || ""), gradeTag(n0.rg) + '<span>VS</span>', n0.opp, esc(n0.rec) + (n0.form ? ' · ' + n0.form : '')) +
-          '<p class="story" style="text-align:center">' + (ow[me] && ow[me].next ? esc(ow[me].next) : esc(n0.rg.label) + ': ' + esc(n0.rg.why) + '.') + '</p>' +
-          chips([["⚔️ " + n0.ser, oh.all.W > oh.all.L ? "bl" : oh.all.W < oh.all.L ? "rd" : ""], oh.po.W + oh.po.L ? "🏆 Playoffs " + recTxt(oh.po) : "", oh.streak.n > 1 ? (oh.streak.r === "W" ? "You've won " : "He's won ") + oh.streak.n + " straight" : "",
+          '<p class="story" style="text-align:center">' + (ow[me] && ow[me].next ? esc(ow[me].next) : n0.rg.e + ' ' + esc(n0.rg.label) + ': ' + esc(n0.rg.why) + '.') + '</p>' +
+          chips([["⚔️ " + n0.ser, oh.all.W > oh.all.L ? "bl" : oh.all.W < oh.all.L ? "rd" : ""], oh.po.W + oh.po.L ? "🏆 Playoffs " + recTxt(oh.po) : "", oh.streak.n > 1 ? (oh.streak.n >= 4 ? (oh.streak.r === "W" ? "🔥 " : "🧊 ") : "") + (oh.streak.r === "W" ? "You've won " : "He's won ") + oh.streak.n + " straight" : "",
             oh.main.length ? "Last: " + wkTxt(oh.main[oh.main.length - 1]) : ""])
         : '<div class="dt">' + (n0.kind === "shootout" ? "🎯 The Shoot Out" : "🏆 Playoffs") + '</div><p class="story">' + esc(n0.note) + '</p>') +
         (un.length > 1 ? '<div class="sub">After that</div>' + upNextRows(un.slice(1), me) : ''),
@@ -3719,7 +3720,7 @@ function weekCards(season, wk, me) {
   var S = (window.LEAGUE_DATA || {}).schedule || {}, nx = (S.games || []).filter(function (g) { return g[0] === wk + 1 && g[2] && g[3]; });
   if (nx.length && wk + 1 !== S.regWeeks) { var best = nx.map(function (g) { return { g: g, r: rivalryGrade(g[2], g[3]) }; }).sort(function (a, b) { return b.r.s - a.r.s; })[0], A = best.g[2], B = best.g[3], h = best.r.h;
     var lm = h.main[h.main.length - 1];
-    out.push({ id: "rivalry", scope: "league", eb: "⚔️ Rivalry of the week · Week " + (wk + 1), title: esc(best.r.label),
+    out.push({ id: "rivalry", scope: "league", eb: "⚔️ Rivalry of the week · Week " + (wk + 1), title: best.r.e + " " + esc(best.r.title),
       body: '<div class="vs2"><div>' + av(A, "lg") + '<b>' + esc(oname(A)) + '</b><span class="big2">' + h.all.W + '</span></div><span class="mid">' + gradeTag(best.r) + '<span>' + (h.all.T ? h.all.T + " T" : "VS") + '</span></span><div>' + av(B, "lg") + '<b>' + esc(oname(B)) + '</b><span class="big2">' + h.all.L + '</span></div></div>' +
         '<p class="story" style="text-align:center">' + esc(best.r.why) + '.</p>' +
         chips([h.po.W + h.po.L + h.po.T ? ["🏆 Playoffs " + esc(oname(A)) + " " + recTxt(h.po), "hi"] : "Never met in the playoffs", h.streak.n > 1 ? esc(oname(h.streak.r === "W" ? A : B)) + " won the last " + h.streak.n : "",
@@ -3799,18 +3800,30 @@ function loadSocial(keys, refs) {
 }
 
 // ======== WS4 · The Reel (cards) ========
-// ⚔️ Rivalry grade: how big a rivalry is (not who's winning it): extra meetings, how even the series is, playoff meetings.
-var GRADE_TXT = { A: "Blood feud", B: "Real rivalry", C: "Familiar foes", D: "Passing strangers" };
+// ⚔️ Rivalry cast (Mike 11/29, replaced the A–D grade): every rivalry gets a personality from the shape of its history, read from a's side.
+// First match wins. s = how big it is (extra meetings, how even, playoff meetings) and still picks Rivalry of the week.
+var CAST = { feud: ["🩸", "Blood Feud"], uncle: ["🦃", "Thanksgiving Uncle"], daddy: ["🎄", "December Daddy"], ghost: ["👻", "December Ghost"],
+  landlord: ["🏠", "Landlord"], rent: ["💸", "Paying Rent"], coin: ["🪙", "Coin Flip"], pen: ["✉️", "Pen Pals"] };
+var CAST_LEGEND = "🩸 Blood Feud: played the most, still close · 🦃 Thanksgiving Uncle: played the most, one-sided · 🎄 December Daddy: up 2+ in the playoffs · 👻 December Ghost: down 2+ in the playoffs · 🏠 Landlord: wins two-thirds · 💸 Paying Rent: loses two-thirds · 🪙 Coin Flip: within a game · ✉️ Pen Pals: no story yet";
 function rivalryGrade(a, b) {
-  var h = h2h(a, b), n = h.main.length;
-  if (!n) return { g: "–", s: 0, label: "First meeting", why: "No games in the history we have.", h: h };
-  // Everyone meets ~20 times since 2006, so it's graded on the curve: extra meetings (division mates), how even, playoff meetings.
+  var h = h2h(a, b), n = h.main.length, A = oname(a), B = oname(b);
+  if (!n) return { g: "new", e: "🤝", s: 0, label: "First meeting", title: "First meeting", why: "No games in the history we have.", heat: "", h: h };
   var even = 1 - Math.min(1, Math.abs(h.all.W - h.all.L) / n * 3), pm = h.po.W + h.po.L + h.po.T;
   var s = Math.min(1, Math.max(0, (n - 18) / 20)) * 30 + even * 30 + Math.min(pm, 4) / 4 * 40;
-  var g = s >= 62 ? "A" : s >= 45 ? "B" : s >= 28 ? "C" : "D";
-  return { g: g, s: s, label: GRADE_TXT[g], why: n + " games · " + (even > 0.66 ? "dead even" : even > 0.33 ? "close" : "one-sided") + (pm ? " · " + pm + " playoff meeting" + (pm > 1 ? "s" : "") : " · never met in the playoffs"), h: h };
+  var d = h.all.W - h.all.L, pd = h.po.W - h.po.L, dec = h.all.W + h.all.L, p = dec ? h.all.W / dec : 0.5, rec = recTxt(h.all),
+    lead = d > 0 ? A + " leads " + rec : d < 0 ? B + " leads " + h.all.L + "–" + h.all.W + (h.all.T ? "–" + h.all.T : "") : "even at " + rec, k, title, why;
+  if (n >= 30 && Math.abs(d) <= 3) { k = "feud"; title = "Blood Feud"; why = n + " games, more than almost anyone, and " + lead; }
+  else if (n >= 30) { k = "uncle"; title = "Thanksgiving Uncle"; why = n + " games, every year whether they like it or not. " + lead; }
+  else if (pd >= 2) { k = "daddy"; title = A + " is " + B + "'s December Daddy"; why = A + " is " + recTxt(h.po) + " against " + B + " in the playoffs" + (d < 0 ? ", despite trailing " + rec + " overall" : ""); }
+  else if (pd <= -2) { k = "ghost"; title = B + " haunts " + A + " in December"; why = B + " is " + h.po.L + "–" + h.po.W + " against " + A + " in the playoffs" + (d > 0 ? ", despite trailing overall" : ""); }
+  else if (dec >= 10 && p >= 0.65) { k = "landlord"; title = A + " collects rent from " + B; why = A + " wins " + Math.round(p * 100) + "% of the time (" + rec + ")"; }
+  else if (dec >= 10 && p <= 0.35) { k = "rent"; title = B + " collects rent from " + A; why = B + " wins " + Math.round((1 - p) * 100) + "% of the time (" + h.all.L + "–" + h.all.W + ")"; }
+  else if (Math.abs(d) <= 1) { k = "coin"; title = "Coin Flip"; why = rec + " after " + n + " games"; }
+  else { k = "pen"; title = "Pen Pals"; why = n + " games, " + lead + ", no story yet"; }
+  var st = h.streak, heat = st.n >= 4 && st.r !== "T" ? (st.r === "W" ? "🔥 " + A + " has won " : "🧊 " + A + " has lost ") + st.n + " straight" : "";
+  return { g: k, e: CAST[k][0], s: s, label: CAST[k][1], title: title, why: why, heat: heat, h: h };
 }
-function gradeTag(rg) { return '<span class="grade g' + rg.g + '" title="' + esc(rg.label) + '">' + rg.g + '</span>'; }
+function gradeTag(rg) { return '<span class="grade" title="' + esc(rg.label) + '">' + rg.e + '</span>'; }
 function seriesTxt(a, b) { // from a's side: "You lead 14–9" / "Trail 9–14" / "Even 10–10"
   var h = h2h(a, b), d = h.all.W - h.all.L, you = ME && a === ME.owner;
   if (!h.main.length) return "First meeting";

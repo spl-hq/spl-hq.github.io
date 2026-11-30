@@ -110,14 +110,17 @@ A card with empty space under its content is missing a part: add chips or tiles,
 ### Vault
 | Series | id | Drop | Tray | Notes |
 |---|---|---|---|---|
-| ⚔️ Rivalry of the week | `rivalry` | Vault | 🔥 😤 😂 👀 💀 | Next week's highest-graded matchup (not the Shoot Out week). |
+| ⚔️ Rivalry of the week | `rivalry` | Vault | 🔥 😤 😂 👀 💀 | Next week's biggest rivalry (size score) (not the Shoot Out week). |
 | 📅 This week in SPL history | `history` | Preview | 👀 😂 🔥 🤯 🫡 | Next week's number in past seasons: record score, closest ever. |
 | 💰 Keeper economy | `economy` | Vault | 💸 🤑 🤡 👀 🔥 | Contracts running into next season. |
 
-## Rivalry grade
+## Rivalry cast (was: rivalry grade)
 
-How big a rivalry is, not who's winning it: extra meetings (division mates), how even the series is, playoff meetings. Graded
-on the curve because everyone has met ~20 times since 2006. A Blood feud · B Real rivalry · C Familiar foes · D Passing strangers.
+Every rivalry gets a personality from the shape of its history, read from a's side, first match wins (`rivalryGrade` in index.html):
+🩸 Blood Feud (30+ games, series within 3) · 🦃 Thanksgiving Uncle (30+ games) · 🎄 December Daddy (up 2+ in the playoffs) · 👻 December Ghost
+(down 2+) · 🏠 Landlord (wins 65%+) · 💸 Paying Rent (loses 65%+) · 🪙 Coin Flip (within 1) · ✉️ Pen Pals (no story yet). Shared cards use the
+neutral `title` ("Pete collects rent from Mike"). 🔥/🧊 on a streak of 4+. A hidden size score (extra meetings, how even, playoff meetings)
+still picks Rivalry of the week.
 
 ## Card lines (the robot)
 

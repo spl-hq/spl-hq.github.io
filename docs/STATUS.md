@@ -48,6 +48,11 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.38.0 · ⚔️ **Rivalry cast replaces the A–D grade** (Mike: "more fun, wittier"). Every rivalry gets a personality from its history,
+  read from your side, first match wins: 🩸 Blood Feud (30+ games, within 3) · 🦃 Thanksgiving Uncle (30+ games, one-sided) · 🎄 December Daddy
+  (up 2+ in the playoffs) · 👻 December Ghost (down 2+) · 🏠 Landlord / 💸 Paying Rent (wins/loses 65%+) · 🪙 Coin Flip (within 1) · ✉️ Pen Pals.
+  Emoji badge replaces the letter; rivalry page shows a neutral line ("Pete collects rent from Mike", "Hoos haunts Mike in December") + why;
+  🔥/🧊 on streaks of 4+. Rivalry of the week still picks by the size score. What's new item `rivcast`. SW `splhq-v128`. Checked at 390 + 1440.
 - 2026-11-29 · v0.37.0 (backend v0.32.0) · 🗓️ **Schedule editor: the app owns the schedule, ESPN follows** (Mike: "schedule management for the
   league, it's a pain in ESPN… let's own it on the app", showcase on the test league, Shoot Out as the example). New `mod_sched.js`: action `sched`
   (commish/ops: the write league's every week + game, owner names, 🔒 locked = a final game, 🔴 live = the week being played, last 25 changes) and
