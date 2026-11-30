@@ -6,6 +6,7 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-11-29 · **🖥️ Desktop level 2 built right away** (Mike: "keep going"): sidebar tabs + quick links, Home as a board of every card (hover ⭐/✓), Match with standings beside it. Phone layout untouched.
 - 2026-11-29 · **🖥️ Desktop mode = same site, not a second one** (Mike, after Joe's first visit came from a computer). It switches on only for a wide screen with a mouse (`(min-width:900px) and (hover:hover) and (pointer:fine)`), so phones never change. Level 1 shipped (v0.35.0: wider column, aligned header/tabs, hover, Home keys, Esc). Level 2 (sidebar tabs + multi-column pages) is OK'd in principle; build it when 👀 Usage shows real desktop use. Every app push now also gets a desktop screenshot (~1440 px) next to the 390 px one.
 - **2026-11-29 · A Home card never scrolls inside; it cuts content to fit one screen** (Mike). Each card marks its nice-to-haves with
   `data-cut` (1 = first to go); `fitCards()` tightens, then cuts, per phone. Inner scroll only as a last resort on a very short screen.

@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,14 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.36.0 · 🖥️ **Desktop mode, level 2** (Mike: "keep going"). Still only wide screen + mouse; phones unchanged (checked at 390).
+  **Sidebar:** the five tabs move to a left sidebar, plus 📌 Quick links (Standings, Trades, Keepers, SPL Calendar, Draft boards, History,
+  Rivalries, Votes, Constitution; `#tabs [data-g]`, hidden on phones). **Home = a board:** every card at once, 2–3 across, nothing cut to fit;
+  hover a card for ⭐ Save / ✓ Done (`deskFling`), drag still works, needs-you cards have no buttons. **Match:** your game on the left,
+  standings beside it (sticky). `#view` gets a `v-<screen>` class for per-screen desktop layouts. Welcome tour: bubbles sit beside the sidebar
+  tab, Home stop explains the board. Level-1 arrow keys on Home retired (the board scrolls normally); Esc / click outside still close sheets.
+  **New: `tools/preview_backend.js` + `tools/preview_shots.py`**: the real backend on the smoke test's mocks, so any screen can be screenshotted
+  signed in (desktop + phone) before a push. SW `splhq-v126`.
 - 2026-11-29 · v0.35.0 · 🖥️ **Desktop mode, level 1** (Mike: Joe's first visit was from a computer). Only a wide screen with a mouse turns it on
   (`DESK_MQ`: min-width 900 + hover + fine pointer), so phones and touch tablets are untouched. Same pages and tabs: content column ~740 px
   (was ~530), header and tab bar line up with it, tabs show icon + label side by side with a hover, pointer cursor + hover on buttons/tappable

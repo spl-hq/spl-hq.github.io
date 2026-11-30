@@ -18,7 +18,7 @@ Status log: `docs/STATUS.md`. Modeled on MAFFL HQ's REEL (`maffl-commish/maffl`)
   `tests/app_check.js` on every push: a red run on main is an alarm (it's already live), on a PR it's a gate.
 - `backend/Code.gs` is the loader pasted into Apps Script by hand. Change it only when unavoidable, and tell Mike
   to re-paste + Deploy → Manage deployments → ✏️ → New version.
-- Before any app push: syntax-check the inline script, and screenshot at **390 px** (iPhone, Home Screen standalone) and at **~1440 px** (desktop mode: only wide + mouse; phones must never change).
+- Before any app push: syntax-check the inline script, and screenshot at **390 px** (iPhone, Home Screen standalone) and at **~1440 px** (desktop mode: only wide + mouse; phones must never change). Signed-in screens: `node tools/preview_backend.js` + `python3 tools/preview_shots.py`.
 - Log every ship in `docs/STATUS.md` → Recently shipped (newest on top, dated). Record decisions in the plan's §0 journal.
 - **Use the app to manage the app**: questions for Joe, feedback, ops status and approvals belong in the app
   (Sheet-backed), not in side channels. Questions for Joe live in the Sheet (`mod_qa.js`): Mike asks / parks / closes / re-asks them on the
@@ -58,7 +58,7 @@ Gold `#B88A2E` (Needs you, keeper tags, champions) · Red `#C8102E` (injuries, a
 **Limestone gray layer** (Mike 11/26): page canvas `#E8EAED`, lines `#D9DCE0`, muted text `#5F666D`, tab bar `#F7F8F9` (inactive `#7A8288`),
 Limestone `#A2AAAD` rule under the header. Gray = structure; blue = anything you tap, win or own. Lives in the "Limestone" block at the very end of `<style>` (delete it to revert).
 The theme lives in the "Nittany" block at the end of the `<style>` (CSS variables `--lime` = Beaver Blue, `--night` = white).
-Headings condensed uppercase 800; numbers monospace. Bottom tabs: Home · Match (+ standings at the bottom) · Team (GM desk: roster, trades, keepers) · Chat · League (🗓️ Drafts row on top, then the league tiles). SPL crest top-left → Home, and the Home tab's icon is the same tiny crest (Mike 11/27).
+Headings condensed uppercase 800; numbers monospace. Bottom tabs: Home · Match (+ standings at the bottom) · Team (GM desk: roster, trades, keepers) · Chat · League (🗓️ Drafts row on top, then the league tiles). SPL crest top-left → Home, and the Home tab's icon is the same tiny crest (Mike 11/27). **Desktop** (wide + mouse only, Mike 11/29): tabs become a left sidebar with Quick links, Home is a board of every card, Match puts standings beside the game; desktop CSS lives in the "🖥️ Desktop mode" block at the end of `<style>`, per-screen rules key off `#view.v-<screen>`.
 **Never say "reel" to owners** (Mike 11/27): the cards live on **Home** ("your Home screen"). "Reel" stays in code, comments and docs only; the card-lines robot is told the same.
 Icons sit on Nittany Navy.
 **Layout frame:** `body` is a full-height flex column (header · `main#view` scrolls · tab bar). Never `position:fixed` a bar over a scrolling page and never scroll `window`: scroll `#view` (iOS Home Screen apps float fixed bars and tint the status bar otherwise). Never park anything (even hidden/translated) under the status bar: iOS blurs whatever sits there. Hidden overlays use `display:none`. The frame height is set by the small fit script at the top of `<body>` (Home Screen apps under-report the height by the status bar); don't replace it with 100vh/100dvh.
