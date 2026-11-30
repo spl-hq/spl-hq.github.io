@@ -48,6 +48,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.38.1 · ⚔️ **Match → rivalry link is a real button** (Mike: the tiny › wasn't obviously tappable). The "All-time series" line under your game is now a blue-bordered card: rivalry personality badge + name, "All-time · Mike 20–18", and a solid **RIVALRY ›** pill; whole card taps through to the rivalry page. SW `splhq-v129`. Checked at 390 + 1440.
 - 2026-11-29 · v0.38.0 · ⚔️ **Rivalry cast replaces the A–D grade** (Mike: "more fun, wittier"). Every rivalry gets a personality from its history,
   read from your side, first match wins: 🩸 Blood Feud (30+ games, within 3) · 🦃 Thanksgiving Uncle (30+ games, one-sided) · 🎄 December Daddy
   (up 2+ in the playoffs) · 👻 December Ghost (down 2+) · 🏠 Landlord / 💸 Paying Rent (wins/loses 65%+) · 🪙 Coin Flip (within 1) · ✉️ Pen Pals.

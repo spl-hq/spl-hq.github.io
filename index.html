@@ -232,6 +232,13 @@ nav.tabs .badge{position:absolute;top:2px;left:55%;background:var(--coral);color
 .mxsb .pr{font:600 11.5px var(--mono);color:#5F666D} .mxsb .pr b{font-style:italic}
 .mxfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
 .mxfoot .mxp{color:#5F666D;font:600 12px var(--mono)}
+.mxriv{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;border:1.5px solid #1E407C;border-radius:12px;background:#EEF3FA;color:#0B1F3A;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mxriv:active{background:#DCE6F4;transform:scale(.99)}
+.mxriv .ce{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid #D9DCE0;display:grid;place-items:center;font-size:18px}
+.mxriv .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mxriv .tx b{font-size:14px}
+.mxriv .tx small{font:600 12px var(--mono);color:#5F666D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxriv .go{flex:none;background:#1E407C;color:#fff;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:7px 11px;border-radius:999px}
 .mxkey{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:600 10.5px var(--mono);color:var(--muted);margin:0 0 8px}
 .mxkey span{display:inline-flex;align-items:center;gap:6px}
 .pa{display:inline-block;min-width:40px;text-align:center;font:800 15px/1 var(--mono);color:#041E42;padding:5px 3px;border-radius:7px;border:1.5px solid transparent}
@@ -684,12 +691,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.38.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.38.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.38.1", d: "2026-11-29", items: [] },
   { v: "0.38.0", d: "2026-11-29", items: [
     { id: "rivcast", who: "all", t: "⚔️ Rivalry personalities", s: "Letter grades are gone. Every rivalry now has a personality: Blood Feud, Thanksgiving Uncle, December Daddy, December Ghost, Landlord, Paying Rent, Coin Flip or Pen Pals. Find out who's collecting rent from you.", go: "rivalry" }] },
   { v: "0.37.0", d: "2026-11-29", items: [
@@ -1243,7 +1251,7 @@ SCREENS.match.after = function (arg) {
     }
     html += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="eyebrow" style="margin:0">' + (isMine ? "⚔️ Your game" : "⚔️ Game") + (g.playoff ? " · Playoffs" : "") + '</div>' + status + '</div>' +
       '<div class="mxsb">' + side(L, R) + side(R, L) + '</div>' + foot +
-      (L.owner && R.owner ? (function () { var hh = h2h(L.owner, R.owner); return '<div class="mxfoot" style="cursor:pointer" onclick="go(\'rivalry\',\'' + L.owner + ',' + R.owner + '\')"><span>⚔️ All-time series</span><span><b>' + esc(oname(L.owner)) + ' ' + recTxt(hh.all) + '</b> ›</span></div>'; })() : '') + '</div>';
+      (L.owner && R.owner ? (function () { var hh = h2h(L.owner, R.owner); var rg = rivalryGrade(L.owner, R.owner); return '<button class="mxriv" onclick="go(\'rivalry\',\'' + L.owner + ',' + R.owner + '\')"><span class="ce">' + rg.e + '</span><span class="tx"><b>' + esc(rg.label) + '</b><small>All-time · ' + (hh.main.length ? esc(oname(L.owner)) + ' ' + recTxt(hh.all) : 'no games yet') + '</small></span><span class="go">Rivalry ›</span></button>'; })() : '') + '</div>';
     // Lineups: one row per slot, points next to the slot so the two sides line up. Tap a row for the full line.
     var starters = function (t) { return t.players.filter(function (p) { return p.slot !== "BE" && p.slot !== "IR"; }); };
     var bench = function (t) { return t.players.filter(function (p) { return p.slot === "BE" || p.slot === "IR"; }); };
