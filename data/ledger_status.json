@@ -1,11 +1,11 @@
 {
- "at": "2026-11-30T02:19+00:00",
+ "at": "2026-11-30T03:41+00:00",
  "votes": 0,
  "keeperDecls": 0,
  "signingDay": [],
  "drafts": 0,
  "mode": "test",
- "backend": "0.31.2",
+ "backend": "0.31.3",
  "trades": 1,
  "picks": 204,
  "rules": {
@@ -16,7 +16,5 @@
   "contracts": "travels",
   "contractsFrom": "commish"
  },
- "contractMoves": [
-  "Matthew Stafford: traded farrington -> glen (TMX2MGOL8F8)"
- ]
+ "contractMoves": []
 }
