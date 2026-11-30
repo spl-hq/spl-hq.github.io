@@ -745,10 +745,16 @@ function hqLink(ref, text) {
 }
 // 🔁 Trade posts as a card, not a paragraph (Mike 11/29): the backend's "🤝 On the trade wire / Draft-day trade" and "✅ Trade done"
 // texts are parsed back into who gets what (two columns, one player per line), drops, and one status line. Anything that doesn't parse
-// stays plain text, so old or odd posts never break.
-function hqTrade(text) {
-  var t = String(text || ""), m, kind, how = "", tail = "", body, sides = [], drops = [], espn = "";
-  if ((m = /^🤝 (Trade in review|On the trade wire|Draft-day trade): ([\s\S]+?)\. (It goes through [\s\S]*|Waiting on the commish[\s\S]*)$/.exec(t))) { kind = m[1]; body = m[2]; tail = m[3]; }
+// stays plain text, so old or odd posts never break. DM rooms too (Mike 11/29): 🔁 offers/counters become the same card.
+function hqTrade(text, room) {
+  var t = String(text || ""), m, kind, how = "", tail = "", body, sides = [], drops = [], espn = "", note = "";
+  if ((m = /^🔁 (Trade offer|Counter) from (.+?): sends ([\s\S]+?) · gets ([\s\S]+?)(?: · “([\s\S]*)”)?$/.exec(t))) { // DM offers: the sender's view → who gets what
+    var ids = /^dm:/.test(room || "") ? room.slice(3).split(",") : [], snd = ids.filter(function (id) { return oname(id) === m[2]; })[0],
+      oth = snd ? ids.filter(function (id) { return id !== snd; })[0] : "";
+    kind = m[1] + " from " + m[2]; note = m[5] || "";
+    body = m[2] + " gets " + m[4] + " · " + (oth ? oname(oth) : "They") + " gets " + m[3];
+  }
+  else if ((m = /^🤝 (Trade in review|On the trade wire|Draft-day trade): ([\s\S]+?)\. (It goes through [\s\S]*|Waiting on the commish[\s\S]*)$/.exec(t))) { kind = m[1]; body = m[2]; tail = m[3]; }
   else if ((m = /^✅ Trade done(?: \(([^)]*)\))?: ([\s\S]+)$/.exec(t))) { kind = "Trade done"; how = m[1] || ""; body = m[2]; }
   else return "";
   body.split(" · ").forEach(function (p) {
@@ -758,14 +764,16 @@ function hqTrade(text) {
     else if ((g = /^(.+?) drops (.+)$/.exec(p))) drops.push(g[1] + " drops " + g[2]);
   });
   if (sides.length !== 2) return "";
+  sides.forEach(function (x) { if (x.who === "They") x.lbl = "They get"; });
   if (sides[0].verb === "sends") { var a = sides[0].items; sides[0].items = sides[1].items; sides[1].items = a; } // always show "gets"
-  var col = function (s) { return '<div class="tc-side"><div class="tc-who">' + esc(s.who) + ' gets</div>' +
+  var col = function (s) { return '<div class="tc-side"><div class="tc-who">' + esc(s.lbl || s.who + " gets") + '</div>' +
     (s.items.length ? s.items.map(function (x) { return '<div class="tc-it">' + (/^'\d\d R\d/.test(x) ? "🎟️ " : "") + esc(x) + '</div>'; }).join("") : '<div class="tc-it muted">Nothing</div>') + '</div>'; };
   var st = [];
+  if (note) st.push("“" + note + "”");
   if (tail) { var w = /^It goes through (.+?) unless (\d+) owners veto/.exec(tail); st.push(w ? "⏳ Goes through " + w[1] + " · " + w[2] + " vetoes kill it" : "⏳ " + tail.replace(/\.$/, "")); }
   if (how) st.push(how.charAt(0).toUpperCase() + how.slice(1));
   if (espn) st.push("🏈 " + espn.charAt(0).toUpperCase() + espn.slice(1));
-  return '<div class="tc"><div class="tc-hd">' + (kind === "Trade done" ? "✅ Trade done" : "🤝 " + esc(kind === "On the trade wire" ? "Trade in review" : kind)) + '</div>' +
+  return '<div class="tc"><div class="tc-hd">' + (kind === "Trade done" ? "✅ Trade done" : /^(Trade offer|Counter) /.test(kind) ? "🔁 " + esc(kind) : "🤝 " + esc(kind === "On the trade wire" ? "Trade in review" : kind)) + '</div>' +
     '<div class="tc-grid">' + col(sides[0]) + '<div class="tc-x">⇄</div>' + col(sides[1]) + '</div>' +
     (drops.length ? '<div class="tc-dr">✂️ ' + drops.map(esc).join(" · ") + '</div>' : '') +
     (st.length ? '<div class="tc-st">' + st.map(esc).join("<br>") + '</div>' : '') + '</div>';
@@ -1868,7 +1876,7 @@ SCREENS.chat.after = function (room) {
     var V = $("#view"), atBottom = V.scrollTop + V.clientHeight >= V.scrollHeight - 80, group = !/^dm:/.test(room);
     el.innerHTML = msgs.length ? msgs.map(function (m) {
       var mine = m.who === ME.owner;
-      if (m.who === "hq") { var tc = hqTrade(m.text);
+      if (m.who === "hq") { var tc = hqTrade(m.text, room);
         if (tc) { var tv = chatTrade(m), lk = tv.mine === false ? "" : hqLink(m.ref, m.text);
           return '<div class="msg hq tcard">' + tc + tv.html + '<div class="tc-ft">' + lk + '<span class="t">' + stamp(m.ts) + '</span></div></div>'; }
         return '<div class="msg hq">' + fmtText(m.text) + hqLink(m.ref, m.text) + '<div class="t">' + stamp(m.ts) + '</div></div>'; }

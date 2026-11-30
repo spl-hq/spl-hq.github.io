@@ -35,6 +35,10 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.7 · 🔁 **Trade offers in the one-on-one chats are cards too** (Mike: "this goes for the individual chats too"). The DM
+  "🔁 Trade offer / Counter from Al: sends … · gets …" post now shows the same card: Al gets / Glen gets columns (resolved from the DM's two
+  owners), the offer note as a quote, Open trade › + time on one row. Trade done / in review posts in DMs already used the card from v0.34.6;
+  the one-line accepted/declined/withdrew notes stay as text. SW `splhq-v123`.
 - 2026-11-29 · v0.34.7 (backend v0.31.3) · 🚫 **Veto trades right in league chat; Team → Trades is just yours** (Mike). The "🤝 Trade in review"
   post in league chat now shows the live veto count (who vetoed) and a 🚫 Veto / ↩️ Take back button for owners not in it; once the trade settles
   the post says how it ended (✅ Went through / Vetoed / Negated). "Open trade" only shows on posts for your own trades. Team → Trades drops the
