@@ -51,6 +51,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.40.1 · 🔑 **Passphrase: copy just the code** (Mike: "when I hit copy it copies the whole message"). Ops desk → 🔑 Passphrases → new card: **Copy code** button + tap the code box = only the passphrase on the clipboard; Copy message stays. The texted message now puts the passphrase alone on its own line (blank lines around it) so long-press grabs it cleanly. SW `splhq-v132`. Checked at 390 + 1440.
 - 2026-11-29 · v0.40.0 · 📈 **Series lead chart on every rivalry page** (Mike: "loved how MAFFL HQ did this visual"). Step line of the running series lead from your side, one step per game (regular season + playoffs), blue fill = you ahead, red = them, gold dots = playoff games, dot + "now: +N" at the end, first/last season under it; line below: lead changes · biggest lead (who, year) · when the trailing side last led. `seriesChart()` sits above The tape; capped at 620 px on desktop. What's new item `serieslead`. SW `splhq-v131`. Checked at 390 + 1440.
 - 2026-11-29 · v0.39.0 (backend v0.33.0) · 📅 **Season schedule builder; the schedule is a preseason load, not week-by-week** (Mike: "a one-time
   load at the start of the year… based on the divisions… spaced out appropriately… Joe overlooks and approves… go ahead write it to ESPN… then a

@@ -691,12 +691,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.40.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.40.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.40.1", d: "2026-11-29", items: [] },
   { v: "0.40.0", d: "2026-11-29", items: [
     { id: "serieslead", who: "all", t: "📈 Series lead chart", s: "Every rivalry page now draws the whole series as one line: who was ahead, by how much, every lead change and the playoff games along the way.", go: "rivalry" }] },
   { v: "0.39.0", d: "2026-11-29", items: [
@@ -4589,12 +4590,15 @@ function issuePass(id, name, had) {
   if (!confirm(had ? "Give " + name + " a NEW passphrase? It signs out every phone they're signed in on." : "Make a passphrase for " + name + "?")) return;
   authed("issue", { owner: id }).then(function (r) {
     if (!r.ok) throw new Error(r.error);
-    var msg = name + ", you're in for SPL HQ. Open " + location.origin + location.pathname + " on your phone (iPhone: Share → Add to Home Screen first), tap Sign in, and use your passphrase: " + r.phrase + ". A one-minute tour shows you around.";
+    // Mike 11/29: the passphrase sits alone on its own line (long-press copies just it) + a Copy code button that copies only the code
+    var msg = name + ", you're in for SPL HQ.\n\nOpen " + location.origin + location.pathname + " on your phone (iPhone: Share → Add to Home Screen first), tap Sign in, and use this passphrase:\n\n" + r.phrase + "\n\nA one-minute tour shows you around.";
+    var copy = function (txt, done) { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(done); }, function () { prompt("Copy this:", txt); }); };
     $("#issued").innerHTML = '<div class="card" style="border-color:var(--lime)"><div class="eyebrow">🔑 New passphrase · shown once</div><h3>' + esc(name) + '</h3>' +
-      '<div class="phrase">' + esc(r.phrase) + '</div><p style="font-size:13px">Send it now. It isn\'t stored anywhere readable: if it\'s lost, make a new one.</p>' +
-      '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="shareP">Text it</button><button class="btn ghost" id="copyP">Copy message</button></div></div>';
+      '<div class="phrase" id="phraseP" title="Tap to copy the code" style="cursor:pointer;user-select:all;-webkit-user-select:all">' + esc(r.phrase) + '</div><p style="font-size:13px">Tap the code to copy just the code. Send it now. It isn\'t stored anywhere readable: if it\'s lost, make a new one.</p>' +
+      '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="shareP">Text it</button><button class="btn ghost" id="codeP">Copy code</button><button class="btn ghost" id="copyP">Copy message</button></div></div>';
     $("#shareP").onclick = function () { if (navigator.share) navigator.share({ text: msg }).catch(function () {}); else location.href = "sms:&body=" + encodeURIComponent(msg); };
-    $("#copyP").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast("Copied"); }, function () { prompt("Copy this:", msg); }); };
+    $("#codeP").onclick = $("#phraseP").onclick = function () { copy(r.phrase, "Code copied"); };
+    $("#copyP").onclick = function () { copy(msg, "Message copied"); };
     $("#view").scrollTop = 0; loadDesk();
   }).catch(function (e) { toast(e.message); });
 }
