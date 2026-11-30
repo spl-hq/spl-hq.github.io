@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -35,6 +35,13 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.34.9 · 📐 **Every Home card fits one screen, no scrolling inside a card** (Mike: the Throwback ran past the screen, so a
+  swipe up scrolled the card instead of moving to the next one). Cards no longer scroll inside. After drawing Home (and after votes/reactions
+  repaint, and on resize) `fitCards()` measures each card: too tall → tighter spacing and smaller big numbers, then drops pieces tagged
+  `data-cut` (lowest number first) until it fits. Throwback: 10-years-ago is 2 games (was 3, "closest 3 of N" note gone); drops the 2nd game →
+  the "Drew's 2024 team" line → the "w/" player lines → the whole 10-years block. The week: drops results past the top 3 (yours stays), then
+  hot/cold tiles. Power 3: drops the stat strips, #3 first. Checked at 390 × 844/740/667: all fit. Last resort only (a very short screen) the
+  card scrolls so nothing is unreachable. New cards: tag the nice-to-haves `data-cut="1…"`. SW `splhq-v124`.
 - 2026-11-29 · v0.34.8 · 🔁 **Trade offers in the one-on-one chats are cards too** (Mike: "this goes for the individual chats too"). The DM
   "🔁 Trade offer / Counter from Al: sends … · gets …" post now shows the same card: Al gets / Glen gets columns (resolved from the DM's two
   owners), the offer note as a quote, Open trade › + time on one row. Trade done / in review posts in DMs already used the card from v0.34.6;

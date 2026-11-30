@@ -555,6 +555,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 .tbx{font:600 14px/1.4 var(--body);color:var(--chalk);margin:8px 0 0} .tbx .sc{font-family:var(--mono);font-weight:700}
 .tbpl{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)} .tbpl b{color:var(--chalk,#0B1F3A)}
 .tbg{padding:8px 0;border-top:1px solid #D9DCE0} .tbg:first-of-type{border-top:0} .tbg .sc{font:700 14px var(--mono)} .tbg small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+/* 📐 One card = one screen (Mike 11/29: "never scroll inside a card"). fitCards() tightens, then drops [data-cut] pieces (1 goes first) until it fits. */
+.fslot>.dcard{overflow:hidden} .fslot>.dcard.ovf{overflow-y:auto}
+.dcard.fit1{padding:14px} .dcard.fit1 .cflag{margin:-14px -14px 10px;padding:9px 14px} .dcard.fit1 .dhead{margin-bottom:6px}
+.dcard.fit1 .dbody .big{font-size:44px} .dcard.fit1 .story{font-size:14.5px;margin:6px 0} .dcard.fit1 .dt{font-size:22px;margin-bottom:6px}
+.dcard.fit1 .tl{padding:9px} .dcard.fit1 .tl .num{font-size:26px} .dcard.fit1 .dfoot{margin-top:10px} .dcard.fit1 .tbg{padding:6px 0}
+.dcard.fit2 .dbody .big{font-size:36px} .dcard.fit2 .cflag b{font-size:18px} .dcard.fit2 .cflag .ci{font-size:20px} .dcard.fit2 .story,.dcard.fit2 .tbx{font-size:13.5px}
+.dcard [data-cut].cut{display:none!important}
 .tl .tbs{display:block;font:700 13px var(--mono);margin-top:2px} .tl .tbw{display:block;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Compact trade cards (Mike 11/29: "lower profile, too tall") */
 .card.offer{padding:12px 14px;margin-bottom:10px}
@@ -987,11 +994,24 @@ function drawFeed(keep) {
     '<li><b>It follows you.</b> Saved and Done go with your sign-in, so another phone shows the same cards.</li>' +
     '</ul></details></div>';
   f.innerHTML = FEED.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardShell(x) + '</div>'; }).join("") + '<div class="fslot" data-k="' + FEED.length + '">' + end + '</div>';
+  fitCards(f);
   FPOS = Math.max(0, Math.min(keep || 0, FEED.length)); f.scrollTop = FPOS * f.clientHeight; rail();
   f.onscroll = function () { var k = Math.round(f.scrollTop / Math.max(1, f.clientHeight)); if (k !== FPOS) { FPOS = k; rail(); } };
   if (!f._sw) { swipeFeed(f); f._sw = 1; }
   loadSocial(FEED.filter(function (x) { return x.rk && !REACTS[x.rk]; }).map(function (x) { return x.rk; }), Object.keys(VSPEC).filter(function (r) { return !VOTES[r] && f.querySelector('.vt[data-ref="' + r + '"]'); }));
 }
+// 📐 Every Home card fits one screen (Mike 11/29): tighten (fit1), drop [data-cut] pieces lowest number first, tighten more (fit2).
+// Only if all of that still overflows does the card scroll (ovf) so nothing is ever unreachable.
+function fitCards(root) {
+  (root || document).querySelectorAll(".fslot>.dcard").forEach(function (c) {
+    c.classList.remove("fit1", "fit2", "ovf"); c.querySelectorAll("[data-cut]").forEach(function (e) { e.classList.remove("cut"); });
+    if (!c.clientHeight) return; var over = function () { return c.scrollHeight > c.clientHeight + 1; }; if (!over()) return;
+    c.classList.add("fit1"); if (!over()) return;
+    var cuts = [].slice.call(c.querySelectorAll("[data-cut]")).sort(function (a, b) { return a.dataset.cut - b.dataset.cut; });
+    for (var i = 0; i < cuts.length && over(); i++) cuts[i].classList.add("cut");
+    if (!over()) return; c.classList.add("fit2"); if (over()) c.classList.add("ovf"); });
+}
+window.addEventListener("resize", function () { clearTimeout(fitCards.h); fitCards.h = setTimeout(function () { fitCards(); }, 80); });
 function rail() { var r = $("#irail"); if (!r) return; r.innerHTML = FEED.map(function (x, k) { return '<i class="' + (k === FPOS ? "on" : "") + (x.needs ? " nd" : "") + '"></i>'; }).join("") + '<i class="end' + (FPOS >= FEED.length ? " on" : "") + '"></i>'; }
 function undoBar(msg, fn) {
   var u = $("#undo"); if (!u) return; $("#undot").textContent = msg; u.classList.add("on");
@@ -3502,9 +3522,9 @@ function weekCards(season, wk, me) {
       cold = lead.slice().sort(function (a, b) { return (b.streak[0] === "L" ? +b.streak.slice(1) : 0) - (a.streak[0] === "L" ? +a.streak.slice(1) : 0); })[0];
   var Lg = (L && L.league) || {};
   out.push({ id: "headline", scope: "league", eb: "📣 The week · Week " + wk, title: esc(Lg.headline || (lead[0] ? oname(lead[0].owner) + " leads at " + lead[0].rec : "Week " + wk + " is final")),
-    body: '<div class="tiles2">' + (hot && hot.streak[0] === "W" ? tile("🔥 Hottest", hot.streak, hot.owner, Lg.hot ? esc(Lg.hot) : esc(hot.rec) + " · #" + hot.rank).replace('class="tl"', 'class="tl hot"') : '') +
+    body: '<div class="tiles2" data-cut="2">' + (hot && hot.streak[0] === "W" ? tile("🔥 Hottest", hot.streak, hot.owner, Lg.hot ? esc(Lg.hot) : esc(hot.rec) + " · #" + hot.rank).replace('class="tl"', 'class="tl hot"') : '') +
       (cold && cold.streak[0] === "L" ? tile("🥶 Coldest", cold.streak, cold.owner, Lg.cold ? esc(Lg.cold) : esc(cold.rec) + " · #" + cold.rank).replace('class="tl"', 'class="tl cold"') : '') + '</div>' +
-      '<div class="sub">The results, by margin</div>' + res.slice().sort(function (a, b) { return b.m - a.m; }).map(function (r) { return '<div class="wrow' + (r.w === me || r.l === me ? " mine" : "") + '">' + av(r.w, "sm") + '<b>' + esc(oname(r.w)) + '</b><span class="muted">' + (r.tie ? "tied" : "beat") + '</span><span style="flex:1">' + esc(oname(r.l)) + '</span><b style="font-family:var(--mono);font-size:13px">+' + fmtPts(r.m) + '</b></div>'; }).join(""),
+      '<div class="sub">The results, by margin</div>' + res.slice().sort(function (a, b) { return b.m - a.m; }).map(function (r, i) { return '<div class="wrow' + (r.w === me || r.l === me ? " mine" : "") + '"' + (i >= 3 && r.w !== me && r.l !== me ? ' data-cut="' + (i >= 4 ? 1 : 3) + '"' : '') + '>' + av(r.w, "sm") + '<b>' + esc(oname(r.w)) + '</b><span class="muted">' + (r.tie ? "tied" : "beat") + '</span><span style="flex:1">' + esc(oname(r.l)) + '</span><b style="font-family:var(--mono);font-size:13px">+' + fmtPts(r.m) + '</b></div>'; }).join(""),
     action: ["Match · Week " + wk, "go('match','" + wk + "')"] });
   // 🏅 Week awards: High score + Coach of the Week (biggest jump over his own average). Same owner → shows once.
   var hi = res.reduce(function (b, r) { [[r.w, r.ws], [r.l, r.ls]].forEach(function (x) { if (!b || x[1] > b[1]) b = x; }); return b; }, null);
@@ -3531,12 +3551,12 @@ function weekCards(season, wk, me) {
     if (tied.length) return "Stuck in the " + t.rec + " logjam" + (tied.every(function (x) { return t.rank > x.rank; }) ? ", last on points." : "; points split it.");
     if (t.streak[0] === "L" && n >= 2) return "Hanging on through " + n + " straight losses.";
     return t.res.slice(-1) === "W" ? "Won this week to hold #" + t.rank + "." : "Holds #" + t.rank + " despite the loss."; };
-  var statsOf = function (o) { var t = T[o]; if (!t) return ""; var pk = byPf.indexOf(t) + 1, d = t.avg - lgAvg, n = +t.streak.slice(1);
+  var statsOf = function (o, i) { var t = T[o]; if (!t) return ""; var pk = byPf.indexOf(t) + 1, d = t.avg - lgAvg, n = +t.streak.slice(1);
     var ng = nxG.filter(function (g) { return g[2] === o || g[3] === o; })[0], third;
     if (ng) { var op = ng[2] === o ? ng[3] : ng[2], ot = T[op] || {}, h = h2h(o, op);
       third = '<div><i>Next</i><b>' + (ME && op === ME.owner ? "You" : esc(oname(op))) + '</b><small>' + esc(ot.rec || "") + (h.main.length ? ' · H2H ' + recTxt(h.all) : ' · 1st game') + '</small></div>'; }
     else third = '<div><i>Avg</i><b>' + fmtPts(t.avg) + '</b><small>a week</small></div>';
-    return '<div class="p3s"><div><i>Form</i><b class="' + (t.streak[0] === "W" ? "w" : t.streak[0] === "L" ? "l" : "") + '">' + esc(t.streak || "–") + '</b><small>L3 ' + esc(t.res.slice(-3)) + '</small></div>' +
+    return '<div class="p3s"' + (i != null ? ' data-cut="' + (3 - i) + '"' : '') + '><div><i>Form</i><b class="' + (t.streak[0] === "W" ? "w" : t.streak[0] === "L" ? "l" : "") + '">' + esc(t.streak || "–") + '</b><small>L3 ' + esc(t.res.slice(-3)) + '</small></div>' +
       '<div><i>Points</i><b>' + nth(pk) + '</b><small>' + (d >= 0 ? "+" : "−") + fmtPts(Math.abs(d)) + ' vs avg</small></div>' + third + '</div>'; };
   var robot = L && L.power3 && L.power3.length ? L.power3 : L && L.power5 && L.power5.length ? L.power5.map(function (p) { return { owner: p.owner }; }) : null;
   var p3 = (robot || lead.map(function (t) { return { owner: t.owner }; })).filter(function (p) { return T[p.owner]; }).slice(0, 3);
@@ -3544,7 +3564,7 @@ function weekCards(season, wk, me) {
   out.push({ id: "power5", scope: "league", eb: "⭐ Power 3 · Week " + wk, title: "The Power 3",
     body: p3.map(function (p, i) { var t = T[p.owner] || {};
       return '<div class="prow p3' + (p.owner === me ? " mine" : "") + '"><span class="rk">' + (i + 1) + '</span>' + av(p.owner) + '<span class="pt"><b>' + who(p.owner) + '</b>' + arrow((P[p.owner] || {}).rank, t.rank) +
-        '<small class="p3t">' + esc(p.take || takeOf(p.owner)) + '</small></span><span class="pr">' + esc(t.rec || "") + '</span></div>' + statsOf(p.owner); }).join("") +
+        '<small class="p3t">' + esc(p.take || takeOf(p.owner)) + '</small></span><span class="pr">' + esc(t.rec || "") + '</span></div>' + statsOf(p.owner, i); }).join("") +
       (me && !inP3 && T[me] ? chips([["You: #" + T[me].rank + " · " + esc(T[me].rec), "bl"]]) : '') });
   // 📊 The table after the week (top 6 = playoffs; the dashed line is the cut)
   out.push({ id: "table", scope: "league", eb: "📊 The table · after Week " + wk,
@@ -3609,16 +3629,16 @@ function weekCards(season, wk, me) {
     var y1 = past.reduce(function (m, g) { return Math.min(m, g[0]); }, 9999), ny = {}; past.forEach(function (g) { ny[g[0]] = 1; }); ny = Object.keys(ny).length;
     var tg = side(top[3]), tw = tg.w === top[0], th = had(top[2], top[0]);
     var tl = function (lab, num, g) { var x = side(g), st = star(g[0], x.w);
-      return tile(lab, num, x.w, '<b class="yr">' + g[0] + '</b> · over ' + esc(oname(x.l)) + '<span class="tbs">' + fmtPts(x.ws) + '–' + fmtPts(x.ls) + '</span>' + (st ? '<span class="tbw">w/ ' + esc(st) + '</span>' : '')); };
+      return tile(lab, num, x.w, '<b class="yr">' + g[0] + '</b> · over ' + esc(oname(x.l)) + '<span class="tbs">' + fmtPts(x.ws) + '–' + fmtPts(x.ls) + '</span>' + (st ? '<span class="tbw" data-cut="3">w/ ' + esc(st) + '</span>' : '')); };
     out.push({ id: "history", scope: "league", flag: ["📼", "Throwback", "This week in SPL history · Week " + N, "tb"], eb: "Week " + N + " · " + ny + " seasons since " + y1,
       body: '<div class="sub" style="margin-top:0">The Week ' + N + ' record</div><div class="big">' + fmtPts(top[1]) + '</div><div class="byline">' + av(top[0], "sm") + '<b>' + esc(oname(top[0])) + '</b><span class="yrtag">' + top[2] + '</span></div>' +
         '<p class="tbx">' + (tw ? 'Beat ' + esc(oname(tg.l)) + ' ' : 'And still lost to ' + esc(oname(tg.w)) + ' ') + '<span class="sc">' + fmtPts(tw ? tg.ws : tg.ls) + '–' + fmtPts(tw ? tg.ls : tg.ws) + '</span>' + (top[3][2] === "P" ? ' in the playoffs' : '') + '.' +
-          (th ? '<span class="tbpl">' + esc(oname(top[0])) + "'s " + top[2] + ' team: ' + th + '</span>' : '') + '</p>' +
+          (th ? '<span class="tbpl" data-cut="2">' + esc(oname(top[0])) + "'s " + top[2] + ' team: ' + th + '</span>' : '') + '</p>' +
         '<div class="tiles2" style="margin-top:12px">' + tl("😬 Closest ever", fmtPts(Math.abs(cl[4] - cl[6])), cl) + tl("🔨 Biggest beatdown", "+" + fmtPts(Math.abs(bw[4] - bw[6])), bw) + '</div>' +
-        (ago10.length ? '<div class="sub" style="margin-top:14px"><span class="yrtag sm">' + (season - 10) + '</span> 10 years ago this week</div>' +
-          ago10.map(side).sort(function (a, b) { return (a.ws - a.ls) - (b.ws - b.ls); }).slice(0, 3).map(function (x) { var a = star(season - 10, x.w), b = star(season - 10, x.l);
-            return '<div class="tbg"><b>' + esc(oname(x.w)) + '</b> ' + sc(x) + ' ' + esc(oname(x.l)) + (a || b ? '<small>' + (a ? esc(a) : esc(oname(x.w)) + "'s team") + ' vs ' + (b ? esc(b) : esc(oname(x.l)) + "'s team") + '</small>' : '') + '</div>'; }).join("") +
-          (ago10.length > 3 ? '<p class="muted" style="font-size:12px;margin-top:4px">Closest ' + 3 + ' of ' + ago10.length + ' games.</p>' : '')
+        (ago10.length ? '<div data-cut="4"><div class="sub" style="margin-top:14px"><span class="yrtag sm">' + (season - 10) + '</span> 10 years ago this week</div>' +
+          ago10.map(side).sort(function (a, b) { return (a.ws - a.ls) - (b.ws - b.ls); }).slice(0, 2).map(function (x, i) { var a = star(season - 10, x.w), b = star(season - 10, x.l);
+            return '<div class="tbg"' + (i ? ' data-cut="1"' : '') + '><b>' + esc(oname(x.w)) + '</b> ' + sc(x) + ' ' + esc(oname(x.l)) + (a || b ? '<small>' + (a ? esc(a) : esc(oname(x.w)) + "'s team") + ' vs ' + (b ? esc(b) : esc(oname(x.l)) + "'s team") + '</small>' : '') + '</div>'; }).join("") +
+          '</div>'
         : '<p class="muted" style="font-size:12.5px;margin-top:10px">' + past.length + ' Week ' + N + ' games on file since ' + y1 + '.</p>') }); }
   return out;
 }
@@ -3652,7 +3672,7 @@ function voteBox(ref) {
     v.closed ? "Voting closed · " + tot + " votes" : (tot ? tot + " in · " : "") + (quiz ? "One shot. Tap to see how everyone picked." : "One vote, locked. Results after you vote · closes Thursday 5 PM.")) + '</p></div>';
   return h;
 }
-function paintVotes() { document.querySelectorAll(".vt[data-ref]").forEach(function (el) { if (VSPEC[el.dataset.ref]) el.outerHTML = voteBox(el.dataset.ref); }); }
+function paintVotes() { document.querySelectorAll(".vt[data-ref]").forEach(function (el) { if (VSPEC[el.dataset.ref]) el.outerHTML = voteBox(el.dataset.ref); }); fitCards(); }
 function castVote(ref, choice) {
   if (!ME) { go("signin"); return; } if ((VOTES[ref] || {}).mine) return;
   VOTES[ref] = Object.assign({}, VOTES[ref] || {}, { mine: choice }); paintVotes();
@@ -3720,7 +3740,7 @@ function rxBar(key, tray) {
   return '<div class="rx" data-k="' + esc(key) + '" data-t="' + esc(tray || "") + '">' + set.map(function (e) { var who = m[e] || [], on = who.indexOf(me) >= 0;
     return '<button class="' + (on ? "on" : "") + (who.length ? " has" : "") + '" title="' + esc(who.map(oname).join(", ")) + '" onclick="reactTap(this,\'' + e + '\')">' + e + (who.length ? '<b>' + who.length + '</b>' : '') + '</button>'; }).join("") + '</div>';
 }
-function paintReacts() { document.querySelectorAll(".rx[data-k]").forEach(function (el) { el.outerHTML = rxBar(el.dataset.k, el.dataset.t); }); }
+function paintReacts() { document.querySelectorAll(".rx[data-k]").forEach(function (el) { el.outerHTML = rxBar(el.dataset.k, el.dataset.t); }); fitCards(); }
 function loadReacts(keys) {
   if (!ME || !keys.length) return;
   authed("reacts", { keys: keys }).then(function (r) { if (!r.ok) return; keys.forEach(function (k) { REACTS[k] = r.reacts[k] || {}; }); paintReacts(); }).catch(function () {});
