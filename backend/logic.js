@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.32.0";
+var VERSION = "0.33.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -75,7 +75,7 @@ function doGet(e) {
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
 var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1, sched: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
-var WRITES = { schedsave: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
+var WRITES = { schedsave: 1, plansave: 1, planok: 1, planwrite: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
 var BOT_T0_ = 0, T0_ = 0, LW_ = 0;
 function doPost(e) {
   SH_ = {}; ROWS_ = {}; rcReset_(); LATER_ = null; LW_ = 0; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
@@ -144,6 +144,9 @@ function doPost(e) {
       case "draftwipe": return json(isRole_(me, "ops") ? draftWipe_(me) : { ok: false, error: "Ops only" });
       case "sched":    return json(desk ? sched_(me) : { ok: false, error: "Commish only" });        // 🗓️ the write league's schedule (mod_sched)
       case "schedsave": return json(desk ? schedSave_(me, b) : { ok: false, error: "Commish only" }); // 🗓️ save a week → ESPN, read back (mod_sched)
+      case "plansave": return json(desk ? planSave_(me, b) : { ok: false, error: "Commish only" });   // 📅 keep a generated season (mod_sched)
+      case "planok":   return json(desk ? planOk_(me, b) : { ok: false, error: "Commish only" });     // ✅ Joe approves it
+      case "planwrite": return json(desk ? planWrite_(me, b) : { ok: false, error: "Commish only" }); // 🏈 every week → ESPN, read back
       case "testleague": return json(isRole_(me, "ops") ? testDesk_() : { ok: false, error: "Ops only" });
       case "mirror":   return json(isRole_(me, "ops") ? mirror_(me, b) : { ok: false, error: "Ops only" });
       case "espnlog":  return json(isRole_(me, "ops") ? espnLog_(b) : { ok: false, error: "Ops only" });
@@ -187,7 +190,8 @@ var HEADS = {
   Matters:   ["mid", "ts", "by", "kind", "title", "detail", "status", "opens", "closes", "opened_by", "updated_ts", "result", "note"],
   Board:     ["bid", "ts", "by", "title", "body", "until", "status", "updated_ts"],
   Requests:  ["rid", "ts", "owner", "note", "status", "done_ts", "done_by"],
-  Schedule:  ["sid", "ts", "by", "league", "week", "before", "after", "espn", "msg", "note"]
+  Schedule:  ["sid", "ts", "by", "league", "week", "before", "after", "espn", "msg", "note"],
+  SchedPlans: ["pid", "ts", "by", "season", "status", "fmt", "divs", "weeks", "note", "approved_by", "approved_ts", "written_by", "written_ts", "espn", "updated_ts"]
 };
 // ⚡ Per-request memo (one backend run = one request): a tab is opened and read once, not once per helper (auth_, rules_, desk_ …
 // each re-read Owners/Answers). Any write through append_/setRow_/dirty_ drops the tab's memo, so reads after a write are fresh.

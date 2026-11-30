@@ -691,17 +691,19 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.38.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.39.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.39.0", d: "2026-11-29", items: [
+    { id: "season", who: "desk", t: "📅 Build the season's schedule", s: "Once a year, after the Divisional Draft: the app builds the regular season from the divisions (division rivals early and late, everyone else once). Shuffle until it looks right, Joe approves, one tap writes every week to ESPN. In season: the Shoot Out week and the playoff matchups (Seed 3 and Seed 1 pick) are set from the same page.", go: "sched" }] },
   { v: "0.38.1", d: "2026-11-29", items: [] },
   { v: "0.38.0", d: "2026-11-29", items: [
     { id: "rivcast", who: "all", t: "⚔️ Rivalry personalities", s: "Letter grades are gone. Every rivalry now has a personality: Blood Feud, Thanksgiving Uncle, December Daddy, December Ghost, Landlord, Paying Rent, Coin Flip or Pen Pals. Find out who's collecting rent from you.", go: "rivalry" }] },
   { v: "0.37.0", d: "2026-11-29", items: [
-    { id: "sched", who: "desk", t: "🗓️ Schedule", s: "Change any week's matchups right here: tap a team, tap the team to swap with, save. ESPN follows by itself and the app reads it back to check. Shoot Out pairs load in with one tap.", go: "sched" },
+    { id: "sched", who: "desk", t: "🗓️ Schedule on your desk", s: "Matchups get set from the app and ESPN follows: the app makes the change on ESPN and reads it back to check.", go: "sched" },
     { id: "whatsnew", who: "all", t: "🆕 What's new", s: "New things in SPL HQ get a gold NEW tag until you open them. The full list lives in your settings (tap your initials).", go: "new" }] },
   { v: "0.36.0", d: "2026-11-29", items: [] }
 ];
@@ -4181,104 +4183,287 @@ SCREENS.joe.after = function () {
   };
 };
 
-// ---- 🗓️ Schedule (Mike 11/29: "schedule management for the league, it's a pain in ESPN, let's own it in the app"). Backend mod_sched.
-// The write league's schedule, week by week: tap a team, then the team in another game to swap them (tap the other team in the same
-// game to flip home/away). Save sends every changed game to ESPN in one call and reads ESPN back. 🔒 weeks with a final game;
-// 🔴 the week being played (saving asks first). #sched=14!D… loads that Shoot Out Draft's pairs into Week 14 for a check before Save.
+// ---- 🗓️ Schedule (Mike 11/29, second pass: "a one-time load at the start of the year… Joe looks it over and approves… then a one-time
+// adjustment on the Shoot Out week, and the playoffs"). Backend mod_sched. Four modes on one page:
+//  📅 Season: build the regular season from the divisions (SPL's template, read from 2023–25: division rivals in Weeks 1–3 and again in the
+//     last three weeks, everyone else once; Week 14 = Shoot Out placeholder, or Week 4 = random cross-division games after the July 2025
+//     vote), 🎲 shuffle, keep it for Joe → Joe approves → Write to ESPN (every week, one call, read back). Preseason only.
+//  🎯 Shoot Out: Week 14 from the Shoot Out Draft's pairs. 🏆 Playoffs: SPL seeds; Seed 3 picks his Week 15 opponent, Seed 1 his Week 16
+//     one; the app writes the games (ESPN's bracket can't). ✏️ One week: tap a team, tap the team to swap with (fallback for a one-off fix).
 var SCH = null;
 function schedSecBody() {
-  return '<p style="margin:0 0 10px;font-size:13px">Change any week\'s matchups here instead of ESPN\'s LM Tools: swap teams between games, flip home and away, load the Shoot Out pairs. ESPN follows by itself and the app reads it back.</p>' +
+  return '<p style="margin:0 0 10px;font-size:13px">Build the season\'s schedule from the divisions once, preseason (Joe approves, then one tap writes it to ESPN). In season: the Shoot Out week and the playoff matchups.</p>' +
     '<button class="btn" onclick="go(\'sched\')">🗓️ Open the schedule</button>';
 }
+// <seasonGen> (tests/backend_smoke.js runs this exact code against the backend's rule check)
+function schShuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function seasonGen(divs, fmt) {
+  var all = [].concat.apply([], divs), dv = {}; divs.forEach(function (d, i) { d.forEach(function (o) { dv[o] = i; }); });
+  var key = function (a, b) { return a < b ? a + "|" + b : b + "|" + a; };
+  for (var attempt = 0; attempt < 400; attempt++) {
+    var used = {}, rr = function () { // one round-robin: 3 weeks; each week a pair per division + the 4 resting teams paired cross-division
+      var wks = [[], [], []], rest = [[], [], []];
+      divs.forEach(function (d) { var p = schShuf(d); [[0, 1, 2], [0, 2, 1], [1, 2, 0]].forEach(function (x, w) { wks[w].push([p[x[0]], p[x[1]]]); rest[w].push(p[x[2]]); }); });
+      return { wks: wks, rest: rest };
+    };
+    var R1 = rr(), R2 = rr(), ok = true;
+    [R1, R2].forEach(function (R) { R.wks = schShuf([0, 1, 2]).map(function (i) { return { g: R.wks[i], r: R.rest[i] }; }); });
+    [R1, R2].forEach(function (R) { R.wks.forEach(function (w) { if (!ok) return;
+      var r = w.r, opts = schShuf([[[r[0], r[1]], [r[2], r[3]]], [[r[0], r[2]], [r[1], r[3]]], [[r[0], r[3]], [r[1], r[2]]]]).filter(function (o) { return !used[key(o[0][0], o[0][1])] && !used[key(o[1][0], o[1][1])]; });
+      if (!opts.length) { ok = false; return; } opts[0].forEach(function (p) { used[key(p[0], p[1])] = 1; w.g.push(p); }); }); });
+    if (!ok) continue;
+    // the 7 cross-division weeks: split what's left (7 opponents each) into 7 full weeks
+    var left = {}; all.forEach(function (a) { left[a] = all.filter(function (b) { return b !== a && dv[b] !== dv[a] && !used[key(a, b)]; }); });
+    var cross = [], fail = false;
+    for (var w = 0; w < 7 && !fail; w++) {
+      var m = null, tries = 0;
+      var match = function (free, acc) { if (++tries > 4000) return null; if (!free.length) return acc;
+        var a = free[0], cand = schShuf(left[a].filter(function (b) { return free.indexOf(b) > 0; }));
+        for (var i = 0; i < cand.length; i++) { var r = match(free.filter(function (x) { return x !== a && x !== cand[i]; }), acc.concat([[a, cand[i]]])); if (r) return r; }
+        return null; };
+      m = match(schShuf(all).sort(function (a, b) { return left[a].length - left[b].length; }), []);
+      if (!m) { fail = true; break; }
+      m.forEach(function (p) { left[p[0]] = left[p[0]].filter(function (x) { return x !== p[1]; }); left[p[1]] = left[p[1]].filter(function (x) { return x !== p[0]; }); });
+      cross.push(m);
+    }
+    if (fail) continue;
+    var weeks = [];
+    var randCross = function (avoid) { for (var t = 0; t < 200; t++) { var f = schShuf(all), g = [], bad = false;
+        var mm = (function go(free, acc) { if (!free.length) return acc; var a = free[0]; var c = schShuf(free.slice(1).filter(function (b) { return dv[b] !== dv[a] && !(avoid[a] === b); }));
+          for (var i = 0; i < c.length; i++) { var r = go(free.filter(function (x) { return x !== a && x !== c[i]; }), acc.concat([[a, c[i]]])); if (r) return r; } return null; })(f, []);
+        if (mm) return mm; } return null; };
+    if (fmt === "wk4") { weeks = R1.wks.map(function (x) { return x.g; }); weeks.push(null); weeks = weeks.concat(schShuf(cross)); weeks = weeks.concat(R2.wks.map(function (x) { return x.g; })); }
+    else { weeks = R1.wks.map(function (x) { return x.g; }).concat(schShuf(cross)).concat(R2.wks.map(function (x) { return x.g; })); weeks.push(null); }
+    var si = weeks.indexOf(null), opp = function (w) { var o = {}; (weeks[w] || []).forEach(function (p) { o[p[0]] = p[1]; o[p[1]] = p[0]; }); return o; };
+    var av = {}, A = opp(si - 1), B = si + 1 < weeks.length ? opp(si + 1) : {}; all.forEach(function (a) { av[a] = A[a] || B[a]; });
+    weeks[si] = randCross(av); if (!weeks[si]) continue;
+    // no same opponent two weeks running
+    var b2b = weeks.some(function (wk, i) { if (!i) return false; var o = opp(i - 1); return wk.some(function (p) { return o[p[0]] === p[1]; }); });
+    if (b2b) continue;
+    // home/away: RR2 flips RR1; everything else goes to whoever has fewer home games so far
+    var home = {}; all.forEach(function (a) { home[a] = 0; });
+    var r1 = {}, out = weeks.map(function () { return []; }), r2w = fmt === "wk4" ? [11, 12, 13] : [10, 11, 12];
+    weeks.forEach(function (wk, i) { if (r2w.indexOf(i) >= 0) return; wk.forEach(function (p) {
+      var h = home[p[0]] < home[p[1]] ? p[0] : home[p[1]] < home[p[0]] ? p[1] : (Math.random() < .5 ? p[0] : p[1]), a = h === p[0] ? p[1] : p[0];
+      home[h]++; if (i < 3) r1[key(h, a)] = h; out[i].push([h, a]); }); });
+    r2w.forEach(function (i) { weeks[i].forEach(function (p) { var k = key(p[0], p[1]), h = r1[k] ? (r1[k] === p[0] ? p[1] : p[0]) : (home[p[0]] <= home[p[1]] ? p[0] : p[1]), a = h === p[0] ? p[1] : p[0]; home[h]++; out[i].push([h, a]); }); });
+    var hs = all.map(function (a) { return home[a]; });
+    if (Math.max.apply(null, hs) > 8 || Math.min.apply(null, hs) < 6) continue;
+    return { fmt: fmt, special: si + 1, weeks: out, attempts: attempt + 1 };
+  }
+  return null;
+}
+// </seasonGen>
 function schTeam(id) { return ((SCH && SCH.d.teams) || []).filter(function (t) { return t.id === id; })[0] || { id: id, team: "Team " + id, owner: "" }; }
 function schName(id) { var t = schTeam(id); return t.owner ? oname(t.owner) : t.team; }
 function schWeek(wk) { return SCH.d.games.filter(function (g) { return g.wk === wk; }).sort(function (a, b) { return a.id - b.id; }); }
 function schState(wk) { return ((SCH.d.weeks.filter(function (w) { return w.wk === wk; })[0]) || {}).state || "open"; }
-function schPick(wk) { // default week: the first one you can still change
+function schPick(wk) {
   var ws = SCH.d.weeks; if (wk && ws.some(function (w) { return w.wk === wk; })) return wk;
   var o = ws.filter(function (w) { return w.state !== "locked"; })[0]; return o ? o.wk : (ws.length ? ws[ws.length - 1].wk : 1);
 }
 function schStart(wk) { SCH.wk = schPick(wk); SCH.sel = null; SCH.work = schWeek(SCH.wk).map(function (g) { return { id: g.id, home: g.home, away: g.away }; }); }
 function schChanged(x) { var g = schWeek(SCH.wk).filter(function (y) { return y.id === x.id; })[0]; return !g || g.home !== x.home || g.away !== x.away; }
-SCREENS.sched = function (arg) {
+function schPlan() { return (SCH.d.plans || []).filter(function (p) { return p.season === LIVE_SEASON; })[0] || null; }
+SCREENS.sched = function () {
   var bk = back(isOps() ? "ops" : "desk", isOps() ? "Ops desk" : "Commish desk");
   if (!ME) return bk + '<h2>🗓️ Schedule</h2>' + needSignIn("to open the schedule");
   if (!isDesk()) return bk + '<h2>🗓️ Schedule</h2><div class="card"><p style="margin:0">Commish only.</p></div>';
   return bk + '<h2>🗓️ Schedule</h2><div id="sch"><div class="card"><p class="muted" style="margin:0">Reading ESPN\'s schedule…</p></div></div>';
 };
+// #sched · #sched=season|shoot|po|week · #sched=14!D… (a Shoot Out Draft's pairs into Week 14)
 SCREENS.sched.after = function (arg) {
   if (!$("#sch")) return;
-  var a = String(arg || "").split("!"), wk = Number(a[0]) || 0, shoot = a[1] || "";
+  var a = String(arg || "").split("!"), mode = /^(season|shoot|po|week)$/.test(a[0]) ? a[0] : Number(a[0]) ? "week" : "", wk = Number(a[0]) || 0, shoot = a[1] || "";
   authed("sched").then(function (r) {
     if (!r.ok) throw new Error(r.error);
-    SCH = { d: r }; schStart(wk); schDraw();
+    var keep = SCH && SCH.gen; SCH = { d: r, gen: keep || null, view: "week", who: ME.owner };
+    var started = !r.ready || / started/.test(r.ready.why || "");
+    SCH.mode = mode || (shoot ? "shoot" : !started ? "season" : r.cur > r.reg ? "po" : "shoot");
+    if (SCH.mode === "shoot" || shoot) { SCH.mode = "shoot"; wk = r.reg; } if (SCH.mode === "po" && !wk) wk = Math.min(r.reg + 1, (r.weeks.slice(-1)[0] || {}).wk || r.reg + 1);
+    schStart(wk); schDraw();
     if (shoot) schShoot(shoot);
+    if (SCH.mode === "season") schDivs();
   }).catch(function (e) { if ($("#sch")) $("#sch").innerHTML = '<div class="card"><p class="coral" style="margin:0">' + esc(e.message) + '</p></div>'; });
 };
+window.schMode = function (m) { if (SCH.work && SCH.work.some(schChanged) && !confirm("Leave Week " + SCH.wk + " without saving?")) return;
+  SCH.mode = m; if (m === "shoot") schStart(SCH.d.reg); else if (m === "po") schStart(SCH.d.reg + 1); else schStart(SCH.wk); schDraw(); if (m === "season") schDivs(); };
 function schDraw() {
   var box = $("#sch"); if (!box || !SCH) return;
-  var d = SCH.d, wk = SCH.wk, st = schState(wk), lock = st === "locked", dirty = SCH.work.some(schChanged);
+  var d = SCH.d, m = SCH.mode, pill = function (k, l) { return '<button class="chip' + (m === k ? " on" : "") + '" onclick="schMode(\'' + k + '\')">' + l + '</button>'; };
+  var html = '<div class="card" style="padding:10px 14px"><small>' + (d.live ? '🏈 <b>' + esc(d.name || "SPL") + '</b> on ESPN.' : '🧪 <b>ESPN test league</b> (' + esc(d.name || d.league) + '): writes go here until launch, then to the real SPL league.') +
+    (d.writes ? '' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (🛠️ Ops desk → 🏈 Test league)' : ': Mike turns them on') + '.</span>') + '</small></div>' +
+    '<div class="hscroll" style="margin-bottom:8px">' + pill("season", "📅 Season") + pill("shoot", "🎯 Shoot Out") + pill("po", "🏆 Playoffs") + pill("week", "✏️ One week") + '</div>';
+  html += m === "season" ? schSeasonHTML() : m === "shoot" ? schShootHTML() : m === "po" ? schPoHTML() : schEditorHTML(true);
+  html += '<div class="card"><div class="eyebrow">📜 Schedule writes</div>' + (d.log.length ? d.log.slice(0, 8).map(function (l) {
+    return '<div class="kv" style="font-size:13px;align-items:flex-start"><span style="flex:1;text-align:left"><b>' + (l.week ? "Wk " + l.week : "Season") + '</b> · ' + esc(l.after) + '<br><small class="muted">' + esc(oname(l.by)) + ' · ' + esc(ago(l.ts)) + (l.note && l.week ? ' · ' + esc(l.note) : '') + '</small></span><span>' + (l.espn === "done" ? "✅" : l.espn === "mismatch" ? "⚠️" : "❌") + '</span></div>'; }).join("") : '<p class="muted" style="margin:0">None yet.</p>') + '</div>';
+  box.innerHTML = html;
+  var on = box.querySelector(".schwk .chip.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+// ---- 📅 Season
+// Divisions: the LIVE_SEASON Divisional Draft once it's done (a finished rehearsal stands in before that), else this season's divisions.
+function schDivs() {
+  if (SCH.divs) return;
+  authed("drafts").then(function (r) {
+    var ds = ((r && r.drafts) || []).filter(function (x) { return x.kind === "div" && x.status === "done" && x.divs; });
+    var x = ds.filter(function (y) { return y.season === LIVE_SEASON && y.mode === "live"; })[0] || ds.filter(function (y) { return y.season === LIVE_SEASON; })[0];
+    if (x) SCH.divs = { list: x.order.map(function (f) { return x.divs[f].slice(); }), from: "the " + x.season + " Divisional Draft" + (x.mode === "test" ? " (🧪 rehearsal)" : "") };
+    else { var by = {}; OWNERS.forEach(function (o) { (by[o.div] = by[o.div] || []).push(o.id); });
+      SCH.divs = { list: Object.keys(by).sort().map(function (k) { return by[k]; }), names: Object.keys(by).sort(), from: "this season's divisions (no " + LIVE_SEASON + " Divisional Draft yet)" }; }
+    if (SCH.mode === "season") schDraw();
+  }).catch(function () {});
+}
+function schDivOf(divs) { var o = {}; divs.forEach(function (d, i) { d.forEach(function (x) { o[x] = i; }); }); return o; }
+function schChecks(p) {
+  var dv = schDivOf(p.divs), key = function (a, b) { return a < b ? a + "|" + b : b + "|" + a; }, c = {}, home = {}, early = {}, late = {}, n = p.weeks.length, b2b = 0;
+  p.weeks.forEach(function (w, i) { w.forEach(function (g) { var k = key(g[0], g[1]); c[k] = (c[k] || 0) + 1; home[g[0]] = (home[g[0]] || 0) + 1;
+    if (dv[g[0]] === dv[g[1]]) { if (i < 4) early[k] = 1; if (i >= n - 4) late[k] = 1; } });
+    if (i) { var prev = {}; p.weeks[i - 1].forEach(function (g) { prev[g[0]] = g[1]; prev[g[1]] = g[0]; }); w.forEach(function (g) { if (prev[g[0]] === g[1]) b2b++; }); } });
+  var all = Object.keys(dv), divOk = true, crossOk = true;
+  all.forEach(function (a) { all.forEach(function (b) { if (a >= b) return; var k = key(a, b); if (dv[a] === dv[b]) { if (c[k] !== 2 || !early[k] || !late[k]) divOk = false; } else if (!c[k]) crossOk = false; }); });
+  var hs = all.map(function (a) { return home[a] || 0; });
+  return [[divOk, "Division rivals twice: once in the first weeks, once in the last weeks"], [crossOk, "Every other team at least once"],
+    [!b2b, "Never the same team two weeks running"], [Math.min.apply(null, hs) >= 6 && Math.max.apply(null, hs) <= 8, "Home games " + Math.min.apply(null, hs) + "–" + Math.max.apply(null, hs) + " per team"]];
+}
+function schSeasonHTML() {
+  var d = SCH.d, sp = schPlan(), g = SCH.gen, p = g || sp, rd = d.ready || {};
+  if (!SCH.divs) return '<div class="card"><p class="muted" style="margin:0">Reading the divisions…</p></div>';
+  var html = '<div class="card"><div class="eyebrow">📅 The ' + LIVE_SEASON + ' regular season · one time, preseason</div>' +
+    '<p style="margin:6px 0 4px;font-size:13px">Divisions from <b>' + esc(SCH.divs.from) + '</b>:</p><div class="grid">' + SCH.divs.list.map(function (dd, i) {
+      return '<div class="tile" style="cursor:default;min-height:0"><small class="muted">' + esc((SCH.divs.names || [])[i] || "Division " + (i + 1)) + '</small>' + dd.map(function (id) { return '<div style="font-weight:700;font-size:14px">' + esc(oname(id)) + '</div>'; }).join("") + '</div>'; }).join("") + '</div>';
+  var fmt = (g && g.fmt) || (sp && sp.fmt) || SCH.fmt || "shootout";
+  html += '<p style="margin:10px 0 4px;font-size:13px">The special week:</p><div class="chips"><button class="chip' + (fmt === "shootout" ? " on" : "") + '" onclick="schFmt(\'shootout\')">🎯 Week 14 Shoot Out</button><button class="chip' + (fmt === "wk4" ? " on" : "") + '" onclick="schFmt(\'wk4\')">🎲 Week 4 random cross-division</button></div>' +
+    '<p class="muted" style="font-size:12px;margin:2px 0 0">' + (fmt === "shootout" ? "Week 14 goes on ESPN as a placeholder; the Shoot Out Draft sets it (🎯 tab)." : "The July 2025 vote: Week 4 = random games against other divisions, Week 14 a normal week.") + ' Joe\'s call (his Shoot Out question).</p></div>';
+  if (!p) return html + '<div class="card"><p style="margin:0 0 10px;font-size:13px">SPL\'s template (2023–25): division rivals in Weeks 1–3 and again in the last three weeks, every other team once, home and away balanced. The app builds it; you can shuffle until it looks right.</p><button class="btn" style="width:100%" onclick="schBuild()">🎲 Build the season</button></div>';
+  var st = g ? "new" : sp.status, who = p.approvedBy ? oname(p.approvedBy) : "";
+  html += '<div class="card"' + (st === "approved" ? ' style="border-color:var(--gold)"' : '') + '><div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow" style="margin:0">' +
+    (st === "new" ? "🎲 New build · not kept yet" : st === "draft" ? "📨 Waiting on Joe's OK" : st === "approved" ? "✅ Approved by " + esc(who) + " · ready for ESPN" : st === "written" ? "🏈 On ESPN · " + esc(ago(p.writtenTs)) : esc(st)) + '</div>' +
+    (st !== "written" ? '<button class="chip" style="flex:none;white-space:nowrap" onclick="schBuild()">🎲 Shuffle</button>' : '') + '</div>' +
+    schChecks(p).map(function (c) { return '<div style="font-size:13px;margin-top:4px">' + (c[0] ? "✅ " : "⚠️ ") + esc(c[1]) + '</div>'; }).join("");
+  if (st === "new") html += '<p style="margin-top:12px"><button class="btn" style="width:100%" onclick="schKeep()">📨 Keep this one' + (isOps() ? " for Joe" : "") + '</button></p>';
+  else if (st === "draft") html += '<p style="margin-top:12px"><button class="btn" style="width:100%" onclick="schOk(\'approve\')">✅ Approve the ' + LIVE_SEASON + ' schedule</button></p>';
+  else if (st === "approved") html += '<p style="margin-top:12px"><button class="btn" style="width:100%"' + (rd.ok && d.writes && d.season === LIVE_SEASON ? '' : ' disabled') + ' onclick="schWrite()">🏈 Write it to ESPN</button></p>' +
+    (rd.ok && d.season === LIVE_SEASON ? '' : '<p class="muted" style="font-size:12px;margin:4px 0 0">' + esc(d.season !== LIVE_SEASON ? "ESPN is still on " + d.season + ": this unlocks after ESPN rolls the league over to " + LIVE_SEASON + "." : rd.why) + '</p>') +
+    '<p style="margin-top:6px"><button class="chip" onclick="schOk(\'unapprove\')">↩️ Take back the OK</button></p>';
+  html += '</div>';
+  // the plan itself: by week, or one owner's season
+  var dv = schDivOf(p.divs), sw = p.fmt === "wk4" ? 4 : 14, view = SCH.view;
+  html += '<div class="hscroll" style="margin-bottom:6px"><button class="chip' + (view === "week" ? " on" : "") + '" onclick="schView(\'week\')">By week</button>' +
+    OWNERS.map(function (o) { return '<button class="chip' + (view === o.id ? " on" : "") + '" onclick="schView(\'' + o.id + '\')">' + esc(o.name) + '</button>'; }).join("") + '</div>';
+  if (view === "week") html += p.weeks.map(function (w, i) {
+    return '<div class="card" style="padding:10px 12px;margin:6px 0"><div class="eyebrow" style="margin:0 0 4px">Week ' + (i + 1) + (i + 1 === sw ? (p.fmt === "wk4" ? " · 🎲 random cross-division" : " · 🎯 Shoot Out (placeholder)") : "") + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:13px">' + w.map(function (gm) { var dg = dv[gm[0]] === dv[gm[1]];
+        return '<div' + (dg ? ' style="font-weight:700;color:var(--lime)"' : '') + '>' + esc(oname(gm[1])) + ' @ ' + esc(oname(gm[0])) + (dg ? " ⚔️" : "") + '</div>'; }).join("") + '</div></div>'; }).join("") +
+    '<p class="muted" style="font-size:12px">⚔️ = division game. Home team second.</p>';
+  else html += '<div class="card">' + p.weeks.map(function (w, i) { var gm = w.filter(function (x) { return x[0] === view || x[1] === view; })[0]; if (!gm) return "";
+      var opp = gm[0] === view ? gm[1] : gm[0], dg = dv[opp] === dv[view];
+      return '<div class="kv" style="font-size:13px"><span style="text-align:left;flex:1"><b>Wk ' + (i + 1) + '</b> · ' + (gm[0] === view ? "vs " : "@ ") + esc(oname(opp)) + (dg ? ' <span style="color:var(--lime);font-weight:700">⚔️ division</span>' : '') + (i + 1 === sw ? ' <small class="muted">' + (p.fmt === "wk4" ? "🎲" : "🎯 placeholder") + '</small>' : '') + '</span><span class="muted">' + (gm[0] === view ? "home" : "away") + '</span></div>'; }).join("") + '</div>';
+  return html;
+}
+window.schFmt = function (f) { var sp = schPlan(); if (sp && sp.status === "written" && !SCH.gen) { toast("This season is already on ESPN"); return; }
+  SCH.fmt = f; if (SCH.gen || sp) schBuild(); else schDraw(); }; // a new build; a kept plan stays until this one is kept
+window.schView = function (v) { SCH.view = v; schDraw(); };
+window.schBuild = function () {
+  var sp = schPlan(), fmt = SCH.fmt || (sp && sp.fmt) || "shootout", g = seasonGen(SCH.divs.list, fmt);
+  if (!g) { toast("Couldn't build one, try again"); return; }
+  SCH.gen = { fmt: fmt, divs: SCH.divs.list, weeks: g.weeks, status: "new" }; schDraw();
+};
+window.schKeep = function () {
+  var g = SCH.gen; authed("plansave", { season: LIVE_SEASON, fmt: g.fmt, divs: g.divs, weeks: g.weeks }).then(function (r) {
+    if (!r.ok) throw new Error(r.error); SCH.d.plans = r.plans; SCH.gen = null; toast(isOps() ? "✓ Kept. Joe sees it on his desk to approve." : "✓ Kept"); schDraw();
+  }).catch(function (e) { toast(e.message); });
+};
+window.schOk = function (op) { var sp = schPlan(); if (!sp) return;
+  if (op === "approve" && !confirm("Approve the " + LIVE_SEASON + " schedule? Next step: write it to ESPN.")) return;
+  authed("planok", { pid: sp.pid, op: op }).then(function (r) { if (!r.ok) throw new Error(r.error); SCH.d.plans = r.plans; toast(op === "approve" ? "✅ Approved" : "OK taken back"); schDraw(); }).catch(function (e) { toast(e.message); }); };
+window.schWrite = function () { var sp = schPlan(); if (!sp || !confirm("Write all " + sp.weeks.length + " weeks to ESPN now? The app reads every week back after.")) return;
+  toast("Writing the season to ESPN…");
+  authed("planwrite", { pid: sp.pid }).then(function (r) { if (r.plans) SCH.d.plans = r.plans; if (!r.ok) throw new Error(r.error);
+    toast("✓ The " + LIVE_SEASON + " season is on ESPN (read back ✓)"); return authed("sched").then(function (x) { if (x.ok) { SCH.d = x; schDraw(); } }); })
+    .catch(function (e) { alert(e.message); schDraw(); }); };
+
+// ---- 🎯 Shoot Out + 🏆 Playoffs: helpers that fill a week, then the week editor to check and Save
+function schShootHTML() {
+  return '<div class="card"><div class="eyebrow">🎯 Week ' + SCH.d.reg + ' · the Shoot Out</div><p style="margin:4px 0 10px;font-size:13px">Once the Shoot Out Draft is done, load its matchups here, check them, Save. (Only if the Shoot Out stays: Joe\'s call.)</p><button class="btn" onclick="schShoot()">🎯 Load the Shoot Out matchups</button></div>' + schEditorHTML(false);
+}
+function schSeeds() { var y = ((window.LEAGUE_DATA || {}).schedule || {}).season || LIVE_SEASON - 1; return shootSeeds(y, regWks()).slice(0, 6); }
+function schPoHTML() {
+  var d = SCH.d, sd = schSeeds(), w15 = d.reg + 1, w16 = d.reg + 2, wk = SCH.wk;
+  var html = '<div class="card"><div class="eyebrow">🏆 SPL seeds ' + (lastFinal(((window.LEAGUE_DATA || {}).schedule || {}).season || 0) >= regWks() ? "(final)" : "(if the season ended today)") + '</div>' +
+    (sd.length ? sd.map(function (t) { return '<div class="kv" style="font-size:13px"><span style="text-align:left;flex:1"><b>' + t.seed + '. ' + esc(oname(t.owner)) + '</b> <small class="muted">' + esc(t.label.split(" · ").slice(1).join(" · ")) + '</small></span></div>'; }).join("") : '<p class="muted" style="margin:0">No standings yet.</p>') +
+    '<p class="muted" style="font-size:12px;margin:6px 0 0">Seeds 1–4 division winners, 5 best other record, 6 most points of the rest. ESPN seeds its own way, so the app sets these games.</p></div>';
+  html += '<div class="hscroll" style="margin-bottom:6px"><button class="chip' + (wk === w15 ? " on" : "") + '" onclick="schPoWk(' + w15 + ')">Week ' + w15 + '</button><button class="chip' + (wk === w16 ? " on" : "") + '" onclick="schPoWk(' + w16 + ')">Week ' + w16 + '</button><button class="chip' + (wk === w16 + 1 ? " on" : "") + '" onclick="schPoWk(' + (w16 + 1) + ')">Week ' + (w16 + 1) + ' · SPL Bowl</button></div>';
+  if (sd.length >= 6 && wk === w15) html += '<div class="card"><div class="eyebrow">Week ' + w15 + ': Seeds 1 + 2 rest · Seed 3 (' + esc(oname(sd[2].owner)) + ') picks</div><div class="chips">' +
+    sd.slice(3, 6).map(function (t) { return '<button class="chip" onclick="schPoPick(' + w15 + ',\'' + sd[2].owner + '\',\'' + t.owner + '\',[\'' + sd.slice(3, 6).map(function (x) { return x.owner; }).join("','") + '\'])">vs ' + t.seed + '. ' + esc(oname(t.owner)) + '</button>'; }).join("") + '</div><p class="muted" style="font-size:12px;margin:0">The other two play each other. Tap Seed 3\'s pick, check the games below, Save.</p></div>';
+  if (sd.length >= 6 && wk === w16) { var alive = schAlive(w15, sd);
+    html += '<div class="card"><div class="eyebrow">Week ' + w16 + ': Seed 1 (' + esc(oname(sd[0].owner)) + ') picks</div>' + (alive.length === 3 ? '<div class="chips">' + alive.map(function (o) {
+      return '<button class="chip" onclick="schPoPick(' + w16 + ',\'' + sd[0].owner + '\',\'' + o + '\',[\'' + alive.join("','") + '\'])">vs ' + esc(oname(o)) + '</button>'; }).join("") + '</div><p class="muted" style="font-size:12px;margin:0">The other two play each other.</p>' : '<p class="muted" style="margin:0;font-size:13px">After Week ' + w15 + ' is final (Seed 2 + the two Week ' + w15 + ' winners).</p>') + '</div>'; }
+  return html + (SCH.d.weeks.some(function (w) { return w.wk === wk; }) ? schEditorHTML(false) : '<div class="card"><p class="muted" style="margin:0">ESPN hasn\'t put Week ' + wk + ' games up yet (they appear once ESPN seeds its playoffs).</p></div>');
+}
+// Seed 2 + the Week 15 winners among the playoff teams (from ESPN's finals in this league)
+function schAlive(w15, sd) {
+  var oOf = {}, po = {}, out = [sd[1].owner]; SCH.d.teams.forEach(function (t) { oOf[t.id] = t.owner; }); sd.forEach(function (t) { po[t.owner] = 1; });
+  schWeek(w15).forEach(function (g) { if (!g.final || g.home == null || g.away == null || !po[oOf[g.home]] || !po[oOf[g.away]]) return; out.push(oOf[g.hp >= g.ap ? g.home : g.away]); });
+  return out.filter(Boolean);
+}
+window.schPoWk = function (wk) { if (SCH.work && SCH.work.some(schChanged) && !confirm("Leave Week " + SCH.wk + " without saving?")) return; schStart(wk); schDraw(); };
+window.schPoPick = function (wk, a, b, three) { if (SCH.wk !== wk) schStart(wk); var rest = three.filter(function (x) { return x !== b; }); schApply([[a, b], rest], "Seed pick loaded"); };
+// Put owner pairs into the week: only the games that hold those teams move; everyone else in them keeps playing in the games left, in order.
+function schApply(pairs, what) {
+  var tOf = {}; SCH.d.teams.forEach(function (t) { if (t.owner) tOf[t.owner] = t.id; });
+  var inWk = {}; SCH.work.forEach(function (g) { [g.home, g.away].forEach(function (t) { if (t != null) inWk[t] = 1; }); });
+  var P = pairs.map(function (p) { return [tOf[p[0]], tOf[p[1]]]; }).filter(function (p) { return inWk[p[0]] && inWk[p[1]]; });
+  if (!P.length) { toast("Those teams aren't in this league's Week " + SCH.wk + (SCH.d.live ? "" : " (the test league has 4 teams)")); return 0; }
+  var mine = {}; P.forEach(function (p) { mine[p[0]] = mine[p[1]] = 1; });
+  var G = SCH.work.filter(function (g) { return mine[g.home] || mine[g.away]; }), homeNow = {}; G.forEach(function (g) { if (g.home != null) homeNow[g.home] = 1; });
+  var rest = []; G.forEach(function (g) { [g.away, g.home].forEach(function (t) { if (t != null && !mine[t]) rest.push(t); }); });
+  var all = P.slice(); for (var i = 0; i + 1 < rest.length; i += 2) all.push([rest[i], rest[i + 1]]);
+  G.forEach(function (g, i) { var p = all[i]; if (!p) return; var h = homeNow[p[1]] && !homeNow[p[0]] ? p[1] : p[0]; g.home = h; g.away = h === p[0] ? p[1] : p[0]; });
+  SCH.sel = null; schDraw(); toast((what || "Loaded") + ": " + P.length + " of " + pairs.length + " matchups. Check, then Save."); return P.length;
+}
+window.schShoot = function (did) {
+  authed("drafts").then(function (r) {
+    if (!r.ok) throw new Error(r.error);
+    var x = (r.drafts || []).filter(function (d) { return d.kind === "shootout" && (did ? d.id === did : true) && (d.pairs || []).length; })[0];
+    if (!x) { toast("No Shoot Out Draft with matchups yet"); return; }
+    if (SCH.wk !== SCH.d.reg) schStart(SCH.d.reg);
+    if (schState(SCH.wk) === "locked") { toast("Week " + SCH.wk + " is in the books"); schDraw(); return; }
+    schApply(x.pairs, "Shoot Out");
+  }).catch(function (e) { toast(e.message); });
+};
+
+// ---- ✏️ The week editor (also under 🎯 + 🏆): tap a team, then the team to swap with; same game = flip home/away.
+function schEditorHTML(chips) {
+  var d = SCH.d, wk = SCH.wk, st = schState(wk), lock = st === "locked", dirty = SCH.work.some(schChanged), html = "";
   var side = function (g, k) {
     var t = g[k]; if (t == null) return '<button class="st2 bye" disabled><b>Bye</b><small>no game</small></button>';
     var tm = schTeam(t), sel = SCH.sel && SCH.sel.g === g.id && SCH.sel.k === k, orig = schWeek(wk).filter(function (y) { return y.id === g.id; })[0] || {};
     var pts = lock || st === "live" ? (k === "home" ? orig.hp : orig.ap) : null;
     return '<button class="st2' + (sel ? " sel" : "") + '"' + (lock ? " disabled" : ' onclick="schTap(' + g.id + ',\'' + k + '\')"') + '><b>' + esc(schName(t)) + (pts != null && orig[k] === t ? ' <span class="pts">' + (+pts).toFixed(1) + '</span>' : '') + '</b><small>' + esc(tm.team) + '</small></button>';
   };
-  var html = '<div class="card" style="padding:10px 14px"><small>' + (d.live ? '🏈 <b>' + esc(d.name || "SPL") + '</b> on ESPN.' : '🧪 <b>ESPN test league</b> (' + esc(d.name || d.league) + '): schedule saves go here until launch, then to the real SPL league.') +
-    (d.writes ? '' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (🛠️ Ops desk → 🏈 Test league)' : ': Mike turns them on') + '.</span>') + '</small></div>';
-  html += '<div class="schwk">' + d.weeks.map(function (w) {
+  if (chips) html += '<p class="muted" style="font-size:12px;margin:0 0 6px">For a one-off fix. The season itself comes from 📅 Season.</p><div class="schwk">' + d.weeks.map(function (w) {
     return '<button class="chip' + (w.wk === wk ? " on" : "") + (w.state === "locked" ? " lock" : w.state === "live" ? " live" : "") + '" onclick="schGo(' + w.wk + ')">' + (w.state === "locked" ? "🔒 " : "") + w.wk + '</button>'; }).join("") + '</div>';
   html += '<div class="card"><div class="eyebrow">Week ' + wk + (wk > d.reg ? " · playoffs" : wk === d.reg ? " · last regular-season week" : "") + ' · ' +
     (lock ? "🔒 in the books" : st === "live" ? '<span class="coral">🔴 being played now</span>' : "open") + '</div>' +
     (lock ? '<p class="muted" style="margin:4px 0 0;font-size:13px">A week with a final game can\'t be changed.</p>' : '<p class="muted" style="margin:4px 0 0;font-size:13px">' + (SCH.sel ? "Now tap the team to swap with <b>" + esc(schName(SCH.work.filter(function (x) { return x.id === SCH.sel.g; })[0][SCH.sel.k])) + "</b> (same game = flip home/away)." : "Tap a team, then the team it should swap places with.") + '</p>') +
     SCH.work.map(function (g) { return '<div class="sg' + (schChanged(g) ? " chg" : "") + '">' + side(g, "away") + '<span class="at">@</span>' + side(g, "home") + '</div>'; }).join("") + '</div>';
-  if (!lock) {
-    html += '<div class="row" style="flex-wrap:wrap;gap:8px;margin:-4px 0 10px"><button class="chip" onclick="schShoot()">🎯 Load Shoot Out pairs</button>' + (dirty ? '<button class="chip" onclick="schUndo()">↩️ Undo changes</button>' : '') + '</div>';
-    if (dirty) html += '<div class="card" style="border-color:var(--gold)"><div class="eyebrow gold">✏️ Changed</div>' + SCH.work.filter(schChanged).map(function (g) {
+  if (!lock && dirty) html += '<div class="card" style="border-color:var(--gold)"><div class="eyebrow gold">✏️ Changed</div>' + SCH.work.filter(schChanged).map(function (g) {
       return '<div class="kv" style="font-size:13px"><span>' + (g.away != null && g.home != null ? esc(schName(g.away)) + ' @ ' + esc(schName(g.home)) : esc(schName(g.home != null ? g.home : g.away)) + ' (bye)') + '</span></div>'; }).join("") +
       '<input id="schNote" placeholder="Why (optional, the league sees it after launch)" maxlength="200" style="margin-top:8px">' +
-      '<p style="margin-top:10px"><button class="btn" style="width:100%" id="schSave"' + (d.writes ? "" : " disabled") + ' onclick="schSave()">Save Week ' + wk + ' on ESPN</button></p></div>';
-  }
-  html += '<div class="card"><div class="eyebrow">📜 Schedule changes</div>' + (d.log.length ? d.log.slice(0, 10).map(function (l) {
-    return '<div class="kv" style="font-size:13px;align-items:flex-start"><span style="flex:1;text-align:left"><b>Wk ' + l.week + '</b> · ' + esc(l.after) + '<br><small class="muted">' + esc(oname(l.by)) + ' · ' + esc(ago(l.ts)) + (l.note ? ' · ' + esc(l.note) : '') + '</small></span><span>' + (l.espn === "done" ? "✅" : l.espn === "mismatch" ? "⚠️" : "❌") + '</span></div>'; }).join("") : '<p class="muted" style="margin:0">None yet.</p>') + '</div>';
-  box.innerHTML = html;
-  var on = box.querySelector(".schwk .chip.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+      '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" onclick="schUndo()">↩️ Undo</button><button class="btn" style="flex:1" id="schSave"' + (d.writes ? "" : " disabled") + ' onclick="schSave()">Save Week ' + wk + ' on ESPN</button></div></div>';
+  return html;
 }
 window.schGo = function (wk) { if (SCH.work.some(schChanged) && !confirm("Leave Week " + SCH.wk + " without saving?")) return; schStart(wk); schDraw(); };
 window.schUndo = function () { schStart(SCH.wk); schDraw(); };
 window.schTap = function (gid, k) {
   var s0 = SCH.sel; if (!s0) { SCH.sel = { g: gid, k: k }; schDraw(); return; }
   SCH.sel = null;
-  if (!(s0.g === gid && s0.k === k)) {
-    var a = SCH.work.filter(function (x) { return x.id === s0.g; })[0], b = SCH.work.filter(function (x) { return x.id === gid; })[0], t = a[s0.k];
-    a[s0.k] = b[k]; b[k] = t; // same game: flips home/away · another game: the two teams trade places
-  }
+  if (!(s0.g === gid && s0.k === k)) { var a = SCH.work.filter(function (x) { return x.id === s0.g; })[0], b = SCH.work.filter(function (x) { return x.id === gid; })[0], t = a[s0.k]; a[s0.k] = b[k]; b[k] = t; }
   schDraw();
 };
-// 🎯 Shoot Out → Week N: the newest Shoot Out Draft's pairs (or the one in the link), for the teams in this league; everyone else keeps
-// playing in the games left, in order. Nothing goes to ESPN until Save.
-window.schShoot = function (did) {
-  authed("drafts").then(function (r) {
-    if (!r.ok) throw new Error(r.error);
-    var x = (r.drafts || []).filter(function (d) { return d.kind === "shootout" && (did ? d.id === did : true) && (d.pairs || []).length; })[0];
-    if (!x) { toast("No Shoot Out Draft with matchups yet"); return; }
-    var wk = regWks(); if (SCH.wk !== wk && SCH.d.weeks.some(function (w) { return w.wk === wk; })) schStart(wk);
-    if (schState(SCH.wk) === "locked") { toast("Week " + SCH.wk + " is in the books"); schDraw(); return; }
-    var tOf = {}; SCH.d.teams.forEach(function (t) { if (t.owner) tOf[t.owner] = t.id; });
-    var inWk = {}; SCH.work.forEach(function (g) { [g.home, g.away].forEach(function (t) { if (t != null) inWk[t] = 1; }); });
-    var pairs = x.pairs.map(function (p) { return [tOf[p[0]], tOf[p[1]]]; }).filter(function (p) { return inWk[p[0]] && inWk[p[1]]; });
-    if (!pairs.length) { toast("None of the " + x.pairs.length + " Shoot Out matchups are between teams in this league" + (SCH.d.live ? "" : " (the test league has 4)")); return; }
-    var got = pairs.length, used = {}; pairs.forEach(function (p) { used[p[0]] = used[p[1]] = 1; });
-    var homeNow = {}; SCH.work.forEach(function (g) { if (g.home != null) homeNow[g.home] = 1; });
-    var rest = []; SCH.work.forEach(function (g) { [g.away, g.home].forEach(function (t) { if (t != null && !used[t]) rest.push(t); }); });
-    for (var i = 0; i + 1 < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
-    SCH.work.forEach(function (g, i) { var p = pairs[i]; if (!p) return; var h = homeNow[p[1]] && !homeNow[p[0]] ? p[1] : p[0]; g.home = h; g.away = h === p[0] ? p[1] : p[0]; });
-    SCH.sel = null; schDraw();
-    toast("Loaded " + (got === x.pairs.length ? "all " + got : got + " of " + x.pairs.length) + " Shoot Out matchups" + (got < x.pairs.length ? " (the rest aren't in this league)" : "") + ". Check, then Save.");
-  }).catch(function (e) { toast(e.message); });
-};
 window.schSave = function (live) {
-  var wk = SCH.wk, ch = SCH.work.filter(schChanged), btn = $("#schSave");
+  var wk = SCH.wk, btn = $("#schSave");
   if (!live && !confirm("Save Week " + wk + " on ESPN?\n\n" + SCH.work.map(function (g) { return g.away != null && g.home != null ? schName(g.away) + " @ " + schName(g.home) : schName(g.home != null ? g.home : g.away) + " (bye)"; }).join("\n"))) return;
   if (btn) { btn.disabled = true; btn.textContent = "Saving on ESPN…"; }
   var base = schWeek(wk).map(function (g) { return g.id + ":" + (g.home == null ? "-" : g.home) + ":" + (g.away == null ? "-" : g.away); });
@@ -4287,7 +4472,7 @@ window.schSave = function (live) {
     if (!r.ok) throw new Error(r.error);
     toast(r.same ? "Nothing changed" : "✓ Week " + wk + " is on ESPN (read back ✓)");
     return authed("sched").then(function (x) { if (x.ok) { SCH.d = x; schStart(wk); schDraw(); } });
-  }).catch(function (e) { toast(e.message); alert(e.message); authed("sched").then(function (x) { if (x.ok && $("#sch")) { SCH.d = x; schDraw(); } }).catch(function () {}); if (btn) { btn.disabled = false; btn.textContent = "Save Week " + wk + " on ESPN"; } });
+  }).catch(function (e) { alert(e.message); authed("sched").then(function (x) { if (x.ok && $("#sch")) { SCH.d = x; schDraw(); } }).catch(function () {}); if (btn) { btn.disabled = false; btn.textContent = "Save Week " + wk + " on ESPN"; } });
 };
 
 // ---- 🆕 What's new (RELEASES at the top of the script). Opened from your settings; each item opens its screen.

@@ -23,7 +23,7 @@ const ghFetch = (url, o) => {
 };
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 
-function makeEnv(props, espn) {
+function makeEnv(props, espn, srcOver) {
   const sheets = {}, mails = [], cache = {}, alerts = [];
   const mkSheet = (name) => ({ name, rows: [], appendRow(r) { this.rows.push(r); }, setFrozenRows() {}, deleteRow(i) { this.rows.splice(i - 1, 1); },
     getRange(r, c, nr, nc) { const s = this; return { setValues(v) { v.forEach((vr, j) => { const row = (s.rows[r - 1 + j] || []).slice(); vr.forEach((x, i) => { row[c - 1 + i] = x; }); s.rows[r - 1 + j] = row; }); } }; },
@@ -56,7 +56,7 @@ function makeEnv(props, espn) {
       fetchAll: reqs => reqs.map(r => { const t = M.doPost({ postData: { contents: r.payload } }).t; return { getResponseCode: () => 200, getContentText: () => t }; }) }
   };
   const M = {};
-  new Function(...Object.keys(G), "M", src)(...Object.values(G), M);
+  new Function(...Object.keys(G), "M", srcOver || src)(...Object.values(G), M);
   const out = r => JSON.parse(r.t);
   return { M, sheets, mails, alerts, props, cache, bust: () => Object.keys(cache).filter(k => /^[gr]:/.test(k)).forEach(k => delete cache[k]), get: p => out(M.doGet({ parameter: p })), post: b => out(M.doPost({ postData: { contents: JSON.stringify(b) } })) };
 }
@@ -921,6 +921,61 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(tab.length === 3 && tab[1][7] === "done" && tab[2][7] === "mismatch" && w.sheets.EspnLog.rows.filter(x => x[2] === "schedule").length === 3, "every save on the Schedule tab + every write in the ESPN log");
   ok(!(w.sheets.Chat && w.sheets.Chat.rows.some(x => /schedule change/.test(x[4]))), "test league: nothing posted to league chat");
   ok(w.post({ action: "sched", token: wm }).log.length === 2, "the desk shows the change history");
+}
+
+// 6z2 · 📅 Season plan (mod_sched): the app's own generator (index.html <seasonGen>) → plansave (rule check) → Joe approves → planwrite
+{
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const genSrc = html.slice(html.indexOf("// <seasonGen>"), html.indexOf("// </seasonGen>"));
+  const seasonGen = new Function(genSrc + "\nreturn seasonGen;")();
+  const SEED = [["reilly","Reeling RaMPaGe"],["murello","Bad Attitude Gang"],["farrington","Farrington's FREELANCERS"],["glen","Fluff Muffins"],["chappie","BlaKK BoCCes"],["sikora","The Gunz"],
+    ["hoosier","Hoosier's Dynamos"],["patel","Cheater's Streakers"],["salerno","Ween's Machine"],["moyer","Kimble's Finast"],["bucher","Los Beasters Big Sky"],["smith","Tijuana Trojans"]];
+  const divs = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]].map(d => d.map(i => SEED[i][0]));
+  let okAll = true; for (let k = 0; k < 40; k++) { if (!seasonGen(divs, k % 2 ? "wk4" : "shootout")) okAll = false; }
+  ok(okAll, "the app's generator builds a season every time (40 tries, both formats)");
+  const g = seasonGen(divs, "shootout");
+  // a 12-team league = the real SPL at launch: WRITE_LEAGUE = READ_LEAGUE, live mode
+  const live = src.replace("var WRITE_LEAGUE = 1722387564;", "var WRITE_LEAGUE = 19583;").replace('var TRADE_MODE = "test";', 'var TRADE_MODE = "live";');
+  const S = []; let id = 100, finalW1 = false; const posts = [];
+  for (let wk = 1; wk <= 14; wk++) for (let i = 0; i < 6; i++) S.push({ id: id++, matchupPeriodId: wk, winner: "UNDECIDED", playoffTierType: "NONE", home: { teamId: i + 1 }, away: { teamId: i + 7 } });
+  const mock = (url, o) => {
+    const res = (code, b) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(b) });
+    if (o && o.method === "post") { ok(/leagues\/19583\/schedule$/.test(url), "season write → /schedule"); const b = JSON.parse(o.payload); posts.push(b);
+      b.forEach(r => { const x = S.find(y => y.id === r.id); x.home = r.home; x.away = r.away; }); return res(200, {}); }
+    if (finalW1) S.filter(x => x.matchupPeriodId === 1).forEach(x => { x.winner = "HOME"; });
+    return res(200, { scoringPeriodId: 1, status: { currentMatchupPeriod: 1 }, settings: { name: "SPL", scheduleSettings: { matchupPeriodCount: 14 } },
+      teams: SEED.map((t, i) => ({ id: i + 1, name: t[1], owners: ["{O" + i + "}"], record: { overall: {} }, roster: { entries: [] } })), schedule: JSON.parse(JSON.stringify(S)) });
+  };
+  const w = makeEnv({ ESPN_S2: "abc", SWID: "XYZ", ESPN_WRITES: "on" }, mock, live);
+  w.M.menuCheck(); const mp = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(w.alerts[0]) || [])[1];
+  const wm = w.post({ action: "login", pin: mp }).token;
+  const wj = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "reilly" }).phrase }).token;
+  const ws = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "smith" }).phrase }).token;
+  let d = w.post({ action: "sched", token: wm });
+  ok(d.ok && d.ready.ok === true && d.plans.length === 0, "12-team league, nothing played: ready for a season write");
+  ok(w.post({ action: "plansave", token: ws, season: 2026, fmt: "shootout", divs, weeks: g.weeks }).ok === false, "only the commish desk keeps a plan");
+  const broken = JSON.parse(JSON.stringify(g.weeks)); broken[5][0] = [broken[5][0][0], broken[5][1][0]];
+  ok(/twice|bad game/.test(w.post({ action: "plansave", token: wm, season: 2026, fmt: "shootout", divs, weeks: broken }).error), "the backend's rule check refuses a broken season");
+  const noDiv = JSON.parse(JSON.stringify(g.weeks)); noDiv.pop(); noDiv.push(g.weeks[0]);
+  ok(/should meet twice|never plays/.test(w.post({ action: "plansave", token: wm, season: 2026, fmt: "shootout", divs, weeks: noDiv }).error || ""), "…and one that breaks the division rule");
+  let r = w.post({ action: "plansave", token: wm, season: 2026, fmt: "shootout", divs, weeks: g.weeks });
+  ok(r.ok && r.plans[0].status === "draft", "Mike keeps the generated season → waits on Joe");
+  ok(/approves it first/.test(w.post({ action: "planwrite", token: wm, pid: r.pid }).error), "no ESPN write before Joe's OK");
+  r = w.post({ action: "planok", token: wj, pid: r.pid }); ok(r.ok && r.plans[0].status === "approved" && r.plans[0].approvedBy === "reilly", "Joe approves");
+  const pid = r.plans[0].pid;
+  ok(w.mails.some(m => /Joe approved the 2026 schedule/.test(m.s)), "ops hears Joe approved it");
+  r = w.post({ action: "planwrite", token: wj, pid });
+  ok(r.ok && r.plans[0].status === "written" && posts.length === 1 && posts[0].length > 0, "one ESPN call writes the season (" + (r.changed || 0) + " games changed), read back ✓");
+  const tOf = {}; SEED.forEach((t, i) => { tOf[t[0]] = i + 1; });
+  ok(g.weeks.every((wk, i) => wk.every(p => S.some(x => x.matchupPeriodId === i + 1 && x.home.teamId === tOf[p[0]] && x.away.teamId === tOf[p[1]]))), "ESPN's 14 weeks now match the plan game for game, home and away");
+  ok(w.sheets.Schedule.rows.slice(-1)[0][7] === "done" && w.sheets.Chat.rows.some(x => /2026 schedule is set/.test(x[4])), "Schedule tab row + one league chat line (live)");
+  ok(/Already on ESPN/.test(w.post({ action: "planwrite", token: wj, pid }).error), "a written season can't be sent twice");
+  finalW1 = true; d = w.post({ action: "sched", token: wm });
+  ok(d.ready.ok === false && /started/.test(d.ready.why), "once a game is final, season writes are closed (preseason only)");
+  // test league (4 teams): plans can be built and approved, but ESPN can't take a 12-team season
+  const t = makeEnv({ ESPN_S2: "abc", SWID: "XYZ", ESPN_WRITES: "on" }, (u) => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ status: { currentMatchupPeriod: 13 }, settings: {}, teams: [1, 2, 3, 4].map(i => ({ id: i, name: "T" + i, owners: [] })), schedule: [] }) }));
+  t.M.menuCheck(); const tm = t.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(t.alerts[0]) || [])[1] }).token;
+  ok(/4 teams/.test(t.post({ action: "sched", token: tm }).ready.why), "test league: says why a season write can't go there");
 }
 
 // 7 · size limit for the loader cache

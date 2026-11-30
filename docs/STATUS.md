@@ -1,13 +1,16 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.37.0 🗓️ schedule editor → ESPN + 🆕 New tags/What's new + 🏷️ version control; 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.39.0 📅 season schedule builder (preseason, Joe approves, one write) + 🎯 Shoot Out / 🏆 playoff weeks; v0.37.0 🗓️ schedule editor → ESPN + 🆕 New tags/What's new + 🏷️ version control; 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
-- **🗓️ Schedule demo (v0.37.0, backend v0.32.0), ready to try on the test league.** 🛠️ Ops desk → 🏈 Test league → writes on (if off) →
-  🗓️ Schedule → Open → Week 14 → tap Mike, tap Glen → Save. First real ESPN `/schedule` swap: ✅ in the 📜 Schedule changes list = proven
-  (also in 📜 Every ESPN write). ❌ "ESPN refused" = nothing changed; then capture ESPN's own Edit Schedule save once on a computer and Claude
-  pins it. Joe sees the same section on his desk with a gold **NEW** tag. Shoot Out: a finished Shoot Out room has "🗓️ Set Week 14 on ESPN".
+- **🗓️ Schedule = once a year + two in-season fixes (v0.39.0, backend v0.33.0; Mike: "a one-time load at the start of the year").**
+  📅 Season: the app builds the regular season from the divisions (SPL's 2023–25 template), 🎲 shuffle, keep it → Joe approves → 🏈 Write it to
+  ESPN (all 14 weeks, one call, read back). Write unlocks only on a 12-team league before any game is final, so the real test is ESPN's 2027
+  rollover; today it's build/review/approve. 🎯 Shoot Out (Week 14 from the Shoot Out Draft) and 🏆 Playoffs (SPL seeds, Seed 3 / Seed 1 picks)
+  fill a week and Save it. **Mike, to prove the ESPN call now:** test league writes on → 🗓️ Schedule → ✏️ One week → Week 14 → tap Mike, tap
+  Glen → Save: ✅ in 📜 Schedule writes = proven. ❌ = nothing changed; capture ESPN's own Edit Schedule save once and Claude pins it.
+  **Joe:** the special week (🎯 Week 14 Shoot Out vs 🎲 Week 4 random) follows his `shoot_out` answer; the builder has both.
 - **🏷️ Versions from now on:** every ship raises APP_VERSION / VERSION (CI fails it otherwise) and gets a git tag + GitHub Release
   (Releases tab on the repo). First run of the new release robot tags v0.37.0 + backend-v0.32.0.
 - **📋 Joe answered (11/29, 10:22 PM), all 4 yes:** trade process ✅ (72 h off-season review = already the app) · ESPN writes ✅ "make Mike co-commish" ·
@@ -48,6 +51,20 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-11-29 · v0.39.0 (backend v0.33.0) · 📅 **Season schedule builder; the schedule is a preseason load, not week-by-week** (Mike: "a one-time
+  load at the start of the year… based on the divisions… spaced out appropriately… Joe overlooks and approves… go ahead write it to ESPN… then a
+  one-time adjustment on the Shoot Out week… and the playoffs"). Template read from SPL_Matchups 2023–25: Weeks 1–3 = division round-robin
+  (third man plays cross-division), last 3 regular weeks = the second round-robin, every non-division pair once; Shoot Out era: Weeks 4–10
+  cross, 14 = Shoot Out; after the July 2025 vote: Week 4 random cross-division, 5–11 cross, 12–14 division. App generator `seasonGen`
+  (randomized backtracking, ~1 ms, never failed in 300 tries; home 6–8, no back-to-back opponent). 🗓️ Schedule now has four modes:
+  📅 Season (divisions from the LIVE_SEASON Divisional Draft, else this season's; special-week choice; checks ✅; by week with ⚔️ division
+  games, or one owner's season; 🎲 Shuffle → 📨 Keep (emails Joe) → ✅ Approve / ↩️ → 🏈 Write), 🎯 Shoot Out (Week 14 + Load matchups),
+  🏆 Playoffs (SPL seeds from the app's table; Week 15 Seed 3 picks among 4–6, Week 16 Seed 1 picks among Seed 2 + the Week 15 winners;
+  loads the week), ✏️ One week (the v0.37 editor, now the fallback). Backend: SchedPlans tab, actions `plansave` (rule check: 4×3 divisions,
+  14 weeks × 6 games, division rivals exactly twice, everyone else ≥ once), `planok`, `planwrite` (approved + ESPN season = plan season +
+  12 owners mapped + nothing final; keeps ESPN game ids where the pair already meets; one call via the shared `schedPush_` shape ladder; reads
+  back every week; live: league chat line + robot re-pull). `sched` read adds `plans`, `ready`. Smoke +17 (incl. the app's own generator
+  against the backend check, and a full 12-team launch-mode write). RELEASES 0.39.0 (NEW: "📅 Build the season's schedule"). SW `splhq-v130`.
 - 2026-11-29 · v0.38.1 · ⚔️ **Match → rivalry link is a real button** (Mike: the tiny › wasn't obviously tappable). The "All-time series" line under your game is now a blue-bordered card: rivalry personality badge + name, "All-time · Mike 20–18", and a solid **RIVALRY ›** pill; whole card taps through to the rivalry page. SW `splhq-v129`. Checked at 390 + 1440.
 - 2026-11-29 · v0.38.0 · ⚔️ **Rivalry cast replaces the A–D grade** (Mike: "more fun, wittier"). Every rivalry gets a personality from its history,
   read from your side, first match wins: 🩸 Blood Feud (30+ games, within 3) · 🦃 Thanksgiving Uncle (30+ games, one-sided) · 🎄 December Daddy
