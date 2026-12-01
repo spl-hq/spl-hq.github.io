@@ -1,5 +1,5 @@
 # SPL_Matchups.csv  --  GOLD (robot-written by tools/pull_history.py from ESPN league 19583; re-run to refresh).
-# Pulled 2026-12-01T00:09Z. One row per game; byes and unplayed games skipped.
+# Pulled 2026-12-01T12:20Z. One row per game; byes and unplayed games skipped.
 # playoff_tier: NONE = regular season, WINNERS_BRACKET = playoffs, others = consolation. owner_id blank = unresolved (see report).
 season,week,playoff_tier,home_owner,home_team,home_pts,away_owner,away_team,away_pts,winner,source
 2006,1,NONE,moyer,Kimble's Finast,106.8,chappie,Happiest Slappies,55.0,HOME,espn-leagueHistory
@@ -1799,9 +1799,9 @@ season,week,playoff_tier,home_owner,home_team,home_pts,away_owner,away_team,away
 2026,11,NONE,murello,Bad Attitude Gang,98.1,sikora,The Gunz,113.2,AWAY,espn-season
 2026,11,NONE,patel,Cheater's Streakers,158.9,reilly,Reilly's RaMPaGe,96.5,HOME,espn-season
 2026,11,NONE,smith,Tijuana Trojans,121.8,moyer,Kimble's Finast,108.8,HOME,espn-season
-2026,12,NONE,glen,Fluff Muffins,129.8,patel,Cheater's Streakers,158.0,UNDECIDED,espn-season
-2026,12,NONE,moyer,Kimble's Finast,102.1,hoosier,Hoosier's Dynamos,104.8,UNDECIDED,espn-season
-2026,12,NONE,murello,Bad Attitude Gang,102.4,farrington,Farrington's FREELANCERS,106.2,UNDECIDED,espn-season
-2026,12,NONE,salerno,Ween's Machine,135.2,reilly,Reilly's RaMPaGe,142.8,UNDECIDED,espn-season
-2026,12,NONE,sikora,The Gunz,79.1,chappie,BlaKK BoCCes,117.8,UNDECIDED,espn-season
-2026,12,NONE,smith,Tijuana Trojans,114.1,bucher,Los Beasters Big Sky,69.4,UNDECIDED,espn-season
+2026,12,NONE,glen,Fluff Muffins,129.8,patel,Cheater's Streakers,158.0,AWAY,espn-season
+2026,12,NONE,moyer,Kimble's Finast,130.8,hoosier,Hoosier's Dynamos,146.8,AWAY,espn-season
+2026,12,NONE,murello,Bad Attitude Gang,113.1,farrington,Farrington's FREELANCERS,106.2,HOME,espn-season
+2026,12,NONE,salerno,Ween's Machine,135.2,reilly,Reilly's RaMPaGe,142.8,AWAY,espn-season
+2026,12,NONE,sikora,The Gunz,79.1,chappie,BlaKK BoCCes,119.7,AWAY,espn-season
+2026,12,NONE,smith,Tijuana Trojans,114.1,bucher,Los Beasters Big Sky,95.3,HOME,espn-season

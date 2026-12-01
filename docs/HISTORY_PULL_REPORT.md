@@ -1,4 +1,4 @@
-# ESPN history pull · 2026-12-01T00:09Z
+# ESPN history pull · 2026-12-01T12:20Z
 
 1803 games total.
 
@@ -32,7 +32,7 @@
 - 2002: no data (HTTP 404)
 - 2001: no data (HTTP 404)
 - 2000: no data (HTTP 404)
-- Schedule: 18 undecided games in 2026 (current week 12)
+- Schedule: 12 undecided games in 2026 (current week 13)
 
 ## Unresolved teams (owner_id left blank)
 - none
