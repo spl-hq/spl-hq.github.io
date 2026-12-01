@@ -1,11 +1,11 @@
 {
- "at": "2026-12-01T11:19+00:00",
+ "at": "2026-12-01T15:19+00:00",
  "votes": 0,
  "keeperDecls": 0,
  "signingDay": [],
  "drafts": 0,
  "mode": "test",
- "backend": "0.33.0",
+ "backend": "0.34.0",
  "trades": 2,
  "picks": 204,
  "rules": {
