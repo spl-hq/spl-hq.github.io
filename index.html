@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.40.2"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.40.3"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.40.3", d: "2026-12-01", items: [] },
   { v: "0.40.2", d: "2026-11-30", items: [] },
   { v: "0.40.1", d: "2026-11-29", items: [] },
   { v: "0.40.0", d: "2026-11-29", items: [
@@ -3626,7 +3627,7 @@ var SERIES = {
 var TRAYS = { hl: ["🔥", "😂", "🤯", "🤡", "💀"], aw: ["🏆", "🧠", "🔥", "😬", "👏"], race: ["📈", "😤", "🙏", "👀", "🔥"], sc: ["🔥", "😱", "🥱", "👏", "🤡"],
   wire: ["💸", "🤑", "🤡", "👀", "🔥"], riv: ["🔥", "😤", "😂", "👀", "💀"], hist: ["👀", "😂", "🔥", "🤯", "🫡"] };
 var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, league: 4, play: 2, vault: 6 }, GROUP_ORD = { you: 0, league: 1, play: 2, vault: 3 };
-// Drops (ET), counted from the Tuesday after the week's games, 7 AM (the 6:17 robots have landed): 🗞️ Edition Tue 7 AM · 🎯 Play Tue 5 PM ·
+// Drops (ET), counted from the Tuesday after the week's games, 7 AM (the 5:17 robots have landed): 🗞️ Edition Tue 7 AM · 🎯 Play Tue 5 PM ·
 // 🗄️ Vault Wed 7 AM · ⏭️ Preview Thu 5 PM. Instant cards (offers, chat, trades, live games, drafts, key dates) go out when they happen.
 var DROP_H = { ed: 0, play: 10, vault: 24, prev: 58 };
 function nowMs() { return Number(store("now")) || Date.now(); } // testers pin "now" with localStorage spl_now (ms)
@@ -5249,10 +5250,25 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
       if (auto && !busyTyping()) location.reload(); else show(); }).catch(function () {});
   }
   btn.onclick = function () { location.reload(); };
+  // 🗞️ Data check (Mike 12/1: Tuesday's cards were missing on the first open). league-data.js is served cached-first, so a phone opened right
+  // after the Tuesday robots shows last week until its next open. Compare this copy's build stamp with a fresh one; newer → store it for
+  // the service worker and reload (or the pill), same rules as a new app version.
+  var dataLast = 0;
+  function dataCheck(auto) {
+    if (ready || Date.now() - dataLast < 6e4) return; dataLast = Date.now();
+    var mineGen = (window.LEAGUE_DATA || {}).generated || "", url = new URL("league-data.js", location.href).href;
+    fetch(url + "?u=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (txt) {
+      var m = /"generated":"([^"]+)"/.exec(txt || ""); if (!m || !mineGen || m[1] <= mineGen) return;
+      var put = window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^splhq-/.test(k); }).map(function (k) {
+        return caches.open(k).then(function (c) { return c.put(url, new Response(txt, { headers: { "Content-Type": "application/javascript" } })); }); })); }) : Promise.resolve();
+      put.catch(function () {}).then(function () { if (auto && !busyTyping()) location.reload(); else show(); });
+    }).catch(function () {});
+  }
+  setTimeout(function () { dataCheck(!document.hidden); }, 1500);
   setTimeout(function () { check(false); }, 4000);
-  setInterval(function () { if (!document.hidden) check(false); }, 6e5);
+  setInterval(function () { if (!document.hidden) { check(false); dataCheck(false); } }, 6e5);
   document.addEventListener("visibilitychange", function () { if (document.hidden) { hiddenAt = Date.now(); return; }
-    var away = hiddenAt && Date.now() - hiddenAt >= 6e5; if (away) last = 0; check(away); });
+    var away = hiddenAt && Date.now() - hiddenAt >= 6e5; if (away) { last = 0; dataLast = 0; } check(away); dataCheck(away); });
   window._updShow = show; // tests
 })();
 </script>

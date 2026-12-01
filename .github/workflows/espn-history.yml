@@ -6,7 +6,7 @@ on:
   # Automated upkeep (Mike 11/25): Tuesday morning adds last week's finals; Wednesday is a backstop
   # (GitHub schedules can run hours late). Re-running is safe: the file is rebuilt from ESPN each time.
   schedule:
-    - cron: "17 11 * * *"   # daily (WS4): keeps data/SPL_Schedule.csv current for the Up next card (Shoot Out + playoff pairings land mid-week)
+    - cron: "17 10 * * *"   # daily 5:17 AM ET (Mike 12/1: an hour of slack before the Tue 7 AM turnover; the watchdog backs it up by ~6:20) (WS4): keeps data/SPL_Schedule.csv current for the Up next card (Shoot Out + playoff pairings land mid-week)
   push:
     branches: [main]
     paths: [".github/workflows/espn-history.yml", "tools/pull_history.py"]

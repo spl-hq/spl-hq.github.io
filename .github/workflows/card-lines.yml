@@ -12,7 +12,7 @@ on:
     workflows: ["ESPN history pull"]
     types: [completed]
   schedule:
-    - cron: "7 12 * * 2"
+    - cron: "7 11 * * 2"
   push:
     branches: [main]
     paths: [".github/workflows/card-lines.yml", "tools/card_lines.py"]

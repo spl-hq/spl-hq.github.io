@@ -51,6 +51,12 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-01 · v0.40.3 (backend v0.33.1) · 🗞️ **Tuesday cards landed late + phones showed last week on the first open** (Mike, 7:34 AM: "why hasn't
+  the league flipped over"). Cause: GitHub skipped the 6:17 AM ESPN history pull again; the watchdog's Tuesday must-run only counted it missed at
+  6:48, so the next hourly tick (7:19) ran it: Week 12 finals + card lines were live at ~7:21, after the 7 AM turnover. Then league-data.js is
+  cached-first, so the first open after that still showed Week 11. Fixes: ① history pull moves to 5:17 AM ET (`17 10 * * *`), watchdog anchor
+  10.3 UTC → a skipped run is caught by the ~6:19 tick, before 7 ② card-lines fallback cron 6:07 AM Tue ③ the app's update check also compares
+  league-data.js's `generated` stamp (on open, coming back, every 10 min): newer → stored in the SW cache + reload (pill if typing). SW `splhq-v134`.
 - 2026-11-30 · v0.40.2 · 🧹 **No 🏈 bullets on trade players** (Mike: "get those out of there"). Trade sides (Home done-deal cards, trade screens) list players with no emoji; the hidden `.pe` span and its CSS are gone. SW `splhq-v133`. Checked at 390 + 1440.
 - 2026-11-29 · ops · 🎥 **ESPN team-rename call captured** (Mike in Chrome, Claude recording, test league): `POST …/teams` `[{"id","name"}]` → 200, twice (Al test → Al test 2 → back). Our 11/26 "refused" was a wrong guess (PUT). Divisions: ESPN locks them once a league has drafted, so they're captured preseason 2027 (order: Divisional Draft → divisions on ESPN → season schedule → SPL Draft load). `docs/ESPN_CAPABILITIES.md` updated.
 - 2026-11-29 · ops · ✅ **ESPN schedule write proven** (Mike, 11:23 PM): from the app (🗓️ Schedule → ✏️ One week → Week 14, Mike ⇄ Glen → Save) the test league's Week 14 became Mike @ Al · Glenn @ Joe; read back ✓ and ESPN's own League Schedule page shows it. First try, shape `min` (MAFFL's rows). LM Tools menu inventoried in `docs/ESPN_CAPABILITIES.md`: "Edit Teams and Divisions" exists, so divisions are capturable (next).
