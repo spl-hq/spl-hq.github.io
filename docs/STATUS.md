@@ -51,6 +51,12 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-01 · v0.42.1 (backend v0.34.2) · 🚦 **"The league server is busy" storm** (Mike's screenshot on the Ops desk Q&A). Every write waits for the one
+  script lock and gave up after 10 s. Most likely holder: the hourly checks (`ops_tick_`: GitHub, ESPN, Pages, the backup email) held the lock the whole
+  run, though nothing in them needs it. **Fixes:** ① the tick no longer takes the script lock (one at a time via a cache flag `tickrun`) ② `votesTick_` +
+  `tradeTick_` (run on every votes/trades read from every phone) only take the lock when a vote or trade is actually due ③ writes wait up to 20 s
+  ④ the app retries a busy write twice, quietly (busy = never ran, so safe), before the toast ⑤ 🔎 **who held it:** every lock holder stamps itself
+  (`lockMark_`), and a write that still gives up logs `busy` in the Log tab ("… lock held by X for N s", max 1/min). If it comes back, that line names it.
 - 2026-12-01 · v0.42.0 · 📝 **2027 constitution Draft 1 in the app** (Mike: "yes, proceed"). League → Constitution → **📝 2027 draft** tab, Joe +
   Mike only (`canDraft27`): intro card (counts + button to the desk), every section with a badge (Unchanged · New for 2027 · ⏳ Joe's call), its
   note, **NEW** tags on changed rules and **Was:** what 2023 said. Gold moved to `data/SPL_Constitution_2027_Draft.md` (rulebook format + statuses

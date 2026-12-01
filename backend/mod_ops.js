@@ -201,14 +201,16 @@ function alert_(p) {
 
 // The hourly robot. by = "trigger" (Apps Script trigger on tick) or "lazy" (riding a health ping when the trigger is missing).
 function ops_tick_(by) {
-  var lock = LockService.getScriptLock(); if (lock.tryLock && !lock.tryLock(1000)) return { ok: false, busy: true };
+  // 🚦 12/1: no script lock here any more. The checks are slow outside calls (GitHub, ESPN, Pages, the backup email) and held every owner's
+  // writes behind them; nothing in them needs the lock (props + Log appends only). One tick at a time via a cache flag instead.
+  var c = CacheService.getScriptCache(); if (c.get("tickrun")) return { ok: false, busy: true }; c.put("tickrun", by, 360);
   try {
     setProp_("OPS_TICK", JSON.stringify({ at: new Date().toISOString(), by: by }));
     var B0 = jsonProp_("OPS_BACKUP", {}), b0 = B0.at, f0 = B0.failedAt;
     var R = robots_(true), ran = watchdog_(R), B = backup_(false), P = pages_(), K = cookie_(), S = sheetSize_(), H = health_(false), p = problems_(R, B, P, K, S, H);
     alert_(p);
     return { ok: true, ran: ran, backup: B.error && B.failedAt !== f0 ? "err" : B.at === b0 ? "skip" : B.sentAt === B.at ? "sent" : "same", problems: Object.keys(p).map(function (k) { return p[k]; }) };
-  } finally { try { lock.releaseLock(); } catch (e) {} }
+  } finally { try { c.remove("tickrun"); } catch (e) {} }
 }
 // 📓 Tick journal (Mike 11/28: "what did it do each run"): one compact line per tick, newest first, ~1.5 days. Script property (9 KB cap).
 function tickJournal_(by, o, extra) {

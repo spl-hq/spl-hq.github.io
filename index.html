@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.1", d: "2026-12-01", items: [] },
   { v: "0.42.0", d: "2026-12-01", items: [
     { id: "draft27", who: "desk", t: "📝 2027 constitution, Draft 1", s: "The 2023 constitution rewritten around the app: what's new, what it was, and what's waiting on Joe. League → Constitution → 📝 2027 draft.", go: "rules" }] },
   { v: "0.41.1", d: "2026-12-01", items: [] },
@@ -792,9 +793,14 @@ function deskTop(which) {
   return '<div class="hscroll" style="margin-bottom:4px">' + pill("ops", "🛠️ Ops desk") + pill("desk", "📥 Commish (Joe)" + (joeN() ? ' <span class="st confirm">' + joeN() + '</span>' : '')) + pill("usage", "👀 Usage") + '</div>' +
     '<h2>' + ({ ops: "🛠️ Ops desk", desk: "📥 Commish desk · Joe's view", usage: "👀 Usage" })[which] + '</h2>';
 }
-function authed(action, body) {
+function authed(action, body, tries) {
   body = body || {}; body.token = store("token");
-  return api(action, body).then(function (r) { if (r && r.auth) { signOut(true); throw new Error("Please sign in again."); } return r; });
+  return api(action, body).then(function (r) {
+    if (r && r.auth) { signOut(true); throw new Error("Please sign in again."); }
+    // 🚦 busy = the server never ran it (it waited 20 s for the lock), so trying again is safe: twice more, quietly, before the toast (Mike 12/1).
+    if (r && r.busy && (tries || 0) < 2 && action !== "homemark") return new Promise(function (ok) { setTimeout(ok, 2500 + Math.random() * 2000); }).then(function () { return authed(action, body, (tries || 0) + 1); });
+    return r;
+  });
 }
 function setMe(r) { ME = r.me; if (typeof r.review === "number") ME.review = r.review; if (r.joeDesk !== undefined) ME.joeDesk = r.joeDesk; if (Array.isArray(r.questions)) { ACTIVE_Q = r.questions; store("qs", ACTIVE_Q); } store("me", ME); if (r.myAnswers) MY = r.myAnswers; if (r.handles) setHandles(r.handles); paintMe(); }
 function signOut(quiet) { uvEnd(); uvFlush(true); store("uq", null); UV.opened = 0; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("spl_c_") === 0) localStorage.removeItem(k); }); } catch (e) {} store("token", null); store("me", null); ME = null; MY = {}; paintMe(); if (!quiet) { toast("Signed out"); go("home"); } }

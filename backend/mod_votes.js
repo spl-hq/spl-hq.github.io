@@ -91,7 +91,8 @@ function announceVote_(m) {
 }
 // Hourly tick + every votes read: votes past their close get their result written once, and the league is told.
 function votesTick_() {
-  var lock = LockService.getScriptLock(); if (lock.tryLock && !lock.tryLock(2000)) return 0;
+  if (!rows_("Matters").some(function (m) { return m.status === "open" && Date.now() >= new Date(m.closes).getTime(); })) return 0; // 🚦 nothing due: no lock
+  var lock = LockService.getScriptLock(); if (lock.tryLock && !lock.tryLock(2000)) return 0; lockMark_("votes tick", "");
   var n = 0;
   try {
     rows_("Matters").forEach(function (m, i) {

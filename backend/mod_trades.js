@@ -204,7 +204,8 @@ function tradeVeto_(me, b) {
 }
 // Review over → process. If a side is now over the roster limit (a pickup since), the trade holds until that owner picks a drop (tradeDrops_).
 function tradeTick_() {
-  var lock = LockService.getScriptLock(); if (lock.tryLock && !lock.tryLock(2000)) return 0;
+  if (!offers_().some(function (r) { return r.status === "ACCEPTED" && Date.now() >= reviewEnds_(r) && !draftDay_(r); })) return 0; // 🚦 nothing due: no lock
+  var lock = LockService.getScriptLock(); if (lock.tryLock && !lock.tryLock(2000)) return 0; lockMark_("trade review tick", "");
   var n = 0, review = { owner: "review", name: "the review" };
   try {
     offers_().forEach(function (r, i) {

@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.34.1";
+var VERSION = "0.34.2";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -83,12 +83,12 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   var lock = null;
   try {
-    if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
+    if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(20000); lockMark_("login", "?"); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
     if (b.action === "passreq") return json(passReq_(b)); // 🔑 asked from the sign-in screen, no token (mod_board: rate-limited, known owners only)
     var me = auth_(b.token) || botAuth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
     if (me._bot) { var gate = botGate_(b); if (gate) return json({ ok: false, error: gate }); QUIET_ = true; BOT_T0_ = T0_; } // 🎭 rehearsal bots (mod_rehearse)
     if (WRITES[b.action] && !me._bot && !rate_(me.owner)) return json({ ok: false, error: "Slow down a little: too many sends this hour." });
-    if (!READS[b.action]) { lock = LockService.getScriptLock(); LATER_ = []; var tl = Date.now(); try { lock.waitLock(10000); LW_ = Date.now() - tl; } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
+    if (!READS[b.action]) { lock = LockService.getScriptLock(); LATER_ = []; var tl = Date.now(); try { lock.waitLock(20000); LW_ = Date.now() - tl; lockMark_(b.action, me.owner); } catch (x) { lock = null; busyLog_(b.action, me.owner, Date.now() - tl); return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
     var desk = isRole_(me, "commish") || isRole_(me, "ops");
     switch (b.action) {
       case "me":       return json({ ok: true, me: pub_(me), myAnswers: myAnswers_(me.owner), tour: tourStampOf_(me.owner), handles: handles_(), phase: phase_(), review: reviewCount_(me), questions: desk ? openQs_() : [], joeDesk: isRole_(me, "ops") ? joeDesk_() : null });
@@ -257,6 +257,15 @@ function setRow_(name, idx, obj) { // idx = 0-based data row (row idx+2 in the S
 function safe_(s) { s = String(s == null ? "" : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function clip_(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n); }
 function append_(name, row) { memoSet_(name, null, row); sheet_(name).appendRow(row.map(function (v) { return typeof v === "string" ? safe_(v) : v; })); }
+// 🚦 Who holds the script lock (Mike 12/1: "getting a ton" of "server is busy"). Every holder stamps itself in the cache; a write that
+// gives up after 20 s logs what it waited behind (Log kind "busy", at most one a minute), so the Ops desk Log names the culprit.
+function lockMark_(what, who) { try { CacheService.getScriptCache().put("lockh", JSON.stringify({ what: what, who: who || "", at: Date.now() }), 600); } catch (e) {} }
+function busyLog_(action, who, waited) {
+  try { var c = CacheService.getScriptCache(); if (c.get("busylog")) return; c.put("busylog", "1", 60);
+    var h = JSON.parse(c.get("lockh") || "null");
+    append_("Log", [new Date(), "busy", clip_(who + " " + action + " gave up after " + Math.round(waited / 1000) + " s · lock held by " + (h ? h.what + (h.who ? " (" + h.who + ")" : "") + " for " + Math.round((Date.now() - h.at) / 1000) + " s" : "unknown"), 500)]);
+  } catch (e) {}
+}
 function log_(kind, detail) { try { later_("Log", [new Date(), kind, clip_(detail, 500)]); } catch (e) {} }
 // ⚡ Appends nothing in this request reads back (Log lines, HQ chat posts) wait until the write lock is released (doPost → runLater_),
 // so the next owner's pick isn't queued behind them. appendRow is safe without the lock. Outside a locked write: written right away.
