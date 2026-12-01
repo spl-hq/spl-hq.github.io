@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.41.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.41.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.41.1", d: "2026-12-01", items: [] },
   { v: "0.41.0", d: "2026-12-01", items: [
     { id: "nudge", who: "ops", t: "📨 Desk nudge", s: "Email Joe what's waiting on his desk, with a button straight to each and what's new since he was in. Preview it first; an optional auto nudge sends it by itself when things sit.", go: "ops" }] },
   { v: "0.40.3", d: "2026-12-01", items: [] },
@@ -5220,6 +5221,7 @@ function ndBody(d) {
     '<div class="kv"><span>Last in the app</span><b>' + (d.lastIn ? ago(d.lastIn) : "not yet") + '</b></div>' +
     '<div class="kv"><span>Waiting on him</span><b>' + (bits.length ? bits.join(" · ") : "nothing") + '</b></div>' +
     '<div class="kv"><span>New since then</span><b>' + news.length + '</b></div>' +
+    '<div class="kv"><span>CC</span><b>' + (d.cc ? esc(d.cc) : "nobody (add your email in Settings)") + '</b></div>' +
     '<div class="kv"><span>Last nudge</span><b>' + (last ? ago(last.at) + (last.how === "auto" ? " (🤖)" : "") : "never") + '</b></div>' +
     '<label style="display:block;margin-top:10px"><small class="muted" style="display:block">His email' + (d.email ? " (from his Settings)" : ": he hasn't set one, so type it once") + '</small>' +
     '<input id="ndTo" type="email" autocomplete="off" value="' + esc(String(d.email || "").split(/[,;\s]+/)[0]) + '" placeholder="joe@…" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></label>' +

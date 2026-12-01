@@ -42,7 +42,7 @@ function makeEnv(props, espn, srcOver) {
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; },
       getAll: ks => { const o = {}; ks.forEach(k => { if (cache[k] != null) o[k] = cache[k]; }); return o; }, putAll: (o) => { Object.assign(cache, o); } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
-    MailApp: { getRemainingDailyQuota: () => 99, sendEmail: (to, s, b) => mails.push(typeof to === "object" ? { to: to.to, s: to.subject, b: to.body, att: to.attachments } : { to, s, b }) },
+    MailApp: { getRemainingDailyQuota: () => 99, sendEmail: (to, s, b) => mails.push(typeof to === "object" ? { to: to.to, s: to.subject, b: to.body, att: to.attachments, cc: to.cc, replyTo: to.replyTo } : { to, s, b }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => "spl.hq.ops@gmail.com" }) },
     ScriptApp: { getService: () => ({ getUrl: () => "https://script.google.com/macros/s/TEST/exec" }) },
     UrlFetchApp: { fetch: (url, o) => { const m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/backend\/(mod_\w+)\.js/.exec(url);
@@ -984,6 +984,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   n.M.menuCheck(); const nm = n.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(n.alerts[0]) || [])[1] }).token;
   const nj = n.post({ action: "login", pin: n.post({ action: "issue", token: nm, owner: "reilly" }).phrase }).token;
   ok(n.post({ action: "nudge", token: nj }).ok === false, "nudge: ops only");
+  n.post({ action: "savesettings", token: nm, email: "mike@example.com", notify: {} });
   let d = n.post({ action: "nudge", token: nm });
   ok(d.ok && d.owner === "reilly" && d.items.n === d.items.qs.length && d.items.qs.length > 0 && d.email === "" && d.auto === false, "nudge peek: Joe, his open questions, no email yet, auto off");
   d = n.post({ action: "nudge", token: nm, op: "preview", note: "Got 2 minutes? <b>hi</b>", news: [{ t: "📈 Series lead chart", s: "new", go: "rivalry" }] });
@@ -992,6 +993,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(/no email/.test(n.post({ action: "nudge", token: nm, op: "send" }).error) && n.mails.length === m0, "nudge send: no address on file → asks for one, nothing sent");
   d = n.post({ action: "nudge", token: nm, op: "send", to: "joe@example.com", save: true, alerts: true });
   ok(d.ok && d.sent && n.mails.length === m0 + 1 && n.mails[m0].to === "joe@example.com" && /Waiting on your desk/.test(n.mails[m0].s), "nudge sent to the typed address");
+  ok(n.mails[m0].cc === "mike@example.com" && n.mails[m0].replyTo === "mike@example.com", "Mike CC'd + reply-to on every nudge");
   d = n.post({ action: "nudge", token: nm });
   ok(d.email === "joe@example.com" && d.alertsOn === true && d.last && d.last.how === "desk", "address saved to Joe's Settings + desk alerts on + last nudge kept");
   ok(n.post({ action: "nudge", token: nm, op: "send" }).again === true && n.mails.length === m0 + 1, "a second send within hours asks first");

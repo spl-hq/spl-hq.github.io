@@ -51,6 +51,9 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-01 · v0.41.1 (backend v0.34.1) · 📨 **Mike is CC'd on every nudge** (Mike: "when any nudge goes out, make sure I'm CCed"). Every ops
+  owner's Settings email goes on CC (desk sends + 🤖 auto), sender's = reply-to; falls back to the ops inbox if none set. Card shows a CC line.
+  Joe's email entered in the Owners tab by hand (Mike gave it; Sheet only, never the repo). Mike's 3 PM try sent nothing (no `nudge` in Log).
 - 2026-12-01 · v0.41.0 (backend v0.34.0) · 📨 **Desk nudge: one email to Joe of what's waiting on his desk** (Mike: "he came in that one time
   and hasn't really shown up since… an email that showcases inbound… your ops manager has questions waiting"). New `mod_nudge.js`, ops action
   `nudge` (peek · preview · send · auto). The email (HTML, Nittany colors, plain-text twin): header "📥 4 questions from Mike", optional line

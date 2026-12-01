@@ -90,7 +90,7 @@ function nudge_(me, b) {
   b = b || {}; var o = nudgeWho_(b.owner); if (!o) return { ok: false, error: "No commish found." };
   var st = nudgeState_(), it = nudgeItems_(o), li = lastIn_(o), news = cleanNews_(b.news);
   var base = { ok: true, owner: o.owner, name: o.name, email: String(o.email || ""), alertsOn: !!notifyOf_(o).commish, lastIn: li ? li.toISOString() : "",
-    items: { qs: it.qs, trades: it.trades, ideas: it.ideas, plan: it.plan, n: it.n }, last: st.last[o.owner] || null, auto: !!st.auto,
+    items: { qs: it.qs, trades: it.trades, ideas: it.ideas, plan: it.plan, n: it.n }, cc: nudgeCc_({ to: String(o.email || "") }, me), last: st.last[o.owner] || null, auto: !!st.auto,
     desks: owners_().filter(function (x) { return isRole_(x, "commish") && !isRole_(x, "ops"); }).map(function (x) { return { owner: x.owner, name: x.name }; }) };
   if (b.op === "auto") { st.auto = !!b.on; nudgeSave_(st); log_("nudge", "auto " + (st.auto ? "on" : "off") + " by " + me.owner); base.auto = st.auto; return base; }
   if (!b.op || b.op === "peek") return base;
@@ -102,13 +102,23 @@ function nudge_(me, b) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { ok: false, error: o.email ? "That email doesn't look right." : o.name + " has no email in his Settings yet. Type it in first." };
   var prev = st.last[o.owner]; if (prev && !b.again && (Date.now() - new Date(prev.at).getTime()) / 36e5 < NUDGE_GAP_H) return { ok: false, again: true, error: o.name + " got one " + ago_(prev.at) + ". Send another anyway?" };
   if (MailApp.getRemainingDailyQuota() <= 10) return { ok: false, error: "Out of emails for today (Google's daily limit). Try tomorrow." };
-  var opt = { to: to, subject: m.subject, htmlBody: m.html, body: m.text, name: "SPL HQ" }, rt = String(me.email || "").split(/[,;\s]+/)[0]; if (rt) opt.replyTo = rt;
+  var opt = { to: to, subject: m.subject, htmlBody: m.html, body: m.text, name: "SPL HQ" }; nudgeCc_(opt, me);
   MailApp.sendEmail(opt);
   if (b.save || b.alerts) { var list = owners_(), i = -1; list.forEach(function (x, k) { if (x.owner === o.owner) i = k; });
     if (i >= 0) { var r = list[i]; if (b.save && !r.email) r.email = to; if (b.alerts) { var n = notifyOf_(r); n.commish = true; r.notify = JSON.stringify(n); } setRow_("Owners", i, r); } }
   st.last[o.owner] = { at: new Date().toISOString(), by: me.owner, n: it.n, subject: m.subject, how: "desk" }; nudgeSave_(st);
   log_("nudge", o.owner + " · " + it.n + " waiting · by " + me.owner);
   base.last = st.last[o.owner]; base.sent = true; return base;
+}
+// Mike 12/1: "when any nudge goes out, make sure I'm CCed". Every ops owner's Settings email is CC'd (desk sends and 🤖 auto alike);
+// the sender's is also the reply-to, so Joe's reply lands with Mike. Falls back to the ops inbox if no ops owner has an email set.
+function nudgeCc_(opt, from) {
+  var first = function (o) { return String(o && o.email || "").split(/[,;\s]+/)[0] || ""; }, to = String(opt.to).toLowerCase();
+  var cc = owners_().filter(function (x) { return isRole_(x, "ops"); }).map(first).filter(function (e, i, a) { return e && a.indexOf(e) === i && e.toLowerCase() !== to; });
+  if (!cc.length) cc = String(opsEmails_() || "").split(",").filter(function (e) { return e && e.toLowerCase() !== to; });
+  if (cc.length) opt.cc = cc.join(",");
+  var rt = first(from) || cc[0]; if (rt) opt.replyTo = rt;
+  return opt.cc || "";
 }
 function ago_(ts) { var h = (Date.now() - new Date(ts).getTime()) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + " min ago" : Math.round(h) + " h ago"; }
 // 🤖 Hourly (tick): the auto nudge. Returns what it did for the tick journal.
@@ -122,7 +132,7 @@ function nudgeTick_() {
     var li = lastIn_(o); if (li && (Date.now() - li.getTime()) / 864e5 < NUDGE_IDLE_D) return;
     if (prev && li && li < new Date(prev.at) && prev.n === it.n) return; // he hasn't been in since the last one and nothing changed: don't pile on
     var m = nudgeMail_(o, from, it, [], ""); if (!m || MailApp.getRemainingDailyQuota() <= 10) return;
-    var opt = { to: String(o.email).split(/[,;\s]+/)[0], subject: m.subject, htmlBody: m.html, body: m.text, name: "SPL HQ" }, rt = from && String(from.email || "").split(/[,;\s]+/)[0]; if (rt) opt.replyTo = rt;
+    var opt = { to: String(o.email).split(/[,;\s]+/)[0], subject: m.subject, htmlBody: m.html, body: m.text, name: "SPL HQ" }; nudgeCc_(opt, from);
     MailApp.sendEmail(opt); sent++;
     st.last[o.owner] = { at: new Date().toISOString(), by: "robot", n: it.n, subject: m.subject, how: "auto" }; log_("nudge", o.owner + " · " + it.n + " waiting · auto");
   });
