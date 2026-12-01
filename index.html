@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.3"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.4"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.4", d: "2026-12-01", items: [] },
   { v: "0.42.3", d: "2026-12-01", items: [] },
   { v: "0.42.2", d: "2026-12-01", items: [] },
   { v: "0.42.1", d: "2026-12-01", items: [] },
@@ -1080,7 +1081,11 @@ function buildFeed(d) {
     .filter(function (c) { return c.rel <= now || c.rel === Infinity || (c.at && !seriesOf(c)[2]); })
     .sort(function (a, b) { return GROUP_ORD[a.group] - GROUP_ORD[b.group] || a.rank - b.rank; })
     .filter(function (c) { cnt[c.group] = (cnt[c.group] || 0) + 1; return cnt[c.group] <= (bud[c.group] || 2); })
-    .sort(function (a, b) { return (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || GROUP_ORD[a.group] - GROUP_ORD[b.group] || a.rank - b.rank; });
+    .map(function (c) { var k = String(c.id).split(":")[0], dr = seriesOf(c)[2];
+      // Sort key (Mike 12/1: the season-trades card led Home on a Tuesday). Live now (your game, scoreboard, draft rooms) on top; the
+      // Edition owns its day: until the Vault drops (Wed 7 AM) Edition + Play lead; digests with no time of their own sit at the back.
+      c.sk = LIVE_K[k] ? Infinity : DIGEST_K[k] ? 0 : !OFF && (dr === "ed" || dr === "play") && c.rel <= now && now < base + DROP_H.vault * 3600e3 ? now : c.rel; return c; })
+    .sort(function (a, b) { return (b.sk === a.sk ? 0 : b.sk > a.sk ? 1 : -1) || GROUP_ORD[a.group] - GROUP_ORD[b.group] || a.rank - b.rank; });
   return { wk: issue || (W && W.week) || 0, cards: needs.concat(rest) };
 }
 SCREENS.home = function () { return '<div class="feedwrap"><div class="ibar" id="ibar"></div><div class="feed" id="feed"><div class="fslot"><div class="dcard"><p class="muted">Loading Home…</p></div></div></div><div class="irail" id="irail"></div></div><div class="undo" id="undo"><span id="undot"></span><button id="undob">Undo</button></div>'; };
@@ -3665,6 +3670,8 @@ var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, l
 // Drops (ET), counted from the Tuesday after the week's games, 7 AM (the 5:17 robots have landed): 🗞️ Edition Tue 7 AM · 🎯 Play Tue 5 PM ·
 // 🗄️ Vault Wed 7 AM · ⏭️ Preview Thu 5 PM. Instant cards (offers, chat, trades, live games, drafts, key dates) go out when they happen.
 var DROP_H = { ed: 0, play: 10, vault: 24, prev: 58 };
+// Undated cards: LIVE_K lead (happening now), DIGEST_K trail (season-long summaries that never change by the hour).
+var LIVE_K = { live: 1, slate: 1, dlive: 1, ddone: 1 }, DIGEST_K = { wireseason: 1, pickwire: 1, economy: 1, keepers: 1, ideas: 1 };
 function nowMs() { return Number(store("now")) || Date.now(); } // testers pin "now" with localStorage spl_now (ms)
 function weekTue(season, n) { var d = new Date(Date.UTC(season, 8, 1, 12)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); // Labor Day
   return d.getTime() + 8 * 864e5 + (n - 1) * 7 * 864e5; } // 2026: Tue Sep 15 = after Week 1
@@ -3981,7 +3988,7 @@ function wireCards(T, me) {
     outP.forEach(function (p) { var c = contractOf(p.n); if (c && typeof c.kp["2027"] === "number") { lines.push(["－ " + p.n, "−" + c.kp["2027"]]); if (c.owner === me) delta -= c.kp["2027"]; } });
     if (!lines.length) return;
     var kp = contractsOf(me).reduce(function (s, c) { var v = c.status === "cut" ? c.pen["2027"] : c.status === "active" ? c.kp["2027"] : 0; return s + (typeof v === "number" ? v : 0); }, 0) + delta;
-    out.push({ id: "cap:" + o.id, scope: "me", eb: "💸 Cap impact · trade with " + esc(oname(o.from === me ? o.to : o.from)),
+    out.push({ id: "cap:" + o.id, at: o.updated, scope: "me", eb: "💸 Cap impact · trade with " + esc(oname(o.from === me ? o.to : o.from)),
       body: '<div class="big' + (kp > 10 ? " coral" : "") + '">' + kp + '<small class="muted" style="font-size:20px"> / 10 KP for 2027</small></div>' + meter(kp, 10, kp > 10) +
         '<p class="story">' + (kp > 10 ? "Over the cap: something has to give by Signing Day." : (10 - kp) + " KP left to spend at Signing Day.") + '</p>' +
         lines.map(function (l) { return '<div class="krow"><span class="kn">' + esc(l[0]) + '</span><b class="' + (l[1][0] === "+" ? "" : "coral") + '">' + l[1] + ' KP</b></div>'; }).join(""), action: ["🔒 Your keepers", "go('keepers')"] });

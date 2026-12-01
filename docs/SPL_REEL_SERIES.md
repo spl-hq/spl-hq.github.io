@@ -20,6 +20,7 @@ The robots run ~6:17 AM (ESPN history pull → card lines), so the Edition opens
 | ANYTIME | ⚡ Instant | As it happens | Trade offers, commish queue, questions, drafts, 🧮 your live game, 🏟️ live scoreboard, 📰 trade wire, 🎟️ pick wire, 💸 cap impact, 🔒 Signing Day, 💬 chat |
 
 **Order:** ⚡ Needs you first (can't be swiped), then newest drop first; inside a drop **you → league → play → vault**.
+Live cards (your game, scoreboard, draft rooms) lead; **the Edition owns Tuesday** (Edition + Play lead until the Vault drops Wed 7 AM); season-long digests with no time of their own (trades so far, picks on the move, keeper economy, your keepers) always sit at the back (Mike 12/1).
 **Budget per week:** you 7 · league 10 · play 3 · vault 4 (off-season: 3 · 4 · 2 · 6). The issue is the newest finished week whose
 Edition has dropped; until Tuesday 7 AM last week's issue stays up. Testers pin "now" with localStorage `spl_now` (ms).
 
