@@ -51,6 +51,12 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-01 · v0.42.0 · 📝 **2027 constitution Draft 1 in the app** (Mike: "yes, proceed"). League → Constitution → **📝 2027 draft** tab, Joe +
+  Mike only (`canDraft27`): intro card (counts + button to the desk), every section with a badge (Unchanged · New for 2027 · ⏳ Joe's call), its
+  note, **NEW** tags on changed rules and **Was:** what 2023 said. Gold moved to `data/SPL_Constitution_2027_Draft.md` (rulebook format + statuses
+  same/new/joe; `build_data.py` → `rules27`). New in Draft 1 vs the 11/29 doc: "Was:" lines, Slot Draft #10/#9 flagged for Joe. **Q&A (Sheet):**
+  `constitution_draft` (open, top) + `meet_mike` (Claude asks Joe for 30 min on a Google Meet with his ops manager; "I don't have time for that dork"
+  is an answer). Fixed `shoot_out` / `test_demo` choices split at commas by the Ops desk Edit (avoid commas in answer choices). SW `splhq-v137`.
 - 2026-12-01 · v0.41.1 (backend v0.34.1) · 📨 **Mike is CC'd on every nudge** (Mike: "when any nudge goes out, make sure I'm CCed"). Every ops
   owner's Settings email goes on CC (desk sends + 🤖 auto), sender's = reply-to; falls back to the ops inbox if none set. Card shows a CC line.
   Joe's email entered in the Owners tab by hand (Mike gave it; Sheet only, never the repo). Mike's 3 PM try sent nothing (no `nudge` in Log).

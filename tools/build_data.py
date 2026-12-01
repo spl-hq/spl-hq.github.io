@@ -214,19 +214,23 @@ def md_blocks(lines):
             para.append(lines[i].strip()); i += 1
         out.append("<p>" + "<br>".join(inline(p) for p in para) + "</p>")
     return "".join(out)
-rules = []
-rp = os.path.join(ROOT, "data", "SPL_Rulebook.md")
-if os.path.exists(rp):
+def parse_rulebook(name):
+    out, rp = [], os.path.join(ROOT, "data", name)
+    if not os.path.exists(rp): return out
     txt = re.sub(r"<!--.*?-->", "", open(rp, encoding="utf-8").read(), flags=re.S)
     for chunk in re.split(r"^## ", txt, flags=re.M)[1:]:
         lines = chunk.split("\n"); title = lines[0].strip(); body = lines[1:]
         status, note = "current", ""
         if body and body[0].startswith("> status:"):
             st = body.pop(0)[len("> status:"):].strip(); status, _, note = (p.strip() for p in st.partition("--"))
-        m = re.match(r"^([A-K])\.\s+(.*)", title)
+        m = re.match(r"^([A-Z])\.\s+(.*)", title)
         sid = m.group(1) if m else title.split("·")[0].strip()
         text = re.sub(r"[*|#>-]", " ", "\n".join(body))
-        rules.append({"id": sid, "title": title, "status": status, "note": note, "html": md_blocks(body), "text": re.sub(r"\s+", " ", text).strip()})
+        out.append({"id": sid, "title": title, "status": status, "note": note, "html": md_blocks(body), "text": re.sub(r"\s+", " ", text).strip()})
+    return out
+rules = parse_rulebook("SPL_Rulebook.md")
+# 📝 2027 constitution Draft 1 (Joe 11/29 "draft it"): same format + statuses same/new/joe; the app shows it to Joe + Mike only.
+rules27 = parse_rulebook("SPL_Constitution_2027_Draft.md")
 calendar = [{k: r[k] for k in ("season", "key", "event", "date", "kind", "note")} for r in opt_rows("Season_Calendar.csv")]
 # 📚 History: eras + milestones ("how the league got here"), data/League_Timeline.csv (gold).
 timeline = [{"y": int(r["season"]), "kind": r["kind"], "key": r["key"], "title": r["title"], "note": r["note"]} for r in opt_rows("League_Timeline.csv")]
@@ -440,11 +444,11 @@ if pa:
 print(len(trivia), "trivia cards (", len([t for t in trivia if t["id"].startswith("rec-")]), "records )")
 
 payload = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes'), 'owners': owners, 'contracts': contracts,
-           'seasons': seasons, 'ledger': ledger, 'games': games, 'history': history, 'draft': draft, 'keep': keep, 'rules': rules,
+           'seasons': seasons, 'ledger': ledger, 'games': games, 'history': history, 'draft': draft, 'keep': keep, 'rules': rules, 'rules27': rules27,
            'calendar': calendar, 'timeline': timeline, 'offseason': offseason, 'schedule': schedule, 'lines': lines, 'trivia': trivia, 'faces': faces}
 out = ("// DERIVED DATA -- DO NOT HAND-EDIT. Regenerate: python3 tools/build_data.py\n"
        "// Sources: data/Keeper_Contracts.csv, SPL_Owner_Registry.csv, SPL_Matchups.csv, Season_Results_Manual.csv, Draft_Picks.csv, Keeper_Matrix_History.csv,\n"
-       f"//   SPL_Rulebook.md, Season_Calendar.csv, Offseason_Drafts.csv,\n"
+       f"//   SPL_Rulebook.md, SPL_Constitution_2027_Draft.md, Season_Calendar.csv, Offseason_Drafts.csv,\n"
        f"//   SPL_Schedule.csv, Card_Lines.json, Trivia.csv. Generated {datetime.date.today()}.\n"
        f"var LEAGUE_DATA = {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))};\n")
 open(os.path.join(ROOT, "league-data.js"), "w", encoding="utf-8").write(out)

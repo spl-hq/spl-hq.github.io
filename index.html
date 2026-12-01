@@ -349,7 +349,7 @@ textarea,input[type=text],select{background:#fff}
 
 /* 📖 📚 🔒 📝 🎓 League screens (WS2) */
 .st{display:inline-block;font:700 10px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;vertical-align:middle;white-space:nowrap}
-.st.current{background:#E8F0FB;color:#1E407C} .st.confirm{background:#FFF6E3;color:#8A6516} .st.stale{background:#FBE9EC;color:#C8102E} .st.ok{background:#E8F0FB;color:#1E407C}
+.st.same{background:#F1F2F4;color:#5F666D} .st.new{background:#E8F0FB;color:#1E407C} .st.joe{background:#FFF6E3;color:#8A6516} .rbody .was{font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)} .st.current{background:#E8F0FB;color:#1E407C} .st.confirm{background:#FFF6E3;color:#8A6516} .st.stale{background:#FBE9EC;color:#C8102E} .st.ok{background:#E8F0FB;color:#1E407C}
 details.sec{padding:0} details.sec>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:8px;align-items:center}
 details.sec>summary::-webkit-details-marker{display:none}
 .opsgrp{font:800 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 4px 6px}
@@ -690,12 +690,14 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.41.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.0", d: "2026-12-01", items: [
+    { id: "draft27", who: "desk", t: "📝 2027 constitution, Draft 1", s: "The 2023 constitution rewritten around the app: what's new, what it was, and what's waiting on Joe. League → Constitution → 📝 2027 draft.", go: "rules" }] },
   { v: "0.41.1", d: "2026-12-01", items: [] },
   { v: "0.41.0", d: "2026-12-01", items: [
     { id: "nudge", who: "ops", t: "📨 Desk nudge", s: "Email Joe what's waiting on his desk, with a button straight to each and what's new since he was in. Preview it first; an optional auto nudge sends it by itself when things sit.", go: "ops" }] },
@@ -2145,7 +2147,7 @@ SCREENS.chat.after = function (room) {
 function LD(k) { return (window.LEAGUE_DATA || {})[k] || []; }
 var FIN_TXT = { champion: "🏆 Champion", runner_up: "Runner-up", semifinal: "Semifinal", wildcard: "1st round", playoffs: "Playoffs", missed: "Missed" };
 function fin(f) { return '<span class="fin ' + esc(f) + '">' + esc(FIN_TXT[f] || f) + '</span>'; }
-var ST_TXT = { current: "✓ Current", confirm: "Joe to confirm", stale: "Out of date", ok: "No conflict" };
+var ST_TXT = { current: "✓ Current", confirm: "Joe to confirm", stale: "Out of date", ok: "No conflict", same: "Unchanged", new: "New for 2027", joe: "⏳ Joe's call" };
 function stBadge(s) { return '<span class="st ' + esc(s) + '">' + esc(ST_TXT[s] || s) + '</span>'; }
 function dayDiff(iso) { var d = new Date(iso.length === 10 ? iso + "T12:00" : iso); return Math.round((d - new Date()) / 86400000); }
 function fmtDate(iso) { var d = new Date(iso.length === 10 ? iso + "T12:00" : iso); return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + (iso.length > 10 ? " · " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""); }
@@ -2199,12 +2201,32 @@ function whereHtml() {
       }).join("");
     }).join("") + '</div>';
 }
+// 📝 2027 constitution Draft 1 (Joe 11/29 "draft it"; Mike 12/1). Gold data/SPL_Constitution_2027_Draft.md → LD("rules27").
+// Joe + Mike only until the Winter Meeting vote; then it replaces the rulebook and this tab goes away.
+function canDraft27() { return isOps() || isRole("commish"); }
+function draft27Html() {
+  seeNew("draft27");
+  var rs = LD("rules27") || [], cnt = { same: 0, new: 0, joe: 0 }; rs.forEach(function (r) { cnt[r.status] = (cnt[r.status] || 0) + 1; });
+  var tidy = function (h) { return h.replace(/<b>NEW<\/b>/g, '<span class="st new">NEW</span>').replace(/<b>Was:<\/b>/g, '<span class="was">Was:</span>'); };
+  return '<div class="card" style="border-color:var(--gold)"><p style="margin:0"><b>Draft 1 · for Joe and Mike only.</b> The 2023 constitution, rewritten so trades, vetoes, keepers, the drafts and league votes run in the app. ESPN keeps the games.</p>' +
+    '<p class="muted" style="margin:8px 0 0;font-size:13px"><span class="st new">NEW</span> a changed rule (with what it <span class="was" style="font:700 10px var(--mono)">was</span>) · ⏳ waiting on Joe, asked on his Desk. ' +
+    cnt.new + ' sections changed · ' + cnt.joe + ' waiting on Joe · ' + cnt.same + ' unchanged.</p>' +
+    '<button class="btn" style="margin-top:10px" onclick="goDesk()">' + (isOps() ? "📋 Questions on the desk ›" : "📥 Mark it up on your Desk ›") + '</button></div>' +
+    rs.map(function (r) {
+      return '<details class="card sec"' + (r.status !== "same" ? " open" : "") + '><summary><b>' + esc(r.title) + '</b>' + stBadge(r.status) + '</summary>' +
+        (r.note ? '<div class="rnote">' + esc(r.note) + '</div>' : '') + '<div class="rbody">' + tidy(r.html) + '</div></details>';
+    }).join("") +
+    '<p class="muted" style="font-size:12px">Once Joe marks it up, the league votes it in at the Winter Meeting (7 Yes) and it replaces the 📜 Constitution tab.</p>';
+}
 SCREENS.rules = function (arg) {
-  var view = arg === "where" ? "where" : "book";
-  var html = (arg && arg !== "where" ? '<button class="back" onclick="history.length > 1 ? history.back() : go(\'league\')">‹ Back</button>' : back("league", "League")) + '<h2>Constitution</h2><div class="hscroll" style="margin-bottom:10px">' + [["book", "📜 Constitution"], ["where", "📱 App · ESPN · Email"]].map(function (t) {
+  if (arg === "draft" && !canDraft27()) arg = "";
+  var view = arg === "where" ? "where" : arg === "draft" ? "draft" : "book";
+  var tabs = [["book", "📜 Constitution"], ["where", "📱 App · ESPN · Email"]]; if (canDraft27()) tabs.push(["draft", "📝 2027 draft" + nw("draft27")]);
+  var html = (arg && arg !== "where" && arg !== "draft" ? '<button class="back" onclick="history.length > 1 ? history.back() : go(\'league\')">‹ Back</button>' : back("league", "League")) + '<h2>Constitution</h2><div class="hscroll" style="margin-bottom:10px">' + tabs.map(function (t) {
     return '<button class="chip' + (t[0] === view ? " on" : "") + '" onclick="go(\'rules\'' + (t[0] === "book" ? "" : ",\'" + t[0] + "\'") + ')">' + t[1] + '</button>';
   }).join("") + '</div>';
   if (view === "where") return html + whereHtml();
+  if (view === "draft") return html + draft27Html();
   var rs = LD("rules"), cnt = { current: 0, confirm: 0, stale: 0 }; rs.forEach(function (r) { cnt[r.status] = (cnt[r.status] || 0) + 1; });
   html += '<input type="text" id="rq" placeholder="Search the rules (keeper, veto, Shoot Out…)" autocomplete="off" style="margin-bottom:10px">' +
     '<p class="muted" style="font-size:12px;margin:0 0 10px">The 2023 constitution draft, cleaned up for the phone. ' + cnt.current + ' sections current · ' + cnt.confirm + ' for Joe to confirm · ' + cnt.stale + ' out of date.</p><div id="rlist">' +
