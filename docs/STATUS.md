@@ -1,6 +1,6 @@
 # SPL HQ — Status
 
-_Read first. Newest on top._ **Last updated:** 2026-11-29 by Claude (chat, v0.39.0 📅 season schedule builder (preseason, Joe approves, one write) + 🎯 Shoot Out / 🏆 playoff weeks; v0.37.0 🗓️ schedule editor → ESPN + 🆕 New tags/What's new + 🏷️ version control; 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
+_Read first. Newest on top._ **Last updated:** 2026-12-01 by Claude (chat, v0.41.0 📨 Desk nudge email to Joe; v0.39.0 📅 season schedule builder (preseason, Joe approves, one write) + 🎯 Shoot Out / 🏆 playoff weeks; v0.37.0 🗓️ schedule editor → ESPN + 🆕 New tags/What's new + 🏷️ version control; 📋 Joe's first 4 answers worked in + 2027 constitution Draft 1; v0.36.0 🖥️ desktop mode level 2: sidebar + Home board; v0.35.0 🖥️ desktop mode level 1; v0.34.9 📐 every Home card fits one screen; v0.34.7 🚫 veto in league chat + Trades = just yours; v0.34.6 🔁 trade posts as cards in chat; v0.34.5 📜 every ESPN write + "in review"; v0.34.4 📏 ESPN position caps; v0.34.3 🔁 compact trade cards; v0.34.2 💬 chat room header stays put + quieter HQ posts; v0.34.1 ⚡ writes off the lock faster; v0.33.2 💾 backup retries hourly; v0.33.1 ⚡ draft-night speed: row cache + parallel part loading; v0.33.0 📣 announcements + 🔑 passphrase requests; v0.31.0 SPL Draft room: pick trades, player lines, ⭐ list; v0.30.0 Ops desk reorganized + robot pages + Joe's Desk number in Joe's view; v0.29.3 card buttons + fixed Team order; v0.29.1 📼 throwback ribbon; v0.28.1 mirror drops fix + 🎲 test trades; v0.27.6 History ↔ Draft links + draft recaps; v0.27.5 Saved/Done card actions; v0.27.0: 🍂 off-season switch; before it v0.26.7 no off-season button)
 
 
 ## Now
@@ -51,6 +51,16 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-01 · v0.41.0 (backend v0.34.0) · 📨 **Desk nudge: one email to Joe of what's waiting on his desk** (Mike: "he came in that one time
+  and hasn't really shown up since… an email that showcases inbound… your ops manager has questions waiting"). New `mod_nudge.js`, ops action
+  `nudge` (peek · preview · send · auto). The email (HTML, Nittany colors, plain-text twin): header "📥 4 questions from Mike", optional line
+  from Mike, each waiting thing with a button straight to it (📋 questions listed → #joe · 🤝 trades / 💡 rule ideas → #desk · 🗓️ schedule
+  to OK → #sched), 🆕 what's new since his last visit (the app sends its RELEASES items newer than his last open), Open SPL HQ, and a footer
+  saying the app can do this whenever something lands on his desk (Settings to turn it on/off). Sent from the ops account as "SPL HQ",
+  reply-to = Mike's Settings email. Ops desk → 👥 Owners → **📨 Desk nudge**: last in · waiting · new · last nudge, his email (from his
+  Settings, or type it once: ☑ save it to his Settings, ☐ turn on his desk alerts), note, 👁️ Preview (the exact email in a sandboxed frame),
+  📨 Send (asks again inside 6 h). **🤖 Auto nudge** (new backend robot `nudge`, off until Mike taps Turn on): same email when something has
+  waited 2+ days, he hasn't opened the app in 3 days, last nudge 7+ days ago, 9 AM–7 PM ET. Smoke +10. SW `splhq-v135`. Checked at 390 + 1440.
 - 2026-12-01 · v0.40.3 (backend v0.33.1) · 🗞️ **Tuesday cards landed late + phones showed last week on the first open** (Mike, 7:34 AM: "why hasn't
   the league flipped over"). Cause: GitHub skipped the 6:17 AM ESPN history pull again; the watchdog's Tuesday must-run only counted it missed at
   6:48, so the next hourly tick (7:19) ran it: Week 12 finals + card lines were live at ~7:21, after the 7 AM turnover. Then league-data.js is

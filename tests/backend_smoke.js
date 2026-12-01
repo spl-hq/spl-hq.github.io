@@ -734,7 +734,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   x = w.post({ action: "opsx", token: wm, run: "tick" }); ok(x.did && x.did.ok && JSON.parse(w.props.OPS_TICK).by === "desk", "Run checks now from the desk");
   // 🔎 robot pages (Mike 11/28): what each robot is and what it did each run
   w.M.tick(); { const jl = JSON.parse(w.props.OPS_TICKLOG); ok(jl.length >= 2 && jl[0].by === "trigger" && "t" in jl[0] && "v" in jl[0] && jl[1].by === "desk", "tick journal: one line per run (trigger + desk), trades/votes counted"); }
-  ok(x.jobs.length === 7 && x.robots.list[0].icon, "desk feed lists the backend robots + icons");
+  ok(x.jobs.length === 8 && x.robots.list[0].icon, "desk feed lists the backend robots + icons");
   ok(w.post({ action: "oprobot", token: joeT, id: "ledger-sync.yml" }).ok === false, "robot pages are ops only");
   { const t1 = new Date(Date.now() - 2 * 3.6e6), t2 = new Date(Date.now() - 4 * 3.6e6);
     GH.runs["ledger-sync.yml"] = [{ id: 11, created_at: t1.toISOString(), run_started_at: t1.toISOString(), updated_at: new Date(t1.getTime() + 50e3).toISOString(), status: "completed", conclusion: "success", event: "schedule", html_url: "u1" },
@@ -976,6 +976,28 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   const t = makeEnv({ ESPN_S2: "abc", SWID: "XYZ", ESPN_WRITES: "on" }, (u) => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ status: { currentMatchupPeriod: 13 }, settings: {}, teams: [1, 2, 3, 4].map(i => ({ id: i, name: "T" + i, owners: [] })), schedule: [] }) }));
   t.M.menuCheck(); const tm = t.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(t.alerts[0]) || [])[1] }).token;
   ok(/4 teams/.test(t.post({ action: "sched", token: tm }).ready.why), "test league: says why a season write can't go there");
+}
+
+// 6z3 · 📨 Desk nudge (mod_nudge): Mike previews + sends Joe one email of what's waiting on his desk
+{
+  const n = makeEnv({ ESPN_S2: "abc", SWID: "XYZ" }, espnOk);
+  n.M.menuCheck(); const nm = n.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(n.alerts[0]) || [])[1] }).token;
+  const nj = n.post({ action: "login", pin: n.post({ action: "issue", token: nm, owner: "reilly" }).phrase }).token;
+  ok(n.post({ action: "nudge", token: nj }).ok === false, "nudge: ops only");
+  let d = n.post({ action: "nudge", token: nm });
+  ok(d.ok && d.owner === "reilly" && d.items.n === d.items.qs.length && d.items.qs.length > 0 && d.email === "" && d.auto === false, "nudge peek: Joe, his open questions, no email yet, auto off");
+  d = n.post({ action: "nudge", token: nm, op: "preview", note: "Got 2 minutes? <b>hi</b>", news: [{ t: "📈 Series lead chart", s: "new", go: "rivalry" }] });
+  ok(d.ok && /questions? from Mike/.test(d.subject) && /Mike has \d+ questions? for you/.test(d.html) && /#joe/.test(d.html) && /Series lead chart/.test(d.html) && /&lt;b&gt;hi/.test(d.html) && !/<b>hi/.test(d.html), "nudge preview: subject + questions + deep link + what's new, note escaped");
+  const m0 = n.mails.length;
+  ok(/no email/.test(n.post({ action: "nudge", token: nm, op: "send" }).error) && n.mails.length === m0, "nudge send: no address on file → asks for one, nothing sent");
+  d = n.post({ action: "nudge", token: nm, op: "send", to: "joe@example.com", save: true, alerts: true });
+  ok(d.ok && d.sent && n.mails.length === m0 + 1 && n.mails[m0].to === "joe@example.com" && /Waiting on your desk/.test(n.mails[m0].s), "nudge sent to the typed address");
+  d = n.post({ action: "nudge", token: nm });
+  ok(d.email === "joe@example.com" && d.alertsOn === true && d.last && d.last.how === "desk", "address saved to Joe's Settings + desk alerts on + last nudge kept");
+  ok(n.post({ action: "nudge", token: nm, op: "send" }).again === true && n.mails.length === m0 + 1, "a second send within hours asks first");
+  ok(n.post({ action: "nudge", token: nm, op: "send", again: true }).sent && n.mails.length === m0 + 2, "…and sends when Mike says so");
+  ok(!JSON.stringify(n.props).includes("joe@example.com"), "address lives in the Owners tab only, not script properties");
+  ok(n.post({ action: "nudge", token: nm, op: "auto", on: true }).auto === true, "auto nudge switch");
 }
 
 // 7 · size limit for the loader cache

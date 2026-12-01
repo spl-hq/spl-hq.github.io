@@ -690,12 +690,14 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.40.3"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.41.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.41.0", d: "2026-12-01", items: [
+    { id: "nudge", who: "ops", t: "📨 Desk nudge", s: "Email Joe what's waiting on his desk, with a button straight to each and what's new since he was in. Preview it first; an optional auto nudge sends it by itself when things sit.", go: "ops" }] },
   { v: "0.40.3", d: "2026-12-01", items: [] },
   { v: "0.40.2", d: "2026-11-30", items: [] },
   { v: "0.40.1", d: "2026-11-29", items: [] },
@@ -4559,6 +4561,7 @@ SCREENS.ops = function () {
     opsSec("drafts", "🗓️ Drafts", "opsDr", '<p class="muted">Loading drafts…</p>', "…") +
     opsSec("keep", "🔒 Keeper Signing Day", "opsKp", load, "…") +
     grp("👥 Owners") +
+    opsSec("nudge", "📨 Desk nudge" + nw("nudge"), "opsNd", load, "…") +
     opsSec("owners", "🔑 Passphrases", "opsOwners", load, "…") +
     opsSec("feedback", "💡 Feedback", "opsFb", load, "…") +
     opsSec("tour", "👋 Welcome tour", "opsTour", tourDeskHTML(), "replay", "ok") +
@@ -5018,7 +5021,7 @@ function loadConn() {
 }
 SCREENS.ops.after = function () {
   if (!$("#opsSys")) return; SYSB = {}; meRefresh();
-  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); deskDraftsFill("#opsDr");
+  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); deskDraftsFill("#opsDr"); loadNudge();
   loadKeep(true).then(function () { var k = $("#opsKp"); if (!k) return; k.innerHTML = kdeskBody(false); var st = kdeskState(false); opsBadge("opsKp", st.badge, st.cls); }).catch(function () {});
 };
 
@@ -5198,6 +5201,65 @@ function tourNext() { if (!TR) return; TR.back = 0; TR.i++; if (TR.i >= TR.steps
 function tourEnd() { TR = null; tourDraw(); if (tourScreen() !== "home") go("home"); }
 window.addEventListener("resize", function () { if (TR) tourDraw(); });
 // 🛠️ Ops desk → 👋 Welcome tour: replay for me (now), for one owner or for everyone (on their next open).
+// ---- 📨 Desk nudge (Mike 12/1): one email to Joe built from what's waiting on his desk + what's new since he was in. Shows him the app
+// can reach him when something lands on his desk, and brings him back. Backend: mod_nudge.js (action "nudge"). Preview = the exact email.
+var ND = null;
+function ndNews(d) { // owner-facing RELEASES items (all + desk) newer than his last visit
+  var since = d && d.lastIn ? d.lastIn.slice(0, 10) : "", out = [];
+  RELEASES.forEach(function (r) { if (since && r.d <= since) return; (r.items || []).forEach(function (it) { if (it.who !== "ops" && out.length < 5) out.push({ t: it.t, s: it.s, go: it.go }); }); });
+  return out;
+}
+function ndBody(d) {
+  var it = d.items, bits = [], news = ndNews(d), last = d.last;
+  if (it.qs.length) bits.push("📋 " + it.qs.length + " question" + (it.qs.length === 1 ? "" : "s"));
+  if (it.trades) bits.push("🤝 " + it.trades + " trade" + (it.trades === 1 ? "" : "s"));
+  if (it.ideas) bits.push("💡 " + it.ideas + " rule idea" + (it.ideas === 1 ? "" : "s"));
+  if (it.plan) bits.push("🗓️ " + it.plan.season + " schedule");
+  var sm = 'style="padding:7px 10px;font-size:13px"';
+  return '<p style="margin:0 0 8px">One email to <b>' + esc(d.name) + '</b>: what\'s waiting on his desk, a button straight to each, and what\'s new since he was in. It also shows him the app can reach him on its own.</p>' +
+    '<div class="kv"><span>Last in the app</span><b>' + (d.lastIn ? ago(d.lastIn) : "not yet") + '</b></div>' +
+    '<div class="kv"><span>Waiting on him</span><b>' + (bits.length ? bits.join(" · ") : "nothing") + '</b></div>' +
+    '<div class="kv"><span>New since then</span><b>' + news.length + '</b></div>' +
+    '<div class="kv"><span>Last nudge</span><b>' + (last ? ago(last.at) + (last.how === "auto" ? " (🤖)" : "") : "never") + '</b></div>' +
+    '<label style="display:block;margin-top:10px"><small class="muted" style="display:block">His email' + (d.email ? " (from his Settings)" : ": he hasn't set one, so type it once") + '</small>' +
+    '<input id="ndTo" type="email" autocomplete="off" value="' + esc(String(d.email || "").split(/[,;\s]+/)[0]) + '" placeholder="joe@…" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></label>' +
+    (!d.email ? '<label class="tg"><div><b>Save it to his Settings</b><small>So the app can email him from now on. He can change it there.</small></div><input type="checkbox" id="ndSave" checked></label>' : '') +
+    (!d.alertsOn ? '<label class="tg"><div><b>Turn on his desk alerts</b><small>An email when a new question or a trade needs him. He can turn it off in Settings.</small></div><input type="checkbox" id="ndAlerts"></label>' : '') +
+    '<label class="tg"><div><b>Include what\'s new</b><small>' + (news.length ? news.map(function (n) { return esc(n.t); }).join(" · ") : "Nothing new since his last visit.") + '</small></div><input type="checkbox" id="ndNews"' + (news.length ? " checked" : " disabled") + '></label>' +
+    '<textarea id="ndNote" placeholder="A line from you (optional), e.g. Got 5 minutes this week? These move the 2027 rulebook along." style="min-height:70px;margin-top:8px"></textarea>' +
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost" ' + sm + ' onclick="ndGo(\'preview\')">👁️ Preview</button><button class="btn" ' + sm + ' onclick="ndGo(\'send\')">📨 Send to ' + esc(d.name) + '</button></div>' +
+    '<div id="ndPrev"></div>' +
+    '<div class="kv" style="display:block;margin-top:12px;border:0"><b>🤖 Auto nudge: ' + (d.auto ? "on" : "off") + '</b><br><small class="muted">The same email by itself when something has waited 2+ days, he hasn\'t opened the app in 3 days and his last nudge was a week ago. Daytime only, needs his email on file.</small>' +
+    '<p style="margin:8px 0 0"><button class="btn ghost" ' + sm + ' onclick="ndAuto(' + (d.auto ? 0 : 1) + ')">' + (d.auto ? "Turn off" : "Turn on") + '</button></p></div>';
+}
+function ndPaint(d) {
+  ND = d; var el = $("#opsNd"); if (!el) return; el.innerHTML = ndBody(d);
+  opsBadge("opsNd", d.items.n ? d.items.n + " waiting" : "clear", d.items.n ? "confirm" : "ok");
+}
+function loadNudge() {
+  if (!$("#opsNd")) return;
+  authed("nudge", { op: "peek" }).then(function (d) { if (!d.ok) throw new Error(d.error); ndPaint(d); })
+    .catch(function (e) { var el = $("#opsNd"); if (el) el.innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; opsBadge("opsNd", "error", "stale"); });
+}
+function ndGo(op, again) {
+  if (!ND) return; var to = ($("#ndTo") || {}).value || "";
+  if (op === "send" && !again && !confirm("Email " + ND.name + " at " + (to || "his address") + " now?")) return;
+  var body = { op: op, owner: ND.owner, to: to.trim(), note: ($("#ndNote") || {}).value || "", news: $("#ndNews") && $("#ndNews").checked ? ndNews(ND) : [],
+    save: !!($("#ndSave") && $("#ndSave").checked), alerts: !!($("#ndAlerts") && $("#ndAlerts").checked), again: !!again };
+  authed("nudge", body).then(function (r) {
+    if (!r.ok) { if (r.again && confirm(r.error)) return ndGo(op, true); throw new Error(r.error); }
+    if (op === "preview") {
+      var f = document.createElement("iframe"); f.setAttribute("sandbox", ""); f.style.cssText = "width:100%;height:560px;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:#fff";
+      f.srcdoc = '<meta name="viewport" content="width=device-width"><style>body{margin:0}</style>' + r.html;
+      var pv = $("#ndPrev"); pv.innerHTML = '<p style="margin:10px 0 0;font-size:13px"><b>Subject:</b> ' + esc(r.subject) + '</p>'; pv.appendChild(f); return;
+    }
+    toast("📨 Sent to " + r.name); var keep = ($("#ndNote") || {}).value; ndPaint(r); if ($("#ndNote")) $("#ndNote").value = keep;
+  }).catch(function (e) { toast(e.message); });
+}
+function ndAuto(on) {
+  authed("nudge", { op: "auto", on: !!on }).then(function (r) { if (!r.ok) throw new Error(r.error); ndPaint(r); toast("🤖 Auto nudge " + (r.auto ? "on" : "off")); }).catch(function (e) { toast(e.message); });
+}
+window.ndGo = ndGo; window.ndAuto = ndAuto;
 function tourDeskHTML() {
   return '<div class="kv" style="display:block"><b>Replay it for me</b><br><small class="muted">Starts on Home right now.</small><p style="margin:8px 0 0"><button class="btn ghost" style="padding:7px 10px;font-size:13px" onclick="tourReplay()">👋 Replay for me</button></p></div>' +
     '<div class="kv" style="display:block;border:0"><b>Replay it for someone</b><br><small class="muted">They see it again the next time they open the app, on any phone.</small>' +

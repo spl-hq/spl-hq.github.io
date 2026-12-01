@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.33.1";
+var VERSION = "0.34.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1722387564;  // "Testing MAFFL HQ": the ONLY league the backend may ever write to (until Joe signs off)
@@ -159,6 +159,7 @@ function doPost(e) {
       case "usage":    return json(isRole_(me, "ops") ? usage_(me, b) : { ok: false, error: "Ops only" });
       case "announce": return json(desk ? announce_(me, b) : { ok: false, error: "Commish only" }); // 📣 (mod_board)
       case "announceoff": return json(desk ? announceOff_(me, b) : { ok: false, error: "Commish only" });
+      case "nudge":    return json(isRole_(me, "ops") ? nudge_(me, b) : { ok: false, error: "Ops only" }); // 📨 desk nudge email (mod_nudge)
       case "reqdone":  return json(isRole_(me, "ops") ? reqDone_(me, b) : { ok: false, error: "Ops only" }); // 🔑 dismiss a passphrase request
       default:         return json({ ok: false, error: "unknown action" });
     }
@@ -435,6 +436,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
   try { keepAnnounce_(); keepFinalize_(""); } catch (e) { x.k = "err"; log_("kfinal_error", String(e)); }
   try { var u = usageTick_() || {}; if (u.trimmed) x.ut = u.trimmed; if (u.digest) x.ud = u.digest; } catch (e) { x.u = "err"; log_("usage_error", String(e)); }
   try { x.t = tradeTick_(); x.v = votesTick_(); } catch (e) { x.t = "err"; log_("review_error", String(e)); }
+  try { var nd = nudgeTick_(); if (nd) x.nd = nd; } catch (e) { log_("nudge_error", String(e)); }
   try { tickJournal_("trigger", o, x); } catch (e) {}
   genCommit_();
 }
@@ -446,7 +448,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
 // this is its pattern, WS6). Each part is cached 30 min under VERSION (bump VERSION when you change any part; all parts in one cache call, misses fetched in parallel) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
-var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched"];
+var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched", "mod_nudge"];
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }
 function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);

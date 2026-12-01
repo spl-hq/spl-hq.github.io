@@ -53,6 +53,9 @@ var JOBS = [
   { id: "usage", icon: "👀", name: "Usage upkeep", log: ["usage_error"],
     does: "Trims usage rows older than 120 days and, after 7 AM ET, emails ops one recap of who was in yesterday.",
     when: "Every hour (the recap once a day)." },
+  { id: "nudge", icon: "📨", name: "Desk nudge", log: ["nudge", "nudge_error"],
+    does: "Emails Joe what's waiting on his desk (Mike's questions, trades to rule on, rule ideas, a schedule to approve) with a button straight to each. Only when something has waited 2+ days, he hasn't opened the app in 3 days and the last nudge was a week ago; daytime only. Mike can also send one by hand from 📨 Desk nudge.",
+    when: "Every hour, only once ops turns Auto on (📨 Desk nudge on the Ops desk). Off until then." },
   { id: "rehearsal", icon: "🎭", name: "Draft-night rehearsal", log: ["rehearsal"],
     does: "12 bot owners load-test a rehearsal SPL Draft: every bot reads the board every 4 s and trades every 10 s, stars players, chats (rehearsal room only), picks on the clock (some fall asleep so the clock lapses them), offers + accepts pick trades. Reports speed, busy and errors per action. No emails, nothing in league chat.",
     when: "Only when ops taps Start on the Ops desk (🧪 Test kit), while that phone stays on the page." }
