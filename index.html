@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.2"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.3"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.3", d: "2026-12-01", items: [] },
   { v: "0.42.2", d: "2026-12-01", items: [] },
   { v: "0.42.1", d: "2026-12-01", items: [] },
   { v: "0.42.0", d: "2026-12-01", items: [
@@ -718,6 +719,8 @@ var RELEASES = [
     { id: "whatsnew", who: "all", t: "🆕 What's new", s: "New things in SPL HQ get a gold NEW tag until you open them. The full list lives in your settings (tap your initials).", go: "new" }] },
   { v: "0.36.0", d: "2026-11-29", items: [] }
 ];
+// NEW_TAGS off (Mike 12/1: "once we let more folks in we can begin that process case by case"). Off = no gold NEW pills, no Desk dot.
+var NEW_TAGS = false;
 var NEW_DAYS = 21, NEW_FROM = "0.37.0"; // releases before NEW_FROM never show NEW (they shipped before the tags did)
 
 // ---- Owners (from data/SPL_Owner_Registry.csv; names + teams only, no contact info ever).
@@ -777,7 +780,7 @@ function isOps() { return isRole("ops"); }
 function vNum(v) { return String(v).split(".").reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
 function newWho(w) { return w === "all" || (w === "desk" && isDesk()) || (w === "ops" && isOps()); }
 function newItems() {
-  if (!ME) return []; var seen = store(fk("seen")) || {}, out = [];
+  if (!ME || !NEW_TAGS) return []; var seen = store(fk("seen")) || {}, out = [];
   RELEASES.forEach(function (r) { if (vNum(r.v) < vNum(NEW_FROM) || Date.now() - new Date(r.d + "T12:00:00").getTime() > NEW_DAYS * 864e5) return;
     r.items.forEach(function (it) { if (!seen[it.id] && newWho(it.who)) out.push(it); }); });
   return out;

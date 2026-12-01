@@ -24,7 +24,7 @@ Status log: `docs/STATUS.md`. Modeled on MAFFL HQ's REEL (`maffl-commish/maffl`)
   **and** bump the `sw.js` cache name. Any backend change → raise `VERSION` in logic.js. `tests/version_check.js` (CI) fails a push that skips one.
   **🆕 New tags:** a new thing owners can see gets a `RELEASES` item (`id`, `who`: all · desk · ops, `t`, `s`, `go` = its screen) and `nw("id")` next
   to its entry point (desk section title, tile, button). It reads NEW (gold) until that owner opens its screen or 21 days pass; seen marks
-  follow the sign-in (mod_home kind `seen`). Settings no longer links What's new (Mike 12/1: announcements and tours do that job); `#new` still exists. The 🏷️ release robot tags `vX.Y.Z` +
+  follow the sign-in (mod_home kind `seen`). **NEW tags are off** (`NEW_TAGS = false`, Mike 12/1: back on case by case once more owners are in). Settings no longer links What's new (Mike 12/1: announcements and tours do that job); `#new` still exists. The 🏷️ release robot tags `vX.Y.Z` +
   `backend-vX.Y.Z` and writes the GitHub Release from `RELEASES[0]`, so a broken ship can be found and rolled back by tag.
 - Log every ship in `docs/STATUS.md` → Recently shipped (newest on top, dated). Record decisions in the plan's §0 journal.
 - **Use the app to manage the app**: questions for Joe, feedback, ops status and approvals belong in the app
