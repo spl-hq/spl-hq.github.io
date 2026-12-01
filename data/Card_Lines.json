@@ -2,6 +2,81 @@
  "weeks": [
   {
    "season": 2026,
+   "week": 12,
+   "at": "2026-12-01T12:20+00:00",
+   "writer": "claude",
+   "league": {
+    "headline": "Hoos takes over first place and faces Amit next, with both riding four straight wins.",
+    "hot": "Amit has won four straight and has the league's best scoring average.",
+    "cold": "Owen has lost six straight and next faces Seth, who has lost five."
+   },
+   "owners": {
+    "glen": {
+     "result": "Slid from first to third, and Amit now leads the series 20–14.",
+     "next": "Mike is next, and the series is dead even at 12–12."
+    },
+    "patel": {
+     "result": "Up two spots on four straight wins, and you lead Glen 20–14 all-time.",
+     "next": "Hoos is next, and you lead the series 23–13 against the top seed."
+    },
+    "moyer": {
+     "result": "Second straight loss, though you still lead Hoos 13–8 all-time.",
+     "next": "Al is next, and he leads you 13–6 all-time."
+    },
+    "hoosier": {
+     "result": "Climbed to first, and you still trail Rich 8–13 all-time.",
+     "next": "Amit is next, and he leads you 23–13 all-time."
+    },
+    "murello": {
+     "result": "Beat Al and now lead the series 21–14, still sitting seventh.",
+     "next": "Glen is next, and the series is dead even at 12–12."
+    },
+    "farrington": {
+     "result": "Fell from second to fourth, and Mike now leads you 21–14 all-time.",
+     "next": "Rich is next, and you lead the series 13–6."
+    },
+    "salerno": {
+     "result": "Sixth straight loss, but you still lead Joe 11–9 all-time.",
+     "next": "Seth is next, and he leads you 23–13 all-time but has lost five straight."
+    },
+    "reilly": {
+     "result": "Trimmed Owen's all-time lead to 11–9 with a win, and held eighth.",
+     "next": "Pete is next, and he leads the series 11–9."
+    },
+    "sikora": {
+     "result": "Slipped from fifth to sixth, and Drew now leads you 20–15 all-time.",
+     "next": "Joe is next, and you lead the series 11–9."
+    },
+    "chappie": {
+     "result": "Won again, and you lead Pete 20–15 all-time.",
+     "next": "Matt is next, and the series is even at 11–11."
+    },
+    "smith": {
+     "result": "Third straight win moved you from sixth up to fifth.",
+     "next": "Drew is next, and the series is even at 11–11."
+    },
+    "bucher": {
+     "result": "Fifth straight loss, and Matt now leads you 21–18 all-time.",
+     "next": "Owen is next, and you lead the series 23–13."
+    }
+   },
+   "power3": [
+    {
+     "owner": "patel",
+     "take": "Best scoring average in the league, and four straight wins."
+    },
+    {
+     "owner": "hoosier",
+     "take": "Owns first place and gets a showdown with Amit next."
+    },
+    {
+     "owner": "glen",
+     "take": "Lost the top spot, but still second in points scored."
+    }
+   ]
+  },
+  {
+   "season": 2026,
    "week": 11,
    "at": "2026-11-28T21:11+00:00",
    "writer": "claude",
