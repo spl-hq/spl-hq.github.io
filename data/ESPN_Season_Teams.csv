@@ -1,18 +1,18 @@
 # ESPN_Season_Teams.csv  --  GOLD (robot-written by tools/pull_espn_archive.py from ESPN league 19583; never hand-edit, re-run to refresh).
-# Pulled 2026-11-28T17:24Z. One row per team per season (final_rank = ESPN's final standing).
+# Pulled 2026-12-03T12:07Z. One row per team per season (final_rank = ESPN's final standing).
 season,team_id,owner_id,team_name,abbrev,division,wins,losses,ties,points_for,points_against,playoff_seed,final_rank,espn_member
-2026,1,reilly,Reilly's RaMPaGe,pAGe,East Coast,5,6,0,1177.5,1319.9,8,,Joseph Reilly
-2026,2,farrington,Farrington's FREELANCERS,FF,West Coast,8,3,0,1440.0,1336.1,2,,James Farrington
-2026,3,murello,Bad Attitude Gang,BAG,North,5,6,0,1356.9,1293.5,7,,Michael Murello
-2026,4,glen,Fluff Muffins,MUFF,North,8,3,0,1505.5,1234.2,1,,Glen Herold
-2026,5,hoosier,Hoosier's Dynamos,MOS,West Coast,8,3,0,1373.8,1206.6,5,,Craig Hoosier
-2026,6,patel,Cheater's Streakers,Nude,North,7,4,0,1514.2,1302.8,6,,Amit Patel
-2026,7,chappie,BlaKK BoCCes,CHAP,East Coast,3,8,0,1016.0,1426.6,11,,Drew Chappie
-2026,8,moyer,Kimble's Finast,DR K,West Coast,4,7,0,1271.5,1291.3,9,,Rich Moyer
-2026,9,sikora,The Gunz,Gunz,East Coast,6,5,0,1452.5,1375.9,3,,Pete Sikora
-2026,10,bucher,Los Beasters Big Sky,BSTR,Philly,4,7,0,1182.9,1239.7,10,,Seth Bucher
-2026,11,smith,Tijuana Trojans,TROJ,Philly,6,5,0,1413.1,1457.4,4,,Matthew Smith
-2026,12,salerno,Ween's Machine,MACH,Philly,2,9,0,1112.9,1332.8,12,,owen salerno
+2026,1,reilly,Reilly's RaMPaGe,pAGe,East Coast,6,6,0,1320.3,1455.1,8,,Joseph Reilly
+2026,2,farrington,Farrington's FREELANCERS,FF,West Coast,8,4,0,1546.2,1449.2,6,,James Farrington
+2026,3,murello,Bad Attitude Gang,BAG,North,6,6,0,1470.0,1399.7,7,,Michael Murello
+2026,4,glen,Fluff Muffins,MUFF,North,8,4,0,1635.3,1392.2,5,,Glen Herold
+2026,5,hoosier,Hoosier's Dynamos,MOS,West Coast,9,3,0,1520.6,1337.4,1,,Craig Hoosier
+2026,6,patel,Cheater's Streakers,Nude,North,8,4,0,1672.2,1432.6,2,,Amit Patel
+2026,7,chappie,BlaKK BoCCes,CHAP,East Coast,4,8,0,1135.7,1505.7,11,,Drew Chappie
+2026,8,moyer,Kimble's Finast,DR K,West Coast,4,8,0,1402.3,1438.1,9,,Rich Moyer
+2026,9,sikora,The Gunz,Gunz,East Coast,6,6,0,1531.6,1495.6,4,,Pete Sikora
+2026,10,bucher,Los Beasters Big Sky,BSTR,Philly,4,8,0,1278.2,1353.8,10,,Seth Bucher
+2026,11,smith,Tijuana Trojans,TROJ,Philly,7,5,0,1527.2,1552.7,3,,Matthew Smith
+2026,12,salerno,Ween's Machine,MACH,Philly,2,10,0,1248.1,1475.6,12,,owen salerno
 2025,9,sikora,The Gunz,Gunz,North,10,4,0,1858.9,1586.0,2,1,Pete Sikora
 2025,11,smith,Tijuana Trojans,TROJ,West Coast,11,3,0,1782.5,1653.8,1,2,Matthew Smith
 2025,2,farrington,Farrington's FREELANCERS,FF,East Coast,9,5,0,1940.3,1690.6,3,3,James Farrington

@@ -1,5 +1,5 @@
 # ESPN_Transactions.csv  --  GOLD (robot-written by tools/pull_espn_archive.py from ESPN league 19583; never hand-edit, re-run to refresh).
-# Pulled 2026-11-28T17:24Z. Executed moves ESPN still has, one row per player moved (TRADE_* = trades).
+# Pulled 2026-12-03T12:07Z. Executed moves ESPN still has, one row per player moved (TRADE_* = trades).
 season,date,scoring_period,transaction_id,type,move,player_id,player,position,from_owner,to_owner
 2018,2018-08-30T03:00,1,202fa577-1b96-3b50-8bb9-f62c6123543a,WAIVER,ADD,3915381,John Kelly,RB,,reilly
 2018,2018-08-30T03:00,1,202fa577-1b96-3b50-8bb9-f62c6123543a,WAIVER,DROP,14885,Doug Martin,RB,reilly,
@@ -3108,7 +3108,7 @@ season,date,scoring_period,transaction_id,type,move,player_id,player,position,fr
 2026,2026-10-22T15:00,7,c3c1304b-3af1-4cc8-9582-8b13c0a2c876,WAIVER,DROP,4432773,Brian Thomas Jr.,WR,sikora,
 2026,2026-10-22T15:00,7,ce034fd8-c09f-4d99-b6fb-f9ff23fa2f6c,WAIVER,ADD,-16005,Browns D/ST,D/ST,,moyer
 2026,2026-10-22T15:00,7,ce034fd8-c09f-4d99-b6fb-f9ff23fa2f6c,WAIVER,DROP,-16030,Jaguars D/ST,D/ST,moyer,
-2026,2026-10-22T15:00,7,e4d649a7-0af3-44bb-86d3-221362d39d21,WAIVER,ADD,4360698,Joe Milton,QB,,sikora
+2026,2026-10-22T15:00,7,e4d649a7-0af3-44bb-86d3-221362d39d21,WAIVER,ADD,4360698,Joe Milton III,QB,,sikora
 2026,2026-10-22T15:00,7,e4d649a7-0af3-44bb-86d3-221362d39d21,WAIVER,DROP,4040715,Jalen Hurts,QB,sikora,
 2026,2026-10-22T15:00,7,f2d69726-be28-442f-b3c9-7cdc637cbcba,WAIVER,ADD,3046439,Hunter Henry,TE,,smith
 2026,2026-10-22T15:00,7,f2d69726-be28-442f-b3c9-7cdc637cbcba,WAIVER,DROP,4360238,Dameon Pierce,RB,smith,
@@ -3289,3 +3289,16 @@ season,date,scoring_period,transaction_id,type,move,player_id,player,position,fr
 2026,2026-11-26T16:00,12,72148aca-f5ec-436f-bb74-03b4d0f22002,WAIVER,DROP,-16021,Eagles D/ST,D/ST,smith,
 2026,2026-11-26T16:00,12,a7623faa-d314-4650-9f6d-92ac48fba0a8,WAIVER,ADD,2576980,Marcus Mariota,QB,,hoosier
 2026,2026-11-26T16:00,12,a7623faa-d314-4650-9f6d-92ac48fba0a8,WAIVER,DROP,4433971,Kyle McCord,QB,hoosier,
+2026,2026-11-29T16:00,12,330df6b8-025c-4596-8ff7-c4a6d3697544,WAIVER,ADD,5220680,Ted Hurst III,WR,,salerno
+2026,2026-11-29T16:00,12,330df6b8-025c-4596-8ff7-c4a6d3697544,WAIVER,DROP,4697815,Rachaad White,RB,salerno,
+2026,2026-11-29T16:00,12,79b9fcfe-632b-4bdf-9ced-2561a7d24a0b,WAIVER,ADD,4695705,Marlin Klein,TE,,salerno
+2026,2026-11-29T16:00,12,79b9fcfe-632b-4bdf-9ced-2561a7d24a0b,WAIVER,DROP,3117256,Dalton Schultz,TE,salerno,
+2026,2026-11-29T16:00,12,7d163030-ccbe-40f5-9dd4-a863a3193a4b,WAIVER,ADD,4879194,Josh Cameron,WR,,patel
+2026,2026-11-29T16:00,12,7f1a315c-2362-4fb2-b6ba-584801b8b7e0,WAIVER,ADD,4685415,Travis Hunter,WR,,moyer
+2026,2026-11-29T16:00,12,7f1a315c-2362-4fb2-b6ba-584801b8b7e0,WAIVER,DROP,4686658,Mike Washington Jr.,RB,moyer,
+2026,2026-11-29T16:00,12,82d8bc49-a371-4512-8ff0-d7846f185824,WAIVER,ADD,4360248,Kyle Pitts Sr.,TE,,reilly
+2026,2026-11-29T16:00,12,82d8bc49-a371-4512-8ff0-d7846f185824,WAIVER,DROP,3116365,Mark Andrews,TE,reilly,
+2026,2026-11-29T16:00,12,c0c9f297-4f65-48e3-876b-e1ababf8f7f8,WAIVER,ADD,4433971,Kyle McCord,QB,,smith
+2026,2026-11-29T16:00,12,c0c9f297-4f65-48e3-876b-e1ababf8f7f8,WAIVER,DROP,4569603,Malik Washington,WR,smith,
+2026,2026-11-29T16:00,12,d246dc1a-7b13-466b-99d4-70f73bc4d2cf,WAIVER,ADD,3116389,Samaje Perine,RB,,farrington
+2026,2026-11-29T16:00,12,eee69e6b-2c02-4d0b-b3a2-ffa5df7275c1,WAIVER,ADD,4032473,Rashid Shaheed,WR,,reilly
