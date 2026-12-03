@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.4"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.5"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.5", d: "2026-12-02", items: [] },
   { v: "0.42.4", d: "2026-12-01", items: [] },
   { v: "0.42.3", d: "2026-12-01", items: [] },
   { v: "0.42.2", d: "2026-12-01", items: [] },
@@ -1086,6 +1087,8 @@ function buildFeed(d) {
       // Edition owns its day: until the Vault drops (Wed 7 AM) Edition + Play lead; digests with no time of their own sit at the back.
       c.sk = LIVE_K[k] ? Infinity : DIGEST_K[k] ? 0 : !OFF && (dr === "ed" || dr === "play") && c.rel <= now && now < base + DROP_H.vault * 3600e3 ? now : c.rel; return c; })
     .sort(function (a, b) { return (b.sk === a.sk ? 0 : b.sk > a.sk ? 1 : -1) || GROUP_ORD[a.group] - GROUP_ORD[b.group] || a.rank - b.rank; });
+  if (HOME_ERR) { needs.unshift({ id: "homeerr", needs: 1, scope: "me", eb: "⚠️ Home", title: "Part of Home couldn't load", body: '<p>' + (HOME_ERR.part === "all" ? "Showing the basics." : "Skipped: " + esc(HOME_ERR.part) + ".") +
+    '</p><p class="muted" style="font-size:12px">' + esc(HOME_ERR.msg) + '</p>', action: ["Try again", "HOME_ERR=null;render()"] }); HOME_ERR = null; }
   return { wk: issue || (W && W.week) || 0, cards: needs.concat(rest) };
 }
 SCREENS.home = function () { return '<div class="feedwrap"><div class="ibar" id="ibar"></div><div class="feed" id="feed"><div class="fslot"><div class="dcard"><p class="muted">Loading Home…</p></div></div></div><div class="irail" id="irail"></div></div><div class="undo" id="undo"><span id="undot"></span><button id="undob">Undo</button></div>'; };
@@ -1101,10 +1104,28 @@ SCREENS.home.after = function () {
     jobs.push(homeSync()); }
   var drawn = false; if (!HOME_D && ME) { var kd = kept("home", 24); if (kd) HOME_D = kd; }
   if (HOME_D) { drawFeed(0); drawn = true; } // instant: last reel (memory or this phone), refreshed below
+  // ⏱️ Home never waits forever (Mike 12/2: stuck on "Loading Home…"): each call gets 12 s, then Home draws with what came back.
+  jobs = jobs.map(function (j) { return Promise.race([j, new Promise(function (ok) { setTimeout(ok, 12000); })]); });
   Promise.all(jobs).then(function () { if (!$("#feed")) return; HOME_D = d; if (ME) keep("home", d); drawFeed(drawn ? FPOS : 0); });
 };
 var HOME_D = null;
+// 🛟 One bad piece of data can't blank Home (Mike 12/2): if the feed throws, draw it again without each part in turn and say which part broke.
 function drawFeed(keep) {
+  var full = HOME_D, err = null;
+  try { return drawFeed0(keep); } catch (e) { err = e; }
+  store("c_home", null); var msg = String(err && err.message || err);
+  try { authed("track", { ev: [{ k: "tap", t: Date.now(), w: "home-error", s: msg.slice(0, 30) }] }).catch(function () {}); } catch (e3) {}
+  var parts = ["week", "trades", "drafts", "keep", "votes", "stand"], tries = parts.map(function (p) { return [p]; }).concat([parts]);
+  for (var i = 0; i < tries.length; i++) {
+    var d = {}; Object.keys(full || {}).forEach(function (k) { if (tries[i].indexOf(k) < 0) d[k] = full[k]; });
+    HOME_D = d; HOME_ERR = { part: tries[i].length > 1 ? "all" : tries[i][0], msg: msg };
+    try { drawFeed0(keep); HOME_D = full; return; } catch (e2) {}
+  }
+  HOME_D = full; HOME_ERR = null; var f = $("#feed"); if (f) f.innerHTML = '<div class="fslot"><div class="dcard"><h3 class="dt">Home hit a snag</h3><p class="story">' + esc(msg) +
+    '</p><p class="muted" style="font-size:12px">Screenshot this for Mike.</p><p style="margin-top:12px"><button class="btn" onclick="HOME_D=null;render()">Try again</button></p></div></div>';
+}
+var HOME_ERR = null;
+function drawFeed0(keep) {
   var f = $("#feed"); if (!f) return;
   var b = buildFeed(HOME_D || {}), wk = b.wk; FEED_W = wk; var clr = wkMap("clr", wk), pin = wkMap("pin", wk);
   FEED_N = b.cards.length;

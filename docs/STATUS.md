@@ -51,6 +51,14 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-02 · v0.42.5 · 🛟 **Home stuck on "Loading Home…"** (Mike's screenshot, Wed 7 PM). No code had changed since v0.42.4 (only robot data
+  syncs); backend healthy and fast, real standings render fine, so the cause is in Mike's signed-in data or a call that never came back (iOS
+  Home Screen apps can leave a fetch hanging after waking). Home waited on all 7 calls with no timeout, and any throw while drawing (even from the
+  cached copy) left the placeholder up for good. **Fixes:** ① each Home call gets 12 s, then Home draws with what came back ② `drawFeed` is now a
+  guard around `drawFeed0`: on a throw it drops the cached Home, redraws without each part in turn (week · trades · drafts · keep · votes · stand)
+  and shows a gold ⚠️ "Part of Home couldn't load · Skipped: X" card with the error; if nothing draws, a "Home hit a snag" card with the message
+  ③ every throw logs a 👀 Usage tap `home-error` (first 30 chars) so the Ops desk shows it. **Next:** if the ⚠️ card shows, its "Skipped" + message
+  name the real bug. SW `splhq-v142`. Checked at 390 + 1440 + a forced bad-trade test.
 - 2026-12-01 · v0.42.4 · 🗞️ **Home order fix: the season-trades card led Home on a Tuesday** (Mike's screenshot). Cause: cards with no drop and no
   timestamp sorted as "infinitely new". Now: live cards (your game, scoreboard, draft rooms) lead; the Edition owns its day (Edition + Play
   lead from Tue 7 AM until the Vault drops Wed 7 AM); season-long digests (🤝 trades so far, 🎟️ picks on the move, 💰 keeper economy, 🔒 your
