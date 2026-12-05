@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.5"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.42.6"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.42.6", d: "2026-12-05", items: [] },
   { v: "0.42.5", d: "2026-12-02", items: [] },
   { v: "0.42.4", d: "2026-12-01", items: [] },
   { v: "0.42.3", d: "2026-12-01", items: [] },
@@ -805,6 +806,10 @@ function authed(action, body, tries) {
     if (r && r.auth) { signOut(true); throw new Error("Please sign in again."); }
     // 🚦 busy = the server never ran it (it waited 20 s for the lock), so trying again is safe: twice more, quietly, before the toast (Mike 12/1).
     if (r && r.busy && (tries || 0) < 2 && action !== "homemark") return new Promise(function (ok) { setTimeout(ok, 2500 + Math.random() * 2000); }).then(function () { return authed(action, body, (tries || 0) + 1); });
+    // ⏳ Write queue (Mike 12/5, MAFFL v0.88): an ESPN write that arrived while the last one was finishing comes back { wait: n }; the server
+    // sent nothing, so re-send it by itself (up to 3 times) instead of a "give it a minute" message.
+    if (r && r.wait && (body._q || 0) < 3) { toast("⏳ Queued: ESPN is finishing the last change. Sending in " + r.wait + "s…"); body._q = (body._q || 0) + 1;
+      return new Promise(function (ok) { setTimeout(ok, r.wait * 1000 + 400); }).then(function () { return authed(action, body, tries); }); }
     return r;
   });
 }
@@ -4703,7 +4708,7 @@ function rhStep() {
     rhStep(); }).catch(function (e) { toast("Rehearsal: " + e.message); RH.on = false; rhStop(1); });
 }
 window.rhStop = function (quiet) { RH.on = false; authed("rehearse", { op: "stop" }).then(function (r) { if (!quiet) toast("⏹️ Rehearsal stopped"); loadRH(); }).catch(function (e) { toast(e.message); }); };
-// 🏈 WS5: the 4-team ESPN test league. Each test team mirrors one SPL roster (Mike, Joe, Al, Glen); approved trades between
+// 🏈 WS5: the ESPN test league (12/5: 1115796811, a 6-team sandbox shared with MAFFL; 4 teams map to SPL owners). Each test team mirrors one SPL roster (Mike, Joe, Al, Glen); approved trades between
 // them execute there (one write, read back). Switch, mirror and write log live here. Writes never touch the real league.
 function loadTL() {
   var el = $("#opsTL"); if (!el) return;
@@ -4771,7 +4776,7 @@ window.tlSwitch = function (on) {
 function tlMirror(d) {
   var sum = function (k) { return d.teams.reduce(function (a, t) { return a + (t[k] || 0); }, 0); }, drops = sum("drops"), moves = sum("moves"), adds = sum("adds");
   if (!drops && !moves && !adds) { toast("Already a mirror"); return; }
-  if (!confirm("Mirror the 4 SPL rosters into the test league?\n\n" + drops + " drops, " + moves + " moved between test teams, then " + adds + " adds. Takes a minute or two; keep the app open.")) return;
+  if (!confirm("Mirror the 4 SPL rosters into the test league?\n\nShared sandbox: this rewrites 4 of the rosters MAFFL HQ also tests with.\n\n" + drops + " drops, " + moves + " moved between test teams, then " + adds + " adds. Takes a minute or two; keep the app open.")) return;
   var steps = []; ["drops", "moves", "adds"].forEach(function (st) { d.teams.forEach(function (t) { if (t[st]) steps.push({ owner: t.owner, step: st }); }); });
   var fails = [], b = $("#tlMirror"); if (b) b.disabled = true;
   var prog = function (txt) { var el = $("#tlProg"); if (el) el.innerHTML = '<p style="font-size:13px;margin:8px 0 0">' + txt + '</p>'; };

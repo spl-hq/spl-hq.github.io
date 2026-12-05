@@ -1,6 +1,6 @@
 # SPL HQ — the Joe demo (WS5)
 
-_15 minutes, Mike + Joe, both on their phones. Everything runs on the ESPN **test league 1722387564**; the real SPL league (19583) is never written to._
+_15 minutes, Mike + Joe, both on their phones. Everything runs on the ESPN **test league 1115796811**; the real SPL league (19583) is never written to._
 
 ## The setup (Mike, once, the day before)
 

@@ -583,7 +583,7 @@ ok(e.post({ action: "react", token: glen, key: "2026-12:awards", emoji: "🏆" }
       NAMES_T[tid] = b.name; return res(200, {});
     }
     if (o && o.method === "post") {
-      ok(/lm-api-writes.*leagues\/1722387564\/transactions\/$/.test(url), "write goes only to the test league (" + url.split("/leagues/")[1] + ")");
+      ok(/lm-api-writes.*leagues\/1115796811\/transactions\/$/.test(url), "write goes only to the test league (" + url.split("/leagues/")[1] + ")");
       const b = JSON.parse(o.payload); posts.push(b);
       if (b.type !== "FREEAGENT" && b.type !== "ROSTER" && rejectTrades) return res(409, { messages: ["Roster limit"] });
       // real ESPN 11/28: an LM FREEAGENT call with no ADD is refused. The mock takes drop-only moves only as a ROSTER move.
@@ -877,7 +877,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   const mock = (url, o) => {
     const res = (code, b) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(b) });
     if (o && o.method === "post") {
-      ok(/lm-api-writes.*leagues\/1722387564\/schedule$/.test(url), "schedule write goes only to the test league's /schedule");
+      ok(/lm-api-writes.*leagues\/1115796811\/schedule$/.test(url), "schedule write goes only to the test league's /schedule");
       const b = JSON.parse(o.payload); posts.push(b);
       if (refuseMin && !("matchupPeriodId" in b[0])) return res(400, { messages: ["bad shape"] });
       if (!lie) b.forEach(r => { const g = S.find(x => x.id === r.id); if (r.home) g.home = Object.assign({}, r.home); if (r.away) g.away = Object.assign({}, r.away); });
@@ -911,9 +911,11 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(posts.length === 2 && !("matchupPeriodId" in posts[0][0]) && posts[1][0].matchupPeriodId === 14 && w.props.ESPN_SCHED_SHAPE === "full", "refused shape → next shape; the one that works is remembered");
   ok(posts[1].length === 2 && posts[1].find(x => x.id === 41).home.adjustment === 2.5 && posts[1].find(x => x.id === 41).away.teamId === 3, "only changed games sent; a team keeps its own adjustment");
   ok(S.find(x => x.id === 41).away.teamId === 3 && S.find(x => x.id === 42).away.teamId === 4, "ESPN's Week 14 changed");
-  ok(/just saved/.test(w.post(swap).error), "double tap guard: one save per week per minute");
-  w.cache["schedsave:14"] = null; delete w.cache["schedsave:14"];
+  ok(w.post(swap).stale === true, "a double tap can't apply twice: ESPN changed since the phone loaded it");
   d = w.post({ action: "sched", token: wm });
+  r = w.post(Object.assign({}, swap, { token: wm, base: base(14), games: [{ id: 41, home: 1, away: 4 }, { id: 42, home: 2, away: 3 }] }));
+  ok(r.wait > 0 && !r.ok && posts.length === 2, "⏳ a second save inside 8 s comes back { wait } (the app re-sends it); nothing sent");
+  delete w.cache["eg:sched:14"];
   ok(w.post(Object.assign({}, swap, { token: wm, base: base(14), games: [{ id: 41, home: 1, away: 3 }, { id: 42, home: 2, away: 4 }] })).same === true, "no changes: nothing sent");
   lie = true; r = w.post(Object.assign({}, swap, { token: wm, base: base(14), games: [{ id: 41, home: 3, away: 1 }, { id: 42, home: 2, away: 4 }] }));
   ok(r.ok === false && r.espn === "mismatch", "ESPN says 200 but reads back different → flagged, not trusted");
@@ -935,7 +937,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(okAll, "the app's generator builds a season every time (40 tries, both formats)");
   const g = seasonGen(divs, "shootout");
   // a 12-team league = the real SPL at launch: WRITE_LEAGUE = READ_LEAGUE, live mode
-  const live = src.replace("var WRITE_LEAGUE = 1722387564;", "var WRITE_LEAGUE = 19583;").replace('var TRADE_MODE = "test";', 'var TRADE_MODE = "live";');
+  const live = src.replace("var WRITE_LEAGUE = 1115796811;", "var WRITE_LEAGUE = 19583;").replace('var TRADE_MODE = "test";', 'var TRADE_MODE = "live";');
   const S = []; let id = 100, finalW1 = false; const posts = [];
   for (let wk = 1; wk <= 14; wk++) for (let i = 0; i < 6; i++) S.push({ id: id++, matchupPeriodId: wk, winner: "UNDECIDED", playoffTierType: "NONE", home: { teamId: i + 1 }, away: { teamId: i + 7 } });
   const mock = (url, o) => {

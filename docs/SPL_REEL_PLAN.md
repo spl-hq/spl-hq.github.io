@@ -6,6 +6,7 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-12-05 · **ESPN test league = MAFFL's sandbox 1115796811** (Mike: "a shared sandbox with MAFFL"). The old 1722387564 closed 12/2. 4 of its 6 teams map to Mike, Joe, Al, Glen (Mike's own team first, then by id); the 12-team season write still waits for ESPN's 2027 rollover on the real league. **⏳ Write queue** ported from MAFFL v0.88: a schedule save inside 8 s of the last one waits and re-sends itself. **Next, ported from MAFFL's 12/2–12/5 work:** 🏈 ESPN controls hub on the desks → 🛠️ Fix a team (LM lineup / add / drop, commish trade, past-deadline drops+adds) → 💰 FAAB budgets → 🏁 postseason plan (SPL seeds; needs Joe's `playoff_rules`) → 🔔 icon badge → 🔔 push (Mike first, then Joe; owners at launch; sent at the event, not only on the hourly tick). Rule carried over: ESPN's Recent Activity must match what really happened.
 - 2026-12-01 · **Home order: the Edition owns Tuesday; season digests never lead** (Mike: the trades-so-far card "should not be in the first slot, especially on a Tuesday"). Live now → Edition + Play (Tue 7 AM to Wed 7 AM) → newest first → undated digests last.
 - 2026-12-01 · **No NEW tags, no What's new in Settings, welcome tour replay = Ops desk only** (Mike). New things get highlighted by a tour or an announcement (chat/card) when needed; NEW tags come back case by case once more owners are in (`NEW_TAGS` switch).
 - 2026-12-01 · **2027 constitution drafts live in the app** (Mike OK'd the tab): League → Constitution → 📝 2027 draft, Joe + Mike only, gold `data/SPL_Constitution_2027_Draft.md`. Joe marks it up through the Q&A (`constitution_draft`); the Winter Meeting vote (7 Yes) swaps it into the rulebook and the tab goes away.
@@ -259,12 +260,12 @@ Flow: owners agree in the app → the commish approves → the robot executes th
 |---|---|
 | GitHub | Org **`spl-hq`**, Mike owner (via `maffl-commish`), Joe added as a second owner after the demo. Repo **`spl-hq.github.io`** → `https://spl-hq.github.io/`. |
 | Google | **`spl.hq.ops@gmail.com`** owns Sheet "SPL HQ App" + Apps Script "SPL HQ Backend" (own Chrome profile). Joe shared as Sheet editor later. |
-| ESPN | Reads SPL 19583; writes test league 1722387564 until sign-off. Cookies `ESPN_S2` + `SWID` (Mike's) in Script properties + GitHub secrets. Expire ~yearly. |
+| ESPN | Reads SPL 19583; writes test league 1115796811 (MAFFL's sandbox, 12/5) until sign-off. Cookies `ESPN_S2` + `SWID` (Mike's) in Script properties + GitHub secrets. Expire ~yearly. |
 | Claude robot token | `CLAUDE_CODE_OAUTH_TOKEN` from Mike's subscription (card lines, later). |
 | Uptime monitor | UptimeRobot polls `?action=health` for `"healthy":true`. |
 | Secrets | Never in the repo. Contacts live only in the Sheet. |
 
-Shared test league caution: MAFFL's backend may also write to 1722387564. Don't run MAFFL write experiments while demoing SPL.
+Shared test league caution: MAFFL's backend also writes to 1115796811 (6 teams). Don't run MAFFL write experiments while demoing SPL, and the 🪞 mirror rewrites 4 of its rosters.
 
 ## 3. Roles
 Owners tab gets a `role` column: **owner** (trade, chat, react, vote, settings) · **commish** (Joe + Mike: approve/negate trades not their own, rulings, pins, announcements, passphrases) · **ops** (Mike: Ops desk, robots, seed/test tools, kill switches `ESPN_WRITES`, `OWNER_EMAILS`, `APP_MODE`).

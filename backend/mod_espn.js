@@ -184,6 +184,15 @@ function espnDrop_(kind, ref, teamId, sp, playerId, by) {
   }
   return r;
 }
+// ⏳ Write queue (Mike 12/5, from MAFFL backend v0.88): one ESPN write at a time per key (league-week, plan). A save that lands inside
+// the 8 s window comes back { wait: n } and the app re-sends it by itself (authed, up to 3 times) instead of "give it a minute".
+// Doing a change twice is still stopped by each write's "ESPN changed since you opened it" check, not by this timer.
+var GUARD_S = 8;
+function espnGuard_(key) {
+  var c = CacheService.getScriptCache(), until = Number(c.get("eg:" + key) || 0), now = Date.now();
+  if (until > now) { var n = Math.max(1, Math.ceil((until - now) / 1000)); return { ok: false, wait: n, error: "ESPN is still finishing the last change. Sending this one in " + n + "s." }; }
+  c.put("eg:" + key, String(now + GUARD_S * 1000), GUARD_S + 2); return null;
+}
 function writesOn_() { return ESPN_WRITES || prop_("ESPN_WRITES") === "on"; }
 function swid_() { var m = /SWID=(\{[^}]+\})/.exec(cookies_()); return m ? m[1] : ""; }
 function espnPost_(kind, ref, body, by, path, method) {

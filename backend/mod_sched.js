@@ -15,7 +15,7 @@
  *
  * Guards: writes only ever go to WRITE_LEAGUE (the test league until launch) through espnPost_ (writes switch, EspnLog);
  * a week with a final game is locked; the week in progress needs an explicit "live" OK; the save carries the week as the phone saw
- * it and is refused if ESPN changed since; one save per week per minute; no retries (a 400/409 = refused, nothing changed, so the
+ * it and is refused if ESPN changed since; one ESPN write per week at a time (⏳ espnGuard_: a save inside 8 s comes back { wait } and the app re-sends it); no retries (a 400/409 = refused, nothing changed, so the
  * second body shape below is not a retry of a write that landed). Every save is a row on the Schedule tab (before/after/ESPN result).
  * Live (WRITE_LEAGUE = READ_LEAGUE, after launch): one line in league chat, an email to the owners whose opponent changed, and the
  * ESPN history robot is asked to re-pull so Up next follows right away.
@@ -70,7 +70,6 @@ function schedSave_(me, b) {
   var wk = Number(b.week), want = Array.isArray(b.games) ? b.games : [], note = clip_(b.note, 200).trim();
   if (!(wk >= 1 && wk <= 25)) return { ok: false, error: "Pick a week first." };
   if (!writesOn_()) return { ok: false, error: "ESPN writes are off. Mike turns them on: 🛠️ Ops desk → 🏈 Test league." };
-  var c = CacheService.getScriptCache(), gk = "schedsave:" + wk; if (c.get(gk)) return { ok: false, error: "Week " + wk + " was just saved. Give it a minute, then refresh." };
   var L = schedLoad_(), now = L.games.filter(function (g) { return g.wk === wk; }), st = schedWeekState_(L, wk);
   if (!now.length) return { ok: false, error: "ESPN has no Week " + wk + " games yet (playoff weeks appear once ESPN seeds them)." };
   if (st === "locked") return { ok: false, error: "Week " + wk + " is in the books: a final game can't be moved." };
@@ -96,7 +95,7 @@ function schedSave_(me, b) {
   next.forEach(function (x) { var g = byId[x.id]; if ((g.home ? g.home.t : null) === x.home && (g.away ? g.away.t : null) === x.away) return;
     var r = { id: x.id }; if (x.home != null) r.home = side(x.home); if (x.away != null) r.away = side(x.away); r._wk = wk; r._tier = g.tier; rows.push(r); });
   if (!rows.length) return { ok: true, same: true, msg: "No changes to save." };
-  c.put(gk, "1", 60); // before the write: a double tap never sends twice
+  var gd = espnGuard_("sched:" + wk); if (gd) return gd; // ⏳ before the write: a second save inside 8 s waits its turn (the app re-sends it)
   var nm = function (t) { var x = L.teams.filter(function (y) { return y.id === t; })[0]; return x ? (x.owner ? oName_(x.owner) : x.team) : "Team " + t; };
   var pairs = function (gs) { return gs.map(function (g) { var h = g.home && g.home.t != null ? g.home.t : g.home, a = g.away && g.away.t != null ? g.away.t : g.away; return h != null && a != null ? nm(a) + " @ " + nm(h) : nm(h != null ? h : a) + " (bye)"; }).join(" · "); };
   var P = schedPush_(me, rows, "Wk " + wk), w = P.w, used = P.used;
@@ -189,7 +188,6 @@ function planWrite_(me, b) {
   var r = f.r; if (r.status !== "approved") return { ok: false, error: r.status === "written" ? "Already on ESPN." : "Joe approves it first." };
   if (Number(r.season) !== SEASON) return { ok: false, error: "ESPN is still on the " + SEASON + " season. The " + r.season + " schedule goes on after ESPN's rollover." };
   if (!writesOn_()) return { ok: false, error: "ESPN writes are off. Mike turns them on: 🛠️ Ops desk → 🏈 Test league." };
-  var c = CacheService.getScriptCache(); if (c.get("planwrite")) return { ok: false, error: "Just sent. Give it a minute, then refresh." };
   var L = schedLoad_(), rd = planReady_(L); if (!rd.ok) return { ok: false, error: rd.why };
   var weeks = parseJ_(r.weeks) || [], tOf = {}; L.teams.forEach(function (t) { if (t.owner) tOf[t.owner] = t.id; });
   var rows = [], want = {}, bad = "";
@@ -202,7 +200,7 @@ function planWrite_(me, b) {
       if (g.home && g.away && g.home.t === p[0] && g.away.t === p[1]) return;
       rows.push({ id: g.id, home: { teamId: p[0], adjustment: 0, adjustmentReason: "" }, away: { teamId: p[1], adjustment: 0, adjustmentReason: "" }, _wk: wk, _tier: g.tier }); }); });
   if (bad) return { ok: false, error: bad };
-  c.put("planwrite", "1", 60);
+  var gd = espnGuard_("plan"); if (gd) return gd; // ⏳ queue, see espnGuard_
   var w = rows.length ? schedPush_(me, rows, "Season " + r.season).w : { ok: true, code: 200, msg: "" }, match = false;
   try { var back = schedGames_(espn_(WRITE_LEAGUE, "view=mMatchupScore")), got = {}; back.forEach(function (g) { got[g.id] = [g.home ? g.home.t : "", g.away ? g.away.t : ""].join(); });
     match = Object.keys(want).every(function (id) { return got[id] === want[id]; }); } catch (e) {}

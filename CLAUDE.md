@@ -45,8 +45,8 @@ Never hand-edit robot-written gold: fix at the source (the app) and let the robo
 ## Hard rules
 - **Public repo = public data.** Never commit emails, phone numbers, payment handles, cookies, tokens or passphrases.
   Owner contacts live only in the Sheet. ESPN cookies live only in Apps Script Script properties + GitHub secrets.
-- **ESPN writes go only to `WRITE_LEAGUE`** (test league 1722387564) until launch. Joe signed off in the app 11/29 (`espn_writes`: "Yes, make Mike co-commish"); switch `WRITE_LEAGUE` to 19583 only at launch (after the 2026 season), once Mike's team is LM there, and only when Mike says go. `READ_LEAGUE` 19583 is the
-  real SPL league: read-only. No retries on writes (a retry can apply twice); always read back.
+- **ESPN writes go only to `WRITE_LEAGUE`** (test league 1115796811, a 6-team ESPN sandbox shared with MAFFL HQ since 12/5; the old 1722387564 closed 12/2) until launch. Joe signed off in the app 11/29 (`espn_writes`: "Yes, make Mike co-commish"); switch `WRITE_LEAGUE` to 19583 only at launch (after the 2026 season), once Mike's team is LM there, and only when Mike says go. `READ_LEAGUE` 19583 is the
+  real SPL league: read-only. No retries on writes (a retry can apply twice); always read back. A write inside 8 s of the last one on the same key comes back `{ wait }` from `espnGuard_` (mod_espn) and the app re-sends it (`authed`): that's a queue, not a retry, since the server sent nothing.
 - **Gold vs derived.** One authoritative CSV per fact in `data/` (gold, hand-edited or robot-appended). Anything
   generated from it (JS data files, embedded arrays) is derived: regenerated, never hand-edited, with a provenance header.
 - **Owner Registry is the join key.** Resolve names by lookup against `data/SPL_Owner_Registry.csv` aliases, never fuzzy.

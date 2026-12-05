@@ -9,7 +9,7 @@ _Owner: Mike (ops). Last updated 2026-11-26 (v0.16, backend v0.12.0 · WS7)._ Ke
 | App (GitHub Pages) | `https://spl-hq.github.io/` ← repo `spl-hq/spl-hq.github.io`, branch `main`, root | GitHub org `spl-hq` (Mike via `maffl-commish`; Joe later) |
 | Backend | Apps Script project **SPL HQ Backend**, bound to Sheet **SPL HQ App** | Google account `spl.hq.ops@gmail.com` (Mike; use its own Chrome profile) |
 | Database | Sheet **SPL HQ App** (tabs: Answers, Feedback, Log; more as features land) | Same; shared to Mike's personal Gmail as editor |
-| ESPN | Reads SPL `19583`; writes only test league `1722387564` | Mike's ESPN login (cookies) |
+| ESPN | Reads SPL `19583`; writes only test league `1115796811` (sandbox shared with MAFFL) | Mike's ESPN login (cookies) |
 
 ## 2. Secrets (never in the repo)
 

@@ -7,7 +7,7 @@ SPL HQ writes to ESPN the same way ESPN's own website does: as the League Manage
 in ESPN's LM Tools, the app can do too**, once we've captured the exact call ESPN's site sends (do the action once on the test
 league with the browser's network log open, copy it). What ESPN itself can't do, no app can make it do.
 
-Today: reads come from the real league (19583); writes go only to the test league (1722387564) until Joe signs off.
+Today: reads come from the real league (19583); writes go only to the test league (1115796811, shared with MAFFL since 12/5) until Joe signs off.
 
 ## Proven (works on the test league today)
 | What | How | Used for |
