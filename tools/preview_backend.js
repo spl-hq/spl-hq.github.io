@@ -8,7 +8,17 @@ const env = new Function("require", head + "\nreturn { makeEnv, espnOk };")(requ
 const SCHED = []; let gid = 1; const PAIRS = [[[1, 2], [3, 4]], [[1, 3], [2, 4]], [[1, 4], [2, 3]]];
 for (let wk = 1; wk <= 16; wk++) (PAIRS[wk % 3]).forEach(([h, a]) => SCHED.push({ id: gid++, matchupPeriodId: wk, playoffTierType: wk > 14 ? "WINNERS_BRACKET" : "NONE",
   winner: wk < 13 ? "HOME" : "UNDECIDED", home: { teamId: h, totalPoints: wk <= 13 ? 80 + (gid * 7) % 50 + .4 : 0 }, away: { teamId: a, totalPoints: wk <= 13 ? 75 + (gid * 11) % 50 + .2 : 0 } }));
+// 🛠️ Fix a team (mod_fix): 4 test teams with full rosters + lineup slots (Week 13).
+const PL = ["Josh Allen|1|0", "Bijan Robinson|2|2", "Saquon Barkley|2|2", "Ja'Marr Chase|3|4", "CeeDee Lamb|3|4", "Sam LaPorta|4|6", "Puka Nacua|3|23", "Eagles D/ST|16|16", "Jake Elliott|5|17",
+  "Jared Goff|1|20", "Rachaad White|2|20", "Jayden Reed|3|20", "Dalton Kincaid|4|20", "Tank Dell|3|21"];
+const ELIG = { 1: [0, 7, 20, 21], 2: [2, 3, 23, 7, 20, 21], 3: [4, 3, 5, 23, 7, 20, 21], 4: [6, 5, 23, 7, 20, 21], 5: [17, 20, 21], 16: [16, 20, 21] };
+const ROS = id => PL.map((x, i) => { const [n, pos, slot] = x.split("|"); return { playerId: id * 100 + i, lineupSlotId: +slot, playerPoolEntry: { lineupLocked: i < 3, rosterLocked: false,
+  player: { id: id * 100 + i, fullName: id === 3 ? n : n.split(" ")[0] + " " + ["", "A", "B", "C", "D"][id] + n.split(" ").slice(1).join(" ").toLowerCase(), defaultPositionId: +pos, eligibleSlots: ELIG[pos],
+    injuryStatus: i === 4 ? "QUESTIONABLE" : "ACTIVE", stats: [{ scoringPeriodId: 13, statSourceId: 0, appliedTotal: 3 + (i * 7.3) % 25 }] } } }; });
 const espnPrev = (url, o) => {
+  if (/1115796811/.test(url) && /mRoster/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ scoringPeriodId: 13, status: { currentMatchupPeriod: 13, latestScoringPeriod: 13 },
+    settings: { name: "My 2026 League", rosterSettings: { lineupSlotCounts: { 0: 1, 2: 2, 4: 2, 6: 1, 23: 1, 16: 1, 17: 1, 20: 7, 21: 1 }, positionLimits: {} } },
+    teams: [1, 2, 3, 4].map(id => ({ id, location: ["", "Reeling", "Farrington's", "Bad Attitude", "Fluff"][id], nickname: ["", "RaMPaGe", "FREELANCERS", "Gang", "Muffins"][id], owners: id === 3 ? ["{XYZ}"] : ["{OTHER}"], roster: { entries: ROS(id) } })) }) };
   if (/1115796811/.test(url) && o && o.method === "post" && /\/schedule$/.test(url)) { JSON.parse(o.payload).forEach(r => { const g = SCHED.find(x => x.id === r.id); if (r.home) g.home = r.home; if (r.away) g.away = r.away; });
     return { getResponseCode: () => 200, getContentText: () => "{}" }; }
   if (/1115796811/.test(url) && /mMatchupScore/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ status: { currentMatchupPeriod: 13 },

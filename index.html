@@ -690,12 +690,14 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.42.6"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.43.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.43.0", d: "2026-12-05", items: [
+    { id: "fix", who: "desk", t: "🛠️ Fix a team + 🏈 ESPN controls", s: "For rulings: change any team's lineup (a locked week too), drop, add a free agent or make a commish trade, straight on ESPN. The app reads ESPN back to check it. Your desk's new 🏈 ESPN controls shows what the app can do on ESPN and every write.", go: "fix" }] },
   { v: "0.42.6", d: "2026-12-05", items: [] },
   { v: "0.42.5", d: "2026-12-02", items: [] },
   { v: "0.42.4", d: "2026-12-01", items: [] },
@@ -874,7 +876,7 @@ function needSignIn(what) {
 }
 
 // ---- router
-var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "", usage: "", sched: "", new: "home" };
+var SCREENS = {}, TAB_OF = { signin: "home", you: "home", settings: "home", home: "home", match: "match", team: "team", chat: "chat", league: "league", standings: "match", joe: "", feedback: "home", ops: "", soon: "league", trades: "team", trade: "team", desk: "", rivalry: "league", rules: "league", keepers: "league", draft: "league", history: "league", gm: "league", gmRankings: "league", offseason: "league", calendar: "league", droom: "league", votes: "league", robot: "", usage: "", sched: "", fix: "", new: "home" };
 // SPL HQ bot posts carry a ref; the button follows what it points at (T… trade offer, D… draft room unless cancelled, K…/keep: Signing Day). Unknown refs get no button.
 function hqLink(ref, text) {
   ref = String(ref || ""); if (/^D/.test(ref) && / cancelled by /.test(String(text || ""))) return ""; // a cancelled draft's room is gone
@@ -937,7 +939,7 @@ function render() {
   var tab = name === "keepers" && ME && (!arg || arg === ME.owner || /^@|!$/.test(arg)) ? "team" : TAB_OF[name]; // your keepers = your GM desk
   document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.g ? b.dataset.g === name && !(name === "keepers" && tab === "team") : b.dataset.t === tab); });
   $("#view").className = "v-" + name; // 🖥️ per-screen desktop layouts
-  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot" || name === "usage" || name === "sched");
+  var dk = $("#deskBtn"); if (dk) dk.classList.toggle("on", name === "desk" || name === "ops" || name === "joe" || name === "robot" || name === "usage" || name === "sched" || name === "fix");
   $("#view").innerHTML = SCREENS[name](arg); $("#view").scrollTop = 0;
   if (SCREENS[name].after) SCREENS[name].after(arg);
   newSeenOn(name); // 🆕 opening a NEW thing's screen = seen
@@ -1907,6 +1909,7 @@ SCREENS.desk.after = function () { meRefresh();
     if (d.espn.length) html += cSec("espn", "🏈 Do on ESPN", "cEs", '<p class="muted" style="margin:0 0 6px;font-size:13px">Approved trades the app couldn\'t move on ESPN by itself: make them in ESPN, then tap ✓ Done on ESPN.</p>' + d.espn.map(offerCard).join(""), d.espn.length + " to do", "confirm", true);
     html += phaseSec(false);
     html += cSec("sched", "🗓️ Schedule" + nw("sched"), "cSc", schedSecBody(), "matchups", "ok");
+    html += cSec("espnc", "🏈 ESPN controls" + nw("fix"), "cEc", espnCtlBody(), "…");
     html += cSec("drafts", "🗓️ Drafts", "cDr", '<p class="muted">Loading drafts…</p>', "…");
     html += cSec("keep", "🔒 Keeper Signing Day", "cKp", '<p class="muted">Loading…</p>', "…");
     html += cSec("ann", "📣 Announce to the league", "cAn", '<p class="muted">Loading…</p>', "…");
@@ -1916,7 +1919,7 @@ SCREENS.desk.after = function () { meRefresh();
     if (d.recent.length) html += cSec("recent", "📜 Recent decisions", "cRc", d.recent.map(offerCard).join(""), d.recent.length + " recent", "ok");
     $("#dsk").innerHTML = html;
     loadKeep(true).then(function () { var k = $("#cKp"); if (!k) return; k.innerHTML = kdeskBody(true); var st = kdeskState(true); opsBadge("cKp", st.badge, st.cls); }).catch(function (e) { var k = $("#cKp"); if (k) k.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; });
-    deskDraftsFill("#cDr", true); MVOTES = null; deskVotesFill();
+    deskDraftsFill("#cDr", true); MVOTES = null; deskVotesFill(); espnCtlFill("cEc");
   }).catch(function (e) { if ($("#dsk")) $("#dsk").innerHTML = '<div class="card"><p class="coral">' + esc(e.message) + '</p></div>'; });
 };
 function wipeTrades() { if (!confirm("Wipe ALL test trades and reset every pick to its original team?")) return; authed("wipetrades").then(function (r) { if (!r.ok) throw new Error(r.error); TRADES = null; toast("Wiped"); render(); }).catch(function (e) { toast(e.message); }); }
@@ -4366,6 +4369,125 @@ function schPick(wk) {
 function schStart(wk) { SCH.wk = schPick(wk); SCH.sel = null; SCH.work = schWeek(SCH.wk).map(function (g) { return { id: g.id, home: g.home, away: g.away }; }); }
 function schChanged(x) { var g = schWeek(SCH.wk).filter(function (y) { return y.id === x.id; })[0]; return !g || g.home !== x.home || g.away !== x.away; }
 function schPlan() { return (SCH.d.plans || []).filter(function (p) { return p.season === LIVE_SEASON; })[0] || null; }
+// ---- 🏈 ESPN controls + 🛠️ Fix a team (Mike 12/5, ported from MAFFL HQ's desk). One section on both desks: where ESPN writes go, what the
+// app can do on ESPN, the latest writes, and the doors to 🛠️ Fix a team, 🗓️ Schedule and 📜 Every ESPN write. Fix a team (#fix) shows any
+// team's lineup for any week of the write league: tap a player, then the player or empty slot to swap with (a locked week too), → Bench,
+// Drop, add a free agent, or a commish trade. Each move: confirm (reason optional, for the log), one ESPN write as League Manager, read back.
+// Rule (MAFFL 12/5): ESPN's Recent Activity must match what happened; past the trade deadline the only fallback is drops + adds, reason required.
+var ESPN_ST = { live: ["🟢", "Live"], built: ["🔵", "Built"], next: ["⚪", "Next"], no: ["▫️", "Not doing"] };
+function espnCtlBody() { return '<p class="muted" style="margin:0">Reading ESPN…</p>'; }
+function espnCtlFill(id) {
+  var el = $("#" + id); if (!el) return;
+  authed("espnhub").then(function (d) {
+    if (!d.ok) throw new Error(d.error); var el = $("#" + id); if (!el) return;
+    opsBadge(id, (d.writes ? "writes on" : "writes off") + " · " + (d.live ? "SPL" : "test league"), d.writes ? "ok" : "confirm");
+    el.innerHTML = '<p style="margin:0 0 8px;font-size:13px">' + (d.live ? '🏈 Writes go to the <b>SPL league</b> on ESPN.' : '🧪 Writes go to the <b>ESPN test league</b> (' + esc(d.league) + ') until launch, then to the real SPL league.') +
+        (d.writes ? '' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (🧪 Test kit → 🏈 Test league)' : ': Mike turns them on') + '.</span>') + '</p>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" onclick="go(\'fix\')">🛠️ Fix a team' + nw("fix") + '</button><button class="btn ghost" onclick="go(\'sched\')">🗓️ Schedule</button>' +
+        '<button class="btn ghost" onclick="espnLogSheet()">📜 Every ESPN write</button></div>' +
+      '<details style="margin-top:10px"><summary class="eyebrow" style="cursor:pointer">What SPL HQ can do on ESPN</summary>' + d.can.map(function (c) { var st = ESPN_ST[c[2]] || ["", c[2]];
+        return '<div class="kv" style="display:block;font-size:13px"><b>' + c[0] + ' ' + esc(c[1]) + '</b> <span class="muted">' + st[0] + ' ' + esc(st[1]) + '</span><br><small class="muted">' + esc(c[3]) + '</small></div>'; }).join("") + '</details>' +
+      '<div class="eyebrow" style="margin-top:10px">Latest ESPN writes</div>' + (d.log.length ? d.log.slice(0, 5).map(function (l) {
+        return '<div class="kv" style="display:block;font-size:12px"><span class="' + (l.ok ? "lime" : "coral") + '">' + (l.ok ? "✅" : "❌") + '</span> <b>' + esc(espnKind(l.kind)) + '</b>' + (l.ref ? ' · ' + esc(l.ref) : '') +
+          ' <span class="muted">' + esc(ago(l.ts)) + (l.by ? ' · ' + esc(oname(l.by)) : '') + (!l.ok && l.msg ? ' · ' + esc(l.msg) : '') + '</span></div>'; }).join("") : '<p class="muted" style="margin:4px 0 0;font-size:13px">None yet.</p>');
+  }).catch(function (e) { var el = $("#" + id); if (el) el.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; opsBadge(id, "error", "stale"); });
+}
+var FX = { team: null, sp: null, base: null, ros: null, pick: null, found: null, q: "", tr: null };
+SCREENS.fix = function () {
+  var bk = back(isOps() ? "ops" : "desk", isOps() ? "Ops desk" : "Commish desk");
+  if (!ME) return bk + '<h2>🛠️ Fix a team</h2>' + needSignIn("to fix a team");
+  if (!isDesk()) return bk + '<h2>🛠️ Fix a team</h2><div class="card"><p style="margin:0">Commish only.</p></div>';
+  return bk + '<h2>🛠️ Fix a team</h2><div id="fxb"><div class="card"><p class="muted" style="margin:0">Reading ESPN…</p></div></div>';
+};
+SCREENS.fix.after = function (arg) { if (Number(arg)) { FX.team = Number(arg); FX.ros = null; FX.tr = null; } if ($("#fxb")) fxLoad(); }; // #fix=<ESPN team id> opens that team
+function fxLoad() {
+  return authed("fix", { team: FX.team || undefined, sp: FX.sp || undefined }).then(function (r) {
+    if (!r.ok) throw new Error(r.error); FX.base = r; if (!FX.sp) FX.sp = r.sp; FX.ros = FX.team ? r : null; FX.pick = null; fxDraw();
+  }).catch(function (e) { var b = $("#fxb"); if (b) b.innerHTML = '<div class="card"><p class="coral" style="margin:0">' + esc(e.message) + '</p></div>'; });
+}
+function fxName(t) { return t.owner ? oname(t.owner) + " · " + t.team : t.team; }
+function fxTeam(id) { return ((FX.base || {}).teams || []).filter(function (t) { return t.id === id; })[0] || { team: "Team " + id }; }
+function fxDraw() {
+  var box = $("#fxb"), B = FX.base; if (!box || !B) return;
+  var wk = FX.sp || B.sp, wks = []; for (var i = B.cur; i >= 1; i--) wks.push(i);
+  var h = '<div class="card" style="padding:10px 14px"><small>' + (B.live ? '🏈 <b>' + esc(B.name || "SPL") + '</b> on ESPN.' : '🧪 <b>ESPN test league</b> (' + esc(B.name || B.league) + '): moves land here until launch.') +
+    (B.writes ? ' You make the move as League Manager; the app reads ESPN back to check it.' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (Ops desk → 🧪 Test kit → 🏈 Test league)' : ': Mike turns them on') + '. Read-only.</span>') + '</small></div>';
+  h += '<div class="card"><div class="row" style="gap:8px"><select id="fxteam" style="flex:1" onchange="fxPickTeam(this.value)"><option value="">Pick a team…</option>' + B.teams.map(function (t) {
+      return '<option value="' + t.id + '"' + (FX.team === t.id ? ' selected' : '') + '>' + esc(fxName(t)) + '</option>'; }).join("") + '</select>' +
+    '<select id="fxwk" style="width:96px" onchange="fxPickWeek(this.value)">' + wks.map(function (w) { return '<option value="' + w + '"' + (w === wk ? ' selected' : '') + '>Wk ' + w + '</option>'; }).join("") + '</select></div></div>';
+  var R = FX.ros && FX.ros.team === FX.team ? FX.ros : null;
+  if (!R) { box.innerHTML = h + (FX.team ? '<p class="muted">Reading the roster…</p>' : ''); return; }
+  var rows = R.roster.slice(), starters = [];
+  (R.slots || []).forEach(function (sl) { var inn = rows.filter(function (r) { return r.slot === sl.id; }); for (var j = 0; j < sl.n; j++) starters.push({ slot: sl.id, name: sl.name, p: inn[j] || null }); });
+  var bench = rows.filter(function (r) { return r.slot === 20; }), ir = rows.filter(function (r) { return r.slot === 21; });
+  var row = function (lbl, p, slotId) { var sel = FX.pick && p && FX.pick.pid === p.pid;
+    return '<div class="kv tap" style="' + (sel ? 'background:#E6EEF8;border-radius:8px;padding-left:6px;' : '') + '" onclick="fxTap(' + (p ? p.pid : 0) + ',' + slotId + ')"><span style="width:52px;flex:none;text-align:left"><b>' + esc(lbl) + '</b></span>' +
+      '<span style="flex:1;text-align:left">' + (p ? esc(p.name) + ' <small class="muted">' + esc(p.pos) + (p.pts != null ? ' · ' + p.pts + ' pts' : '') + (p.locked ? ' · 🔒' : '') + (p.inj ? ' · <span class="coral">' + esc(p.inj) + '</span>' : '') + '</small>' : '<small class="muted">empty</small>') + '</span></div>'; };
+  h += '<div class="card"><div class="eyebrow">Starters · Week ' + R.sp + (B.writes ? ' · tap a player, then where he goes' : '') + '</div>' + starters.map(function (x) { return row(x.name, x.p, x.slot); }).join("") +
+    '<div class="eyebrow" style="margin-top:10px">Bench</div>' + bench.map(function (p) { return row("BE", p, 20); }).join("") + row("BE", null, 20) + ir.map(function (p) { return row("IR", p, 21); }).join("");
+  if (FX.pick && B.writes) h += '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">' + (FX.pick.slot !== 20 ? '<button class="btn ghost" onclick="fxBench()">→ Bench</button>' : '') +
+    '<button class="btn ghost" style="color:var(--red,#C8102E)" onclick="fxDrop()">Drop ' + esc(FX.pick.name.split(" ").slice(-1)[0]) + '</button><button class="btn ghost" onclick="fxCancel()">Cancel</button></div>';
+  h += '</div>';
+  if (B.writes) {
+    var TR = FX.tr && FX.tr.team === FX.team ? FX.tr : null;
+    h += '<div class="card"><div class="eyebrow">🤝 Trade (goes through at once)</div><select style="width:100%" onchange="fxOther(this.value)"><option value="">Trade with…</option>' + B.teams.filter(function (t) { return t.id !== FX.team; }).map(function (t) {
+      return '<option value="' + t.id + '"' + (TR && TR.other === t.id ? ' selected' : '') + '>' + esc(fxName(t)) + '</option>'; }).join("") + '</select>';
+    if (TR && TR.ros) { var chip = function (p, side) { return '<button class="chip' + (TR[side][p.pid] ? ' on' : '') + '" style="margin:2px" onclick="fxTr(\'' + side + '\',' + p.pid + ')">' + esc(p.name) + '</button>'; };
+      h += '<p class="muted" style="margin:8px 0 2px;font-size:13px">' + esc(fxTeam(FX.team).owner ? oname(fxTeam(FX.team).owner) : fxTeam(FX.team).team) + ' sends:</p><div>' + R.roster.map(function (p) { return chip(p, "give"); }).join("") + '</div>' +
+        '<p class="muted" style="margin:8px 0 2px;font-size:13px">and gets:</p><div>' + TR.ros.roster.map(function (p) { return chip(p, "get"); }).join("") + '</div>' +
+        '<p style="margin-top:10px"><button class="btn" onclick="fxTrade()"' + (Object.keys(TR.give).length + Object.keys(TR.get).length ? '' : ' disabled') + '>🤝 Make the trade on ESPN</button></p>'; }
+    else if (TR) h += '<p class="muted" style="font-size:13px">Reading their roster…</p>';
+    h += '</div><div class="card"><div class="eyebrow">➕ Add a free agent</div><div class="row" style="gap:8px"><input id="fxq" style="flex:1" placeholder="Player name" value="' + esc(FX.q) + '" oninput="FX.q=this.value"><button class="btn ghost" onclick="fxFind()">Find</button></div>' +
+      (FX.found ? (FX.found.length ? FX.found.map(function (p) { return '<div class="kv" style="align-items:center"><span style="text-align:left">' + esc(p.name) + ' <small class="muted">' + esc(p.pos) + ' · ' + esc(p.status) + '</small></span>' +
+        '<span><button class="btn ghost" style="padding:5px 10px;font-size:13px" onclick="fxAdd(' + p.pid + ',\'' + esc(String(p.name).replace(/'/g, "")) + '\')">Add</button></span></div>'; }).join("") : '<p class="muted" style="font-size:13px">No available player by that name.</p>') : '') + '</div>';
+  }
+  h += '<p><button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="fxLoad()">↻ Re-read ESPN</button></p>';
+  box.innerHTML = h;
+}
+window.fxPickTeam = function (v) { FX.team = Number(v) || null; FX.ros = null; FX.pick = null; FX.found = null; FX.tr = null; fxDraw(); if (FX.team) fxLoad(); };
+window.fxPickWeek = function (v) { FX.sp = Number(v); FX.ros = null; FX.pick = null; FX.tr = null; fxDraw(); fxLoad(); };
+window.fxCancel = function () { FX.pick = null; fxDraw(); };
+function fxOk(p, slot) { return slot === 20 || slot === 21 || p.elig.indexOf(slot) >= 0; }
+function fxSlotName(s) { var x = ((FX.ros || {}).slots || []).filter(function (y) { return y.id === s; })[0]; return x ? x.name : s === 20 ? "bench" : s === 21 ? "IR" : String(s); }
+window.fxTap = function (pid, slot) {
+  if (!FX.ros || !FX.base.writes) return; var R = FX.ros, p = R.roster.filter(function (x) { return x.pid === pid; })[0] || null;
+  if (!FX.pick) { if (p) { FX.pick = p; fxDraw(); } return; }
+  var a = FX.pick; if (p && p.pid === a.pid) { FX.pick = null; fxDraw(); return; }
+  if (p) { if (!fxOk(a, p.slot) || !fxOk(p, a.slot)) { toast(!fxOk(a, p.slot) ? a.name + " can't play " + fxSlotName(p.slot) : p.name + " can't play " + fxSlotName(a.slot)); return; }
+    fxSend({ act: "move", items: [{ pid: a.pid, to: p.slot }, { pid: p.pid, to: a.slot }] }, "Swap " + a.name + " (" + fxSlotName(a.slot) + ") and " + p.name + " (" + fxSlotName(p.slot) + ")?"); return; }
+  if (!fxOk(a, slot)) { toast(a.name + " can't play " + fxSlotName(slot)); return; }
+  fxSend({ act: "move", items: [{ pid: a.pid, to: slot }] }, "Move " + a.name + " to " + fxSlotName(slot) + "?");
+};
+window.fxBench = function () { var a = FX.pick; fxSend({ act: "move", items: [{ pid: a.pid, to: 20 }] }, "Move " + a.name + " to the bench?"); };
+window.fxDrop = function () { var a = FX.pick; fxSend({ act: "drop", pid: a.pid }, "Drop " + a.name + "? He goes to waivers on ESPN."); };
+window.fxAdd = function (pid, name) { fxSend({ act: "add", pid: pid, name: name }, "Add " + name + " to " + fxName(fxTeam(FX.team)) + "'s bench? (No waivers.)"); };
+window.fxFind = function () { var q = (($("#fxq") || {}).value || "").trim(); FX.q = q;
+  authed("fixfind", { q: q }).then(function (r) { if (!r.ok) throw new Error(r.error); FX.found = r.players; fxDraw(); }).catch(function (e) { toast(e.message); }); };
+window.fxOther = function (v) { var oid = Number(v) || null; if (!oid) { FX.tr = null; fxDraw(); return; }
+  var tr = FX.tr = { team: FX.team, other: oid, ros: null, give: {}, get: {} }; fxDraw();
+  authed("fix", { team: oid, sp: FX.sp || undefined }).then(function (r) { if (!r.ok) throw new Error(r.error); tr.ros = r; fxDraw(); }).catch(function (e) { toast(e.message); FX.tr = null; fxDraw(); }); };
+window.fxTr = function (side, pid) { var T = FX.tr; if (T[side][pid]) delete T[side][pid]; else T[side][pid] = 1; fxDraw(); };
+function fxTradeBody() { var T = FX.tr; return { act: "trade", other: T.other, osig: T.ros.sig, give: Object.keys(T.give).map(Number), get: Object.keys(T.get).map(Number) }; }
+window.fxTrade = function () { var T = FX.tr, nm = function (ros, id) { return (ros.roster.filter(function (r) { return String(r.pid) === String(id); })[0] || {}).name || id; };
+  var b = fxTradeBody(), o = fxTeam(T.other);
+  fxSend(b, "Trade on ESPN, at once (no review)?\n\n" + fxName(fxTeam(FX.team)) + " sends: " + (b.give.map(function (p) { return nm(FX.ros, p); }).join(", ") || "nothing") + "\n" + fxName(o) + " sends: " + (b.get.map(function (p) { return nm(T.ros, p); }).join(", ") || "nothing")); };
+// One move: confirm (prompt = reason, optional; Cancel = nothing sent), one ESPN write as League Manager, read back.
+function fxSend(body, title) {
+  var why = prompt(title + "\n\nSPL HQ makes this move on ESPN as League Manager and reads it back.\n\nWhy? (for the log, optional)", ""); if (why === null) return;
+  authed("fixdo", Object.assign({}, body, { team: FX.team, sp: FX.ros.sp, sig: FX.ros.sig, note: why })).then(function (r) {
+    if (!r.ok && r.deadline && body.act === "trade") { fxOverride(body); return; }
+    toast(r.ok ? "🛠️ On ESPN ✓ " + (r.msg || "") : (r.error || "Didn't work")); FX.pick = null; FX.found = null; if (r.ok && body.act === "trade") FX.tr = null; fxLoad();
+  }).catch(function (e) { toast(e.message); fxLoad(); });
+}
+// Past the trade deadline: the rare override moves the same players as LM drops + adds. ESPN's activity shows drops/adds, not a trade,
+// so a reason is required (it goes to the write log).
+function fxOverride(body) {
+  var why = prompt("Past the trade deadline: ESPN won't process a trade now, even from the League Manager.\n\nRare exception: move the same players as League Manager drops + adds. ESPN's Recent Activity will show drops and adds, NOT a trade. Dropped players skip waivers and go straight to the other team.\n\nWhy? (required)", "");
+  if (why === null) return; if (!String(why).trim()) { toast("Give the reason first"); return; }
+  authed("fixdo", Object.assign({}, body, { act: "tradeover", team: FX.team, sp: FX.ros.sp, sig: FX.ros.sig, note: why })).then(function (r) {
+    toast(r.ok ? "🛠️ Moved on ESPN ✓ (drops + adds)" : (r.error || "Didn't work")); if (r.ok) FX.tr = null; fxLoad();
+  }).catch(function (e) { toast(e.message); fxLoad(); });
+}
 SCREENS.sched = function () {
   var bk = back(isOps() ? "ops" : "desk", isOps() ? "Ops desk" : "Commish desk");
   if (!ME) return bk + '<h2>🗓️ Schedule</h2>' + needSignIn("to open the schedule");
@@ -4622,6 +4744,7 @@ SCREENS.ops = function () {
     opsSec("answers", "📋 Q&A with Joe", "opsAns", load, "…") +
     phaseSec(true) +
     opsSec("sched", "🗓️ Schedule" + nw("sched"), "opsSc", schedSecBody(), "matchups", "ok") +
+    opsSec("espnc", "🏈 ESPN controls" + nw("fix"), "opsEc", espnCtlBody(), "…") +
     opsSec("drafts", "🗓️ Drafts", "opsDr", '<p class="muted">Loading drafts…</p>', "…") +
     opsSec("keep", "🔒 Keeper Signing Day", "opsKp", load, "…") +
     grp("👥 Owners") +
@@ -4746,7 +4869,7 @@ window.tlTestTrade = function (shape, flip) {
   }).catch(function (e) { var el = $("#tlTT"); if (el) el.innerHTML = '<p class="coral" style="font-size:13px;margin:8px 0 0">' + esc(e.message) + '</p>'; });
 };
 // 📜 Every ESPN write (Mike 11/29): the whole EspnLog (trades, their drops, the mirror, SPL Draft adds), newest first, refusals in red with ESPN's words.
-var ESPN_KIND = { "trade": "🔁 Trade", "mirror-moves": "🪞 Mirror · move over", "mirror-adds": "🪞 Mirror · add", "draft-add": "🗓️ SPL Draft · add" };
+var ESPN_KIND = { "fix-move": "🛠️ Fix · lineup", "fix-add": "🛠️ Fix · add", "fix-drop": "🛠️ Fix · drop", "fix-trade": "🤝 Commish trade", "fix-override": "🛠️ Deadline override", "trade": "🔁 Trade", "mirror-moves": "🪞 Mirror · move over", "mirror-adds": "🪞 Mirror · add", "draft-add": "🗓️ SPL Draft · add" };
 function espnKind(k) { k = String(k || ""); if (ESPN_KIND[k]) return ESPN_KIND[k]; var m = /^(trade-drop|mirror-drops)\/?(.*)$/.exec(k);
   return m ? (m[1] === "trade-drop" ? "📏 Trade drop" : "🪞 Mirror · drop") + (m[2] ? " (" + m[2] + ")" : "") : k; }
 window.espnLogSheet = function (only) {
@@ -5085,7 +5208,7 @@ function loadConn() {
 }
 SCREENS.ops.after = function () {
   if (!$("#opsSys")) return; SYSB = {}; meRefresh();
-  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); deskDraftsFill("#opsDr"); loadNudge();
+  loadDesk(); loadTL(); loadRH(); loadRobots(); loadConn(); deskDraftsFill("#opsDr"); loadNudge(); espnCtlFill("opsEc");
   loadKeep(true).then(function () { var k = $("#opsKp"); if (!k) return; k.innerHTML = kdeskBody(false); var st = kdeskState(false); opsBadge("opsKp", st.badge, st.cls); }).catch(function () {});
 };
 

@@ -980,6 +980,80 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   ok(/4 teams/.test(t.post({ action: "sched", token: tm }).ready.why), "test league: says why a season write can't go there");
 }
 
+// 6z2b · 🏈 ESPN controls + 🛠️ Fix a team (mod_fix): LM lineup / add / drop / trade on the write league, read back; past-deadline override
+{
+  const P = (id, name, pos, slots, slot, extra) => Object.assign({ playerId: id, lineupSlotId: slot, playerPoolEntry: { lineupLocked: false, rosterLocked: false,
+    player: { id, fullName: name, defaultPositionId: pos, eligibleSlots: slots, stats: [] } } }, extra || {});
+  const R = { 1: [P(101, "Qb One", 1, [0, 7, 20, 21], 0), P(102, "Rb One", 2, [2, 3, 23, 7, 20, 21], 2), P(103, "Rb Two", 2, [2, 3, 23, 7, 20, 21], 20)],
+              2: [P(201, "Qb Two", 1, [0, 7, 20, 21], 0), P(202, "Wr Two", 3, [4, 3, 5, 23, 7, 20, 21], 4)], 3: [], 4: [] };
+  R[1][2].playerPoolEntry.rosterLocked = true; // Rb Two's game has started
+  const posts = []; let refuse = null;
+  const mock = (url, o) => {
+    const res = (code, b) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(b) });
+    if (o && o.method === "post") {
+      ok(/lm-api-writes.*leagues\/1115796811\/transactions\/$/.test(url), "fix writes go only to the test league's /transactions/");
+      const b = JSON.parse(o.payload); posts.push(b);
+      if (refuse && refuse(b)) return res(409, { messages: ["Trade deadline has passed"] });
+      b.items.forEach(it => {
+        const from = it.fromTeamId || b.teamId, to = it.toTeamId;
+        if (it.type === "LINEUP") R[b.teamId].find(e => e.playerId === it.playerId).lineupSlotId = it.toLineupSlotId;
+        if (it.type === "DROP") R[from] = R[from].filter(e => e.playerId !== it.playerId);
+        if (it.type === "ADD") R[to].push(P(it.playerId, "Free " + it.playerId, 3, [4, 3, 23, 20, 21], 20));
+        if (it.type === "TRADE") { const e = R[from].find(x => x.playerId === it.playerId); R[from] = R[from].filter(x => x !== e); e.lineupSlotId = 20; R[to].push(e); } });
+      return res(200, {});
+    }
+    if (/kona_player_info/.test(url)) { ok(/x-fantasy-filter/i.test(Object.keys((o && o.headers) || {}).join()), "free-agent search sends ESPN's filter header");
+      return res(200, { players: [{ id: 901, status: "FREEAGENT", player: { id: 901, fullName: "Free Agent Guy", defaultPositionId: 3 } }, { id: 902, status: "WAIVERS", player: { id: 902, fullName: "Other Name", defaultPositionId: 2 } }] }); }
+    return res(200, { scoringPeriodId: 13, status: { currentMatchupPeriod: 13, latestScoringPeriod: 13 },
+      settings: { name: "My 2026 League", rosterSettings: { lineupSlotCounts: { 0: 1, 2: 1, 4: 1, 23: 1, 20: 6, 21: 1 } }, tradeSettings: { deadlineDate: 0 } },
+      teams: [1, 2, 3, 4].map(id => ({ id, name: "Test " + id, owners: id === 1 ? ["{XYZ}"] : ["{OTHER}"], roster: { entries: JSON.parse(JSON.stringify(R[id])) } })) });
+  };
+  const w = makeEnv({ ESPN_S2: "abc", SWID: "XYZ", ESPN_WRITES: "on" }, mock);
+  w.M.menuCheck(); const mp = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(w.alerts[0]) || [])[1];
+  const wm = w.post({ action: "login", pin: mp }).token;
+  const wj = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "reilly" }).phrase }).token;
+  const ws = w.post({ action: "login", pin: w.post({ action: "issue", token: wm, owner: "smith" }).phrase }).token;
+  ok(w.post({ action: "fix", token: ws }).ok === false && w.post({ action: "espnhub", token: ws }).ok === false, "Fix a team + ESPN controls are commish/ops only");
+  const hub = w.post({ action: "espnhub", token: wj });
+  ok(hub.ok && hub.league === 1115796811 && hub.writes === true && hub.can.some(c => /Fix a team/.test(c[1])), "Joe's 🏈 ESPN controls: where writes go, switch, what the app can do");
+  ok(w.post({ action: "espnlog", token: wj }).ok, "Joe can open 📜 Every ESPN write");
+  let d = w.post({ action: "fix", token: wj, team: 1 });
+  ok(d.ok && d.sp === 13 && d.teams.find(t => t.id === 1).owner === "murello" && d.slots.map(s => s.name).join() === "QB,RB,WR,FLEX" && d.roster.length === 3, "Joe reads Mike's test team: Week 13, slots, roster");
+  const fx = (b, tok) => w.post(Object.assign({ action: "fixdo", token: tok || wj, team: 1, sp: d.sp, sig: d.sig }, b));
+  ok(/can't play WR/.test(fx({ act: "move", items: [{ pid: 101, to: 4 }] }).error) && !posts.length, "a QB can't go to WR; nothing sent");
+  ok(/Too many players at FLEX/.test(fx({ act: "move", items: [{ pid: 102, to: 23 }, { pid: 103, to: 23 }] }).error), "slot counts are checked");
+  let r = fx({ act: "move", items: [{ pid: 102, to: 20 }, { pid: 103, to: 2 }], note: "ruling" });
+  ok(r.ok && posts[0].type === "ROSTER" && posts[0].isLeagueManager && posts[0].memberId === "{XYZ}" && posts[0].items.length === 2 && posts[0].items[1].toLineupSlotId === 2, "swap Rb One ⇄ Rb Two: one LM lineup move, read back ✓");
+  ok(fx({ act: "drop", pid: 102 }).stale === true && posts.length === 1, "the old view is refused (ESPN changed since): a double tap can't apply twice");
+  delete w.cache["eg:fix:1"]; d = w.post({ action: "fix", token: wj, team: 1 });
+  ok(/game has started/.test(fx({ act: "drop", pid: 103 }).error), "a player whose game started can't be dropped");
+  r = fx({ act: "drop", pid: 102 });
+  ok(r.ok && posts[1].items[0].type === "DROP" && !R[1].some(e => e.playerId === 102), "drop: LM ROSTER drop, read back ✓");
+  d = w.post({ action: "fix", token: wj, team: 1 });
+  ok(fx({ act: "add", pid: 901, name: "Free Agent Guy" }).wait > 0 && posts.length === 2, "⏳ a second write on the same team inside 8 s waits (the app re-sends it)");
+  delete w.cache["eg:fix:1"]; d = w.post({ action: "fix", token: wj, team: 1 });
+  const found = w.post({ action: "fixfind", token: wj, q: "free agent" });
+  ok(found.ok && found.players.length === 1 && found.players[0].pid === 901, "free-agent search by name");
+  r = fx({ act: "add", pid: 901, name: "Free Agent Guy" });
+  ok(r.ok && posts[2].type === "FREEAGENT" && posts[2].items[0].toTeamId === 1 && R[1].some(e => e.playerId === 901), "add: LM free-agent add (no waivers), read back ✓");
+  delete w.cache["eg:fix:1"]; d = w.post({ action: "fix", token: wj, team: 1 });
+  let o = w.post({ action: "fix", token: wj, team: 2 });
+  r = fx({ act: "trade", other: 2, osig: o.sig, give: [901], get: [202] });
+  ok(r.ok && posts[3].type === "TRADE_PROPOSAL" && posts[3].executionType === "EXECUTE" && R[1].some(e => e.playerId === 202) && R[2].some(e => e.playerId === 901), "🤝 commish trade: one TRADE_PROPOSAL + EXECUTE, read back ✓");
+  delete w.cache["eg:fix:1"]; d = w.post({ action: "fix", token: wj, team: 1 }); o = w.post({ action: "fix", token: wj, team: 2 });
+  refuse = b => b.type === "TRADE_PROPOSAL";
+  r = fx({ act: "trade", other: 2, osig: o.sig, give: [202], get: [901] });
+  ok(!r.ok && r.deadline === true && /Nothing changed/.test(r.error), "past the deadline ESPN refuses: the app offers the override");
+  ok(/Give the reason/.test(fx({ act: "tradeover", other: 2, osig: o.sig, give: [202], get: [901] }).error), "the override needs a reason");
+  delete w.cache["eg:fix:1"]; const n0 = posts.length;
+  r = fx({ act: "tradeover", other: 2, osig: o.sig, give: [202], get: [901], note: "Joe's ruling" });
+  ok(r.ok && posts.length === n0 + 4 && R[2].some(e => e.playerId === 202) && R[1].some(e => e.playerId === 901), "override: 2 drops + 2 adds, players where they belong");
+  const lg = w.sheets.EspnLog.rows.map(x => x[2]);
+  ok(lg.filter(k => k === "fix-override").length === 4 && lg.includes("fix-move") && lg.includes("fix-trade"), "every fix write is in the EspnLog (kind fix-…)");
+  w.props.ESPN_WRITES = "off"; delete w.cache["eg:fix:1"]; d = w.post({ action: "fix", token: wj, team: 1 });
+  ok(/writes are off/.test(fx({ act: "drop", pid: 202 }).error), "writes off: nothing sent");
+}
+
 // 6z3 · 📨 Desk nudge (mod_nudge): Mike previews + sends Joe one email of what's waiting on his desk
 {
   const n = makeEnv({ ESPN_S2: "abc", SWID: "XYZ" }, espnOk);

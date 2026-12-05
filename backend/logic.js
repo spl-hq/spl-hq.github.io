@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.34.3";
+var VERSION = "0.35.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1115796811;  // "My 2026 League": shared ESPN sandbox with MAFFL (12/5; 1722387564 closed 12/2). The ONLY league the backend may write to until launch
@@ -74,8 +74,8 @@ function doGet(e) {
 
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
-var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1, sched: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
-var WRITES = { schedsave: 1, plansave: 1, planok: 1, planwrite: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
+var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1, sched: 1, espnhub: 1, fix: 1, fixfind: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
+var WRITES = { fixdo: 1, schedsave: 1, plansave: 1, planok: 1, planwrite: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
 var BOT_T0_ = 0, T0_ = 0, LW_ = 0;
 function doPost(e) {
   SH_ = {}; ROWS_ = {}; rcReset_(); LATER_ = null; LW_ = 0; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
@@ -149,7 +149,11 @@ function doPost(e) {
       case "planwrite": return json(desk ? planWrite_(me, b) : { ok: false, error: "Commish only" }); // 🏈 every week → ESPN, read back
       case "testleague": return json(isRole_(me, "ops") ? testDesk_() : { ok: false, error: "Ops only" });
       case "mirror":   return json(isRole_(me, "ops") ? mirror_(me, b) : { ok: false, error: "Ops only" });
-      case "espnlog":  return json(isRole_(me, "ops") ? espnLog_(b) : { ok: false, error: "Ops only" });
+      case "espnlog":  return json(desk ? espnLog_(b) : { ok: false, error: "Commish only" });          // 📜 every ESPN write (Joe too, 12/5)
+      case "espnhub":  return json(desk ? espnHub_(me) : { ok: false, error: "Commish only" });          // 🏈 ESPN controls (mod_fix)
+      case "fix":      return json(desk ? fix_(me, b) : { ok: false, error: "Commish only" });             // 🛠️ a team's lineup for a week (mod_fix)
+      case "fixfind":  return json(desk ? fixFind_(me, b) : { ok: false, error: "Commish only" });         // 🛠️ free-agent search
+      case "fixdo":    return json(desk ? fixDo_(me, b) : { ok: false, error: "Commish only" });           // 🛠️ lineup / add / drop / trade → ESPN, read back
       case "espnwrites": return json(isRole_(me, "ops") ? espnSwitch_(me, b) : { ok: false, error: "Ops only" });
       case "testtrade": return json(isRole_(me, "ops") ? testTrade_(me, b) : { ok: false, error: "Ops only" }); // 🎲 (mod_trades)
       case "wipetrades": return json(isRole_(me, "ops") ? wipeTrades_(me) : { ok: false, error: "Ops only" });
@@ -457,7 +461,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
 // this is its pattern, WS6). Each part is cached 30 min under VERSION (bump VERSION when you change any part; all parts in one cache call, misses fetched in parallel) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
-var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched", "mod_nudge"];
+var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched", "mod_nudge", "mod_fix"];
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }
 function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);

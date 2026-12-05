@@ -30,6 +30,8 @@ one locked vote, results after you vote) · ✅ 📅 This week in SPL history ·
 | 8 | **Coach of the Week from the bench** (fewest points left on the bench; "could have won") | `maffl_espn_pull.py` v0.5.1 | Needs ESPN box scores in `espn-history.yml`. | ⬜ |
 | 9 | First-run tour · tap log (which cards get used) · beta crew | `tour`, `taplog`, beta in desk | Tour ✅ v0.19 (11/27: first visit + You replay + Ops desk replay for me/one/everyone). Tap log + beta crew still open. | 🟡 |
 | 10 | Claude in chat (`@claude`) · chat moderation | `botpost`, `claude-mention.yml`, `chatmod` | Later. | ⬜ |
+| 12 | **🏈 ESPN controls hub + 🛠️ Fix a team** (lineup / add / drop, commish trade, deadline override) + ⏳ write queue | `mod_sched.js` v0.77–v0.88 | Joe's rulings on ESPN from the desk | ✅ v0.42.6 queue, v0.43.0 hub + Fix a team |
+| 13 | **💰 FAAB budgets · 🏁 postseason plan · 🔔 icon badge + push** | `mod_sched.js` v0.77–v0.80, `PUSH_PLAN.md`, `push.yml` | SPL uses FAAB; playoff weeks from SPL seeds; alerts for Mike + Joe | ⏭️ next |
 | 11 | Rehearsal workflow (full robot chain dry run) · pause / desk-only kill switch | `rehearsal.yml`, `REEL_MODE` | SPL's `APP_MODE` kill switch (plan §3) can copy `REEL_MODE`. | ⬜ |
 
 🚫 Not porting (MAFFL-only): credits + perks, dues ledger, Survivor, tiers / promotion race / the other tier / Elite 5 / tier headline,
