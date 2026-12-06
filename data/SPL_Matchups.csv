@@ -1,5 +1,5 @@
 # SPL_Matchups.csv  --  GOLD (robot-written by tools/pull_history.py from ESPN league 19583; re-run to refresh).
-# Pulled 2026-12-05T18:48Z. One row per game; byes and unplayed games skipped.
+# Pulled 2026-12-06T18:45Z. One row per game; byes and unplayed games skipped.
 # playoff_tier: NONE = regular season, WINNERS_BRACKET = playoffs, others = consolation. owner_id blank = unresolved (see report).
 season,week,playoff_tier,home_owner,home_team,home_pts,away_owner,away_team,away_pts,winner,source
 2006,1,NONE,moyer,Kimble's Finast,106.8,chappie,Happiest Slappies,55.0,HOME,espn-leagueHistory
@@ -1805,8 +1805,9 @@ season,week,playoff_tier,home_owner,home_team,home_pts,away_owner,away_team,away
 2026,12,NONE,salerno,Ween's Machine,135.2,reilly,Reilly's RaMPaGe,142.8,AWAY,espn-season
 2026,12,NONE,sikora,The Gunz,79.1,chappie,BlaKK BoCCes,119.7,AWAY,espn-season
 2026,12,NONE,smith,Tijuana Trojans,114.1,bucher,Los Beasters Big Sky,95.3,HOME,espn-season
-2026,13,NONE,farrington,Farrington's FREELANCERS,18.4,moyer,Kimble's Finast,10.2,UNDECIDED,espn-season
-2026,13,NONE,murello,Bad Attitude Gang,0.0,glen,Fluff Muffins,29.4,UNDECIDED,espn-season
-2026,13,NONE,salerno,Ween's Machine,19.5,bucher,Los Beasters Big Sky,13.6,UNDECIDED,espn-season
-2026,13,NONE,sikora,The Gunz,2.0,reilly,Reilly's RaMPaGe,0.0,UNDECIDED,espn-season
-2026,13,NONE,smith,Tijuana Trojans,5.0,chappie,BlaKK BoCCes,0.0,UNDECIDED,espn-season
+2026,13,NONE,farrington,Farrington's FREELANCERS,40.6,moyer,Kimble's Finast,45.4,UNDECIDED,espn-season
+2026,13,NONE,hoosier,Hoosier's Dynamos,24.5,patel,Cheater's Streakers,4.4,UNDECIDED,espn-season
+2026,13,NONE,murello,Bad Attitude Gang,15.5,glen,Fluff Muffins,41.8,UNDECIDED,espn-season
+2026,13,NONE,salerno,Ween's Machine,25.5,bucher,Los Beasters Big Sky,16.1,UNDECIDED,espn-season
+2026,13,NONE,sikora,The Gunz,3.0,reilly,Reilly's RaMPaGe,10.6,UNDECIDED,espn-season
+2026,13,NONE,smith,Tijuana Trojans,29.1,chappie,BlaKK BoCCes,25.7,UNDECIDED,espn-season
