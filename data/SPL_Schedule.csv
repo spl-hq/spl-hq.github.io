@@ -1,6 +1,6 @@
 # SPL_Schedule.csv  --  GOLD (robot-written by tools/pull_history.py, daily): the newest season's games ESPN hasn't decided yet.
-# season=2026 reg_weeks=14 playoff_teams=6 current_week=14 pulled=2026-12-08T11:20Z
-# Week-14 Shoot Out rows are ESPN's placeholder until the Shoot Out Draft sets them; playoff rows appear once ESPN seeds them.
+# season=2026 reg_weeks=14 playoff_teams=6 current_week=14 pulled=2026-12-08T19:25Z
+# Every regular-season row is the real game (no Shoot Out since 2025); playoff rows appear once ESPN seeds them.
 season,week,playoff_tier,home_owner,away_owner
 2026,14,NONE,chappie,reilly
 2026,14,NONE,hoosier,farrington
