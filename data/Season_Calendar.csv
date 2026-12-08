@@ -3,8 +3,6 @@
 # Rule source: constitution §B. Set real dates here as the Winter Meeting decides them.
 season,key,event,date,kind,note
 2026,trade_deadline,Trade deadline,2026-11-25T12:00,set,Set on ESPN
-2026,shootout_draft,SPL Shoot Out Draft,,rule,Eve of Week 14
-2026,shootout,SPL Shoot Out,,rule,Week 14 · last week of the regular season
 2026,playoffs,SPL Playoffs,,rule,Weeks 15–17 · Seed 3 picks its Week 15 opponent
 2026,spl_bowl,SPL Bowl,,rule,Week 17
 2027,offseason,Off-Season starts,2027-02-15,set,Day after Super Bowl LXI (Feb 14) · pick trading opens

@@ -132,7 +132,7 @@ for n in nxt:
             me[o]["next_game"] = {"opponent": NAME.get(opp, opp), "opponent_record": ot.get("rec"), "opponent_rank": ot.get("rank"),
                                   "opponent_streak": streak_words(ot["streak"]) if ot.get("streak") else None,
                                   "my_series_with_opponent": standing(o, opp)}
-facts = {"league": "SPL (State Penn League), 12 owners, keeper league, half-PPR, Super Flex. Top 6 make the playoffs (Weeks 15–17); Week 14 is the SPL Shoot Out.",
+facts = {"league": "SPL (State Penn League), 12 owners, keeper league, half-PPR, Super Flex. Top 6 make the playoffs (Weeks 15–17). Week 4 is random cross-division games (names drawn from a hat); Week 14 is a normal week. The Week 14 SPL Shoot Out ran 2022–24 and is gone.",
          "season": season, "week": week, "regular_season_weeks": reg_weeks or 14,
          "owners": {k: {"name": NAME[k], "team": TEAM[k]} for k in NAME},
          "results": results,
@@ -144,7 +144,7 @@ facts = {"league": "SPL (State Penn League), 12 owners, keeper league, half-PPR,
          "next_week": nxt, "keeper_kp_2027": kp27, "per_owner": me}
 
 PROMPT = """You write the short lines on the SPL HQ Home screen cards (never call them a "reel"; SPL = State Penn League: 12 old friends, keeper league, half-PPR,
-Super Flex; top 6 make the playoffs, Week 14 is the SPL Shoot Out). The app shows plain facts if you don't write, so a missing line is fine
+Super Flex; top 6 make the playoffs; the Week 14 Shoot Out is retired, never present it as current). The app shows plain facts if you don't write, so a missing line is fine
 and a wrong line is not.
 
 Return ONLY a JSON object (no markdown fence):

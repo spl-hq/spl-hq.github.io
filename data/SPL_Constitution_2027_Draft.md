@@ -138,7 +138,7 @@ See the league settings on ESPN for scoring and roster rules. Appendix One summa
 16. **NEW** A traded keeper keeps his contract as-is (see D.8).
 
 ## L. SPL Shoot Out (removed)
-> status: joe -- ⏳ shoot_out. Voted out July 2025 (Proposal A, 7–4), per the league email. Joe to confirm 2026 didn't play one.
+> status: new -- Voted out July 2025 (Proposal A, 7–4). Joe confirmed in league chat 12/8/2026: no Shoot Out; random Week 4 opponents, names drawn from a hat (Boogie witnessed).
 
 **NEW** Removed. Week 14 is a normal regular-season week. In its place, Week 4 has random cross-division games, and the $100 goes to the SPL Bowl prize (A.4). Appendix Three (the Shoot Out Draft) comes out too.
 **Was:** a Week 14 prize for the high score, with a Shoot Out Draft after Week 13 to set Week 14 opponents.

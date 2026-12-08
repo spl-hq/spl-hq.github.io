@@ -134,6 +134,7 @@ See the league settings on ESPN for scoring and roster rules. Appendix One summa
 15. **The Franchise Tag.** A special 1, 2 or 3-year contract, signed on Keeper Signing Day, that counts toward the Three Keeper Max. Its cost: (i) normal KP in Year One, and (ii) the owner's original first-round pick in the upcoming SPL Draft. The KP is only owed in Year One, but the first-round pick is lost **every** year of the tag. An owner holding a Franchise Tag keeper may not trade his first-round pick.
 
 ## K. SPL Shoot Out
+> status: stale -- Gone. Voted out July 2025 (Proposal A, 7–4): Week 4 is random cross-division games (Joe draws names from a hat) and Week 14 is a normal week. Joe confirmed in league chat 12/8/2026. Kept here as history (played 2022–24).
 
 1. Week 14 carries a special prize for the week's highest score (see Dues and Prizes), on top of the weekly high-score prize.
 2. After the Week 13 games, before Week 14, the league holds the **SPL Shoot Out Draft** to set Week 14 opponents.
@@ -197,7 +198,7 @@ Effective 2020, the kicker is eliminated and an extra Flex (RB/WR/TE) added. Eff
 **IR.** Effective 2022, one IR spot; ESPN's rules govern it. No one goes on IR until after the SPL Draft.
 
 ## Appendix Three · SPL Shoot Out Draft
-> status: current
+> status: stale -- Retired with the Shoot Out (July 2025 vote, Joe confirmed 12/8/2026). History only.
 
 The Shoot Out Draft happens after Week 13 and before Week 14, and picks Week 14 opponents. Week 14 counts toward the final regular-season standings.
 

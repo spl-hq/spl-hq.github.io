@@ -690,12 +690,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.43.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.43.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.43.1", d: "2026-12-08", items: [] }, // 🗄️ Shoot Out Draft room archived (Joe 12/8: Week 4 random, no Shoot Out)
   { v: "0.43.0", d: "2026-12-05", items: [
     { id: "fix", who: "desk", t: "🛠️ Fix a team + 🏈 ESPN controls", s: "For rulings: change any team's lineup (a locked week too), drop, add a free agent or make a commish trade, straight on ESPN. The app reads ESPN back to check it. Your desk's new 🏈 ESPN controls shows what the app can do on ESPN and every write.", go: "fix" }] },
   { v: "0.42.6", d: "2026-12-05", items: [] },
@@ -3142,8 +3143,13 @@ function shootPreview(y) {
     '<div class="eyebrow" style="margin-top:8px">Pick order</div>' + S.filter(function (t) { return !fx[t.owner]; }).map(function (t, i) { return '<div class="kv"><span style="text-align:left;flex:1"><span class="muted" style="font:600 12px var(--mono)">' + (i + 1) + '</span> <b>' + esc(oname(t.owner)) + '</b><br><small class="muted">' + esc(t.label) + '</small></span></div>'; }).join("");
 }
 // Season phase for off-season mode: "season" · "shootout" (Week 13 final, Week 14 not) · "offseason" (the desk switch, Mike 11/28; see offSeason()).
+// 🗄️ The SPL Shoot Out is archived (Joe in league chat 12/8/2026: "we nixed the shootout and replaced w random opponents in like week 4…
+// I drew names from a hat… Schedule is correct"; the July 2025 vote). Mike 12/8: "archive the whole shootout draft room". Off = no Shoot Out
+// room, Drafts button, calendar rows, banners or 🎯 schedule tab; the code stays parked here. It was played 2022–24 (history keeps it).
+var SHOOTOUT = false, SHOOTOUT_LAST = 2024;
+function shootSeason(y) { return y >= 2022 && (y <= SHOOTOUT_LAST || SHOOTOUT); }
 var LIVE_SEASON = 2027; // SPL HQ goes live for the league after the 2026 season (Mike 11/27): in-season prompts to owners start then; desks see them now
-function seasonPhase() { if (offSeason()) return "offseason"; var y = curSeason(), f = lastFinal(y), r = regWks(); return f >= r - 1 && f < r ? "shootout" : "season"; }
+function seasonPhase() { if (offSeason()) return "offseason"; var y = curSeason(), f = lastFinal(y), r = regWks(); return SHOOTOUT && f >= r - 1 && f < r ? "shootout" : "season"; }
 // The next off-season events with their dates (calendar), in order; past dates drop off.
 function offNext() {
   var ns = nextSeason(), seen = {}, out = [];
@@ -3169,8 +3175,8 @@ function calRows() {
   var add = function (season, key, icon, name, note, link, extra, est) { var c = calOf(season, key) || {}; rows.push({ season: season, key: key, icon: icon, name: name, date: c.date || est || "", est: !c.date && !!est, note: c.note || note, link: link, extra: extra || "" }); };
   if (inSeason) {
     add(cy, "trade_deadline", "⏰", "Trade deadline", "Set on ESPN", ["trades", "Trades ›"]);
-    add(cy, "shootout_draft", "🎯", "Shoot Out Draft", "Eve of Week " + regWks(), ["kind:shootout", "Room ›"], lastFinal(cy) ? "shootout" : "", iso(weekTue(cy, regWks() - 1)));
-    add(cy, "shootout", "🔥", "SPL Shoot Out", "Week " + regWks() + " · highest score takes the pot", ["match", "Match ›"], "", sun(regWks()));
+    if (SHOOTOUT) { add(cy, "shootout_draft", "🎯", "Shoot Out Draft", "Eve of Week " + regWks(), ["kind:shootout", "Room ›"], lastFinal(cy) ? "shootout" : "", iso(weekTue(cy, regWks() - 1)));
+      add(cy, "shootout", "🔥", "SPL Shoot Out", "Week " + regWks() + " · highest score takes the pot", ["match", "Match ›"], "", sun(regWks())); }
     add(cy, "playoffs", "🏆", "SPL Playoffs", "Weeks 15–17 · Seed 3 picks its Week 15 opponent", ["rules", "Constitution ›"], "", sun(15));
     add(cy, "spl_bowl", "🥇", "SPL Bowl", "Week 17", ["history", "Past champs ›"], "", sun(17));
   }
@@ -3290,7 +3296,7 @@ function deskDrafts(D, joe) { // joe: the Commish desk (real drafts only, no reh
       (open ? '<button class="chip" onclick="drCancel(\'' + x.id + '\')">✕ Cancel</button>' : '') + (x.kind === "spl" ? '<button class="chip"' + (open ? '' : ' style="border-color:var(--gold);background:rgba(184,138,46,.12)"') + ' onclick="dkEspn(\'' + x.id + '\',this)">🏈 Load into ESPN' + (open ? ' (after the draft)' : '') + '</button>' : '') + '</div></div>'; };
   if (joe) { // Joe: one Open button per draft; nothing to rehearse
     var y0 = (LD("seasons").slice(-1)[0] || 2026), inS = lastFinal(curSeason()) && !offSeason();
-    var ks = [["spl", "📝 SPL Draft", y0 + 1], ["div", "🧭 Divisional", y0 + 1], ["slot", "🎰 Slot", y0 + 1]].concat(inS && seasonPhase() === "shootout" ? [["shootout", "🎯 Shoot Out", curSeason()]] : []);
+    var ks = [["spl", "📝 SPL Draft", y0 + 1], ["div", "🧭 Divisional", y0 + 1], ["slot", "🎰 Slot", y0 + 1]].concat(SHOOTOUT && inS && seasonPhase() === "shootout" ? [["shootout", "🎯 Shoot Out", curSeason()]] : []);
     return (live.length ? live.map(row).join("") : '<p class="muted" style="margin:4px 0 8px;font-size:13px">No draft is live.</p>') +
       '<div class="eyebrow" style="margin-top:10px">Open a draft</div>' + ks.map(function (k) { var on = live.some(function (x) { return x.kind === k[0]; });
         return '<div class="kv"><span style="text-align:left;flex:1">' + k[1] + ' <small class="muted">' + k[2] + '</small></span><span style="white-space:nowrap">' + (on ? '<small class="lime">🔴 live</small>' : '<button class="chip" onclick="opOpen(\'' + k[0] + '\',\'live\')">Open ›</button>') + '</span></div>'; }).join("") +
@@ -3298,7 +3304,7 @@ function deskDrafts(D, joe) { // joe: the Commish desk (real drafts only, no reh
       (done.length ? '<div class="eyebrow" style="margin-top:12px">Finished</div>' + done.map(row).join("") : '');
   }
   var y = (LD("seasons").slice(-1)[0] || 2026), next = y + 1, inSeason = lastFinal(curSeason()) && !offSeason();
-  var kinds = [["spl", "📝 SPL Draft", next], ["div", "🧭 Divisional", next], ["slot", "🎰 Slot", next]].concat(inSeason ? [["shootout", "🎯 Shoot Out", curSeason()]] : []);
+  var kinds = [["spl", "📝 SPL Draft", next], ["div", "🧭 Divisional", next], ["slot", "🎰 Slot", next]].concat(SHOOTOUT && inSeason ? [["shootout", "🎯 Shoot Out", curSeason()]] : []);
   return (live.length ? live.map(row).join("") : '<p class="muted" style="margin:4px 0 8px;font-size:13px">No draft is live.</p>') +
     '<div class="eyebrow" style="margin-top:10px">Open a draft</div>' + kinds.map(function (k) {
       var real = k[0] !== "shootout" || seasonPhase() === "shootout";
@@ -3950,7 +3956,7 @@ function formOf(o, season) { // this season's results so far, newest last: "WWL"
     .map(function (g) { var mp = g[3] === o ? g[4] : g[6], op = g[3] === o ? g[6] : g[4]; return mp > op ? "W" : mp < op ? "L" : "T"; }).join("");
 }
 // 🗓️ Up next: your next 3 weeks after the current one. Pairings from gold data/SPL_Schedule.csv (robot, daily); the Week-14 Shoot Out
-// opponent comes from the Shoot Out Draft, playoff opponents once ESPN seeds them.
+// opponent came from the Shoot Out Draft (2022–24 only, shootSeason), playoff opponents once ESPN seeds them.
 function upNext(me, curWk, stand) {
   var S = (window.LEAGUE_DATA || {}).schedule || {}, reg = S.regWeeks || 14, cur = curWk || S.current || 0, out = [];
   if (!me || !cur) return out;
@@ -3958,7 +3964,7 @@ function upNext(me, curWk, stand) {
   ts.forEach(function (t, i) { rec[t.owner] = t.w + "–" + t.l + (t.t ? "–" + t.t : ""); if (t.owner === me) rank = i + 1; });
   for (var wk = cur + 1; wk <= reg + 3 && out.length < 3; wk++) {
     var g = (S.games || []).filter(function (x) { return x[0] === wk && (x[2] === me || x[3] === me); })[0], opp = g ? (g[2] === me ? g[3] : g[2]) : "";
-    if (wk === reg && S.season >= 2022) out.push({ wk: wk, kind: "shootout", note: "Opponent set at the Shoot Out Draft, the eve of Week " + wk + (opp ? " (ESPN has " + oname(opp) + " as a placeholder)" : "") + "." });
+    if (wk === reg && shootSeason(S.season)) out.push({ wk: wk, kind: "shootout", note: "Opponent set at the Shoot Out Draft, the eve of Week " + wk + (opp ? " (ESPN has " + oname(opp) + " as a placeholder)" : "") + "." });
     else if (wk > reg && !(g && g[1] === "P")) out.push({ wk: wk, kind: "playoffs", note: wk === reg + 1 ? (rank > 0 ? "You're #" + rank + " today: " + (rank <= 6 ? "in" + (rank === 3 ? ", and #3 picks his Week " + wk + " opponent" : rank <= 2 ? ", a top-2 seed" : "") : "on the outside, top 6 get in") + "." : "Top 6 make it.") : "Playoffs, Week " + wk + (wk === reg + 3 ? ": the SPL Bowl" : "") + "." });
     else if (opp) out.push({ wk: wk, kind: g[1] === "P" ? "playoff" : "game", opp: opp, rec: rec[opp] || "", form: formOf(opp, S.season).slice(-3), rg: rivalryGrade(me, opp), ser: seriesTxt(me, opp) });
     else out.push({ wk: wk, kind: "tbd", note: "Not on ESPN's schedule yet." });
@@ -4105,8 +4111,9 @@ var DRAFT_BTNS = [["spl", "📝", "SPL Draft"], ["div", "🧭", "Divisional"], [
 var DRAFT_CAL = { spl: "spl_draft", div: "div_slot_drafts", slot: "div_slot_drafts", shootout: "shootout_draft" };
 function draftDate(k) { var c = calOf(nextSeason(), DRAFT_CAL[k[0]]); return c && c.date ? c.date : ""; }
 function draftBtns() {
-  if (!offSeason()) return DRAFT_BTNS;
-  return DRAFT_BTNS.slice().sort(function (a, b) { var x = a[0] === "shootout" ? "9" : draftDate(a) || "8", y = b[0] === "shootout" ? "9" : draftDate(b) || "8"; return x < y ? -1 : x > y ? 1 : 0; });
+  var b = SHOOTOUT ? DRAFT_BTNS : DRAFT_BTNS.filter(function (k) { return k[0] !== "shootout"; }); // 🗄️ archived 12/8/2026
+  if (!offSeason()) return b;
+  return b.slice().sort(function (a, b) { var x = a[0] === "shootout" ? "9" : draftDate(a) || "8", y = b[0] === "shootout" ? "9" : draftDate(b) || "8"; return x < y ? -1 : x > y ? 1 : 0; });
 }
 function draftBtn(k, D) {
   var ls = D ? D.drafts.filter(function (x) { return x.kind === k[0]; }) : [], pick = ls.filter(function (x) { return x.status === "open"; })[0] || ls.filter(function (x) { return x.mode === "live"; })[0] || ls[0];
@@ -4502,7 +4509,8 @@ SCREENS.sched.after = function (arg) {
     if (!r.ok) throw new Error(r.error);
     var keep = SCH && SCH.gen; SCH = { d: r, gen: keep || null, view: "week", who: ME.owner };
     var started = !r.ready || / started/.test(r.ready.why || "");
-    SCH.mode = mode || (shoot ? "shoot" : !started ? "season" : r.cur > r.reg ? "po" : "shoot");
+    SCH.mode = mode || (shoot ? "shoot" : !started ? "season" : r.cur > r.reg ? "po" : SHOOTOUT ? "shoot" : "week");
+    if (!SHOOTOUT && SCH.mode === "shoot" && !shoot) SCH.mode = "week";
     if (SCH.mode === "shoot" || shoot) { SCH.mode = "shoot"; wk = r.reg; } if (SCH.mode === "po" && !wk) wk = Math.min(r.reg + 1, (r.weeks.slice(-1)[0] || {}).wk || r.reg + 1);
     schStart(wk); schDraw();
     if (shoot) schShoot(shoot);
@@ -4516,7 +4524,7 @@ function schDraw() {
   var d = SCH.d, m = SCH.mode, pill = function (k, l) { return '<button class="chip' + (m === k ? " on" : "") + '" onclick="schMode(\'' + k + '\')">' + l + '</button>'; };
   var html = '<div class="card" style="padding:10px 14px"><small>' + (d.live ? '🏈 <b>' + esc(d.name || "SPL") + '</b> on ESPN.' : '🧪 <b>ESPN test league</b> (' + esc(d.name || d.league) + '): writes go here until launch, then to the real SPL league.') +
     (d.writes ? '' : ' <span class="coral">ESPN writes are off' + (isOps() ? ' (🛠️ Ops desk → 🏈 Test league)' : ': Mike turns them on') + '.</span>') + '</small></div>' +
-    '<div class="hscroll" style="margin-bottom:8px">' + pill("season", "📅 Season") + pill("shoot", "🎯 Shoot Out") + pill("po", "🏆 Playoffs") + pill("week", "✏️ One week") + '</div>';
+    '<div class="hscroll" style="margin-bottom:8px">' + pill("season", "📅 Season") + (SHOOTOUT ? pill("shoot", "🎯 Shoot Out") : "") + pill("po", "🏆 Playoffs") + pill("week", "✏️ One week") + '</div>';
   html += m === "season" ? schSeasonHTML() : m === "shoot" ? schShootHTML() : m === "po" ? schPoHTML() : schEditorHTML(true);
   html += '<div class="card"><div class="eyebrow">📜 Schedule writes</div>' + (d.log.length ? d.log.slice(0, 8).map(function (l) {
     return '<div class="kv" style="font-size:13px;align-items:flex-start"><span style="flex:1;text-align:left"><b>' + (l.week ? "Wk " + l.week : "Season") + '</b> · ' + esc(l.after) + '<br><small class="muted">' + esc(oname(l.by)) + ' · ' + esc(ago(l.ts)) + (l.note && l.week ? ' · ' + esc(l.note) : '') + '</small></span><span>' + (l.espn === "done" ? "✅" : l.espn === "mismatch" ? "⚠️" : "❌") + '</span></div>'; }).join("") : '<p class="muted" style="margin:0">None yet.</p>') + '</div>';
@@ -4555,9 +4563,9 @@ function schSeasonHTML() {
   var html = '<div class="card"><div class="eyebrow">📅 The ' + LIVE_SEASON + ' regular season · one time, preseason</div>' +
     '<p style="margin:6px 0 4px;font-size:13px">Divisions from <b>' + esc(SCH.divs.from) + '</b>:</p><div class="grid">' + SCH.divs.list.map(function (dd, i) {
       return '<div class="tile" style="cursor:default;min-height:0"><small class="muted">' + esc((SCH.divs.names || [])[i] || "Division " + (i + 1)) + '</small>' + dd.map(function (id) { return '<div style="font-weight:700;font-size:14px">' + esc(oname(id)) + '</div>'; }).join("") + '</div>'; }).join("") + '</div>';
-  var fmt = (g && g.fmt) || (sp && sp.fmt) || SCH.fmt || "shootout";
-  html += '<p style="margin:10px 0 4px;font-size:13px">The special week:</p><div class="chips"><button class="chip' + (fmt === "shootout" ? " on" : "") + '" onclick="schFmt(\'shootout\')">🎯 Week 14 Shoot Out</button><button class="chip' + (fmt === "wk4" ? " on" : "") + '" onclick="schFmt(\'wk4\')">🎲 Week 4 random cross-division</button></div>' +
-    '<p class="muted" style="font-size:12px;margin:2px 0 0">' + (fmt === "shootout" ? "Week 14 goes on ESPN as a placeholder; the Shoot Out Draft sets it (🎯 tab)." : "The July 2025 vote: Week 4 = random games against other divisions, Week 14 a normal week.") + ' Joe\'s call (his Shoot Out question).</p></div>';
+  var fmt = (g && g.fmt) || (sp && sp.fmt) || SCH.fmt || (SHOOTOUT ? "shootout" : "wk4");
+  html += (SHOOTOUT ? '<p style="margin:10px 0 4px;font-size:13px">The special week:</p><div class="chips"><button class="chip' + (fmt === "shootout" ? " on" : "") + '" onclick="schFmt(\'shootout\')">🎯 Week 14 Shoot Out</button><button class="chip' + (fmt === "wk4" ? " on" : "") + '" onclick="schFmt(\'wk4\')">🎲 Week 4 random cross-division</button></div>' : '<p style="margin:10px 0 4px;font-size:13px">The special week: 🎲 Week 4 random cross-division</p>') +
+    '<p class="muted" style="font-size:12px;margin:2px 0 0">' + (fmt === "shootout" ? "Week 14 goes on ESPN as a placeholder; the Shoot Out Draft sets it (🎯 tab)." : "The July 2025 vote: Week 4 = random games against other divisions, Week 14 a normal week.") + ' ' + (SHOOTOUT ? "Joe\'s call (his Shoot Out question)." : "Joe 12/8/2026: Week 4 random, the Shoot Out is gone.") + '</p></div>';
   if (!p) return html + '<div class="card"><p style="margin:0 0 10px;font-size:13px">SPL\'s template (2023–25): division rivals in Weeks 1–3 and again in the last three weeks, every other team once, home and away balanced. The app builds it; you can shuffle until it looks right.</p><button class="btn" style="width:100%" onclick="schBuild()">🎲 Build the season</button></div>';
   var st = g ? "new" : sp.status, who = p.approvedBy ? oname(p.approvedBy) : "";
   html += '<div class="card"' + (st === "approved" ? ' style="border-color:var(--gold)"' : '') + '><div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow" style="margin:0">' +
@@ -4588,7 +4596,7 @@ window.schFmt = function (f) { var sp = schPlan(); if (sp && sp.status === "writ
   SCH.fmt = f; if (SCH.gen || sp) schBuild(); else schDraw(); }; // a new build; a kept plan stays until this one is kept
 window.schView = function (v) { SCH.view = v; schDraw(); };
 window.schBuild = function () {
-  var sp = schPlan(), fmt = SCH.fmt || (sp && sp.fmt) || "shootout", g = seasonGen(SCH.divs.list, fmt);
+  var sp = schPlan(), fmt = SCH.fmt || (sp && sp.fmt) || (SHOOTOUT ? "shootout" : "wk4"), g = seasonGen(SCH.divs.list, fmt);
   if (!g) { toast("Couldn't build one, try again"); return; }
   SCH.gen = { fmt: fmt, divs: SCH.divs.list, weeks: g.weeks, status: "new" }; schDraw();
 };
