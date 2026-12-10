@@ -1,5 +1,5 @@
 # ESPN_Draft_Boards.csv  --  GOLD (robot-written by tools/pull_espn_archive.py from ESPN league 19583; never hand-edit, re-run to refresh).
-# Pulled 2026-12-03T12:07Z. One row per pick; keeper=Y = a keeper slot on the board. owner_id blank = unresolved (report).
+# Pulled 2026-12-10T00:27Z. One row per pick; keeper=Y = a keeper slot on the board. owner_id blank = unresolved (report).
 season,round,pick_in_round,overall_pick,owner_id,team_name,player_id,player,position,nfl_team,keeper
 2026,1,1,1,reilly,Reilly's RaMPaGe,3918298,Josh Allen,QB,BUF,N
 2026,1,2,2,patel,Cheater's Streakers,4432577,C.J. Stroud,QB,HOU,N
@@ -112,7 +112,7 @@ season,round,pick_in_round,overall_pick,owner_id,team_name,player_id,player,posi
 2026,10,1,109,sikora,The Gunz,4385690,Dalton Kincaid,TE,BUF,N
 2026,10,2,110,smith,Tijuana Trojans,4429059,Woody Marks,RB,HOU,N
 2026,10,3,111,farrington,Farrington's FREELANCERS,4429096,Blake Corum,RB,LAR,N
-2026,10,4,112,bucher,Los Beasters Big Sky,4241985,J.K. Dobbins,RB,FA,N
+2026,10,4,112,bucher,Los Beasters Big Sky,4241985,J.K. Dobbins,RB,JAX,N
 2026,10,5,113,chappie,BlaKK BoCCes,4360248,Kyle Pitts Sr.,TE,ATL,N
 2026,10,6,114,hoosier,Hoosier's Dynamos,3040151,George Kittle,TE,SF,N
 2026,10,7,115,murello,Bad Attitude Gang,4038815,Rico Dowdle,RB,PIT,N

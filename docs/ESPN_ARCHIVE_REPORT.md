@@ -1,10 +1,10 @@
 # ESPN archive pull report
 
-_Robot: tools/pull_espn_archive.py · 2026-12-03T12:07Z · league 19583._
+_Robot: tools/pull_espn_archive.py · 2026-12-10T00:27Z · league 19583._
 
 | Season | Source | Teams | Draft | Final rosters | Transactions |
 |---|---|---|---|---|---|
-| 2026 | season | 12 teams | 204 picks (pool 11619) | 0 roster rows | 1 trades / 382 moves |
+| 2026 | season | 12 teams | 204 picks (pool 11619) | 0 roster rows | 1 trades / 426 moves |
 | 2025 | season | 12 teams | 204 picks (pool 2876) | 214 roster rows | 9 trades / 476 moves |
 | 2024 | season | 12 teams | 204 picks (pool 2887) | 212 roster rows | 3 trades / 426 moves |
 | 2023 | season | 12 teams | 204 picks (pool 9649) | 212 roster rows | 8 trades / 484 moves |
@@ -28,7 +28,7 @@ _Robot: tools/pull_espn_archive.py · 2026-12-03T12:07Z · league 19583._
 | 2005 | — | ESPN has no league (HTTP 404/404) | | | |
 | 2004 | — | ESPN has no league (HTTP 404/404) | | | |
 
-Totals: 4283 picks · 252 team-seasons · 3702 roster rows · 3301 moves.
+Totals: 4283 picks · 252 team-seasons · 3702 roster rows · 3345 moves.
 
 ## Transaction probe
 
