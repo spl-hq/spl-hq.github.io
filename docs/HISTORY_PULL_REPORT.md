@@ -1,9 +1,9 @@
-# ESPN history pull · 2026-12-10T00:56Z
+# ESPN history pull · 2026-12-11T03:34Z
 
-1809 games total.
+1814 games total.
 
 ## Seasons
-- 2026: 78 games, 12 teams, regular-season weeks 14, via season
+- 2026: 83 games, 12 teams, regular-season weeks 14, via season
 - 2025: 101 games, 12 teams, regular-season weeks 14, via season
 - 2024: 101 games, 12 teams, regular-season weeks 14, via season
 - 2023: 101 games, 12 teams, regular-season weeks 14, via season
