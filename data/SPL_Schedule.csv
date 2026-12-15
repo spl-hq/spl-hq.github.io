@@ -1,10 +1,9 @@
 # SPL_Schedule.csv  --  GOLD (robot-written by tools/pull_history.py, daily): the newest season's games ESPN hasn't decided yet.
-# season=2026 reg_weeks=14 playoff_teams=6 current_week=14 pulled=2026-12-15T07:43Z
+# season=2026 reg_weeks=14 playoff_teams=6 current_week=15 pulled=2026-12-15T11:20Z
 # Every regular-season row is the real game (no Shoot Out since 2025); playoff rows appear once ESPN seeds them.
 season,week,playoff_tier,home_owner,away_owner
-2026,14,NONE,chappie,reilly
-2026,14,NONE,hoosier,farrington
-2026,14,NONE,moyer,glen
-2026,14,NONE,murello,patel
-2026,14,NONE,sikora,bucher
-2026,14,NONE,smith,salerno
+2026,15,LOSERS_CONSOLATION_LADDER,bucher,salerno
+2026,15,LOSERS_CONSOLATION_LADDER,murello,moyer
+2026,15,LOSERS_CONSOLATION_LADDER,reilly,chappie
+2026,15,WINNERS_BRACKET,sikora,patel
+2026,15,WINNERS_BRACKET,smith,farrington
