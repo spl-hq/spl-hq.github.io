@@ -2,6 +2,79 @@
  "weeks": [
   {
    "season": 2026,
+   "week": 14,
+   "at": "2026-12-15T11:20+00:00",
+   "writer": "claude",
+   "league": {
+    "headline": "Hoos has won six straight and sits two games clear at the top, while Glen lost by 0.4 points.",
+    "hot": "Hoos: six straight wins, and the best record in the league.",
+    "cold": "Al: three straight losses, and his last three games brought no wins."
+   },
+   "owners": {
+    "murello": {
+     "result": "Beat Amit again and now lead the series 13–10.",
+     "next": "Rich is next, and you lead that series by just one, 12–11."
+    },
+    "reilly": {
+     "result": "A second straight loss, and Drew pulled the series even at 10–10.",
+     "next": "Drew again, and he's won three straight."
+    },
+    "farrington": {
+     "result": "A third straight loss, and Hoos now leads the series 12–10.",
+     "next": "Matt is next, and he leads you 16–7 all-time."
+    },
+    "glen": {
+     "result": "Lost by 0.4 points, and Rich now leads the series 14–7."
+    },
+    "chappie": {
+     "result": "A third straight win, and the series with Joe is level at 10–10.",
+     "next": "Joe again, and the series is still even."
+    },
+    "sikora": {
+     "result": "Seth took the series lead, 13–12, after it had been even.",
+     "next": "Amit is next, and he leads the series 11–10."
+    },
+    "hoosier": {
+     "result": "Six straight wins now, and you lead Al 12–10 in the series."
+    },
+    "patel": {
+     "result": "A second straight loss, and Mike now leads the series 13–10.",
+     "next": "Pete is next, and you lead the series 11–10."
+    },
+    "salerno": {
+     "result": "Matt extended his series lead over you to 20–17.",
+     "next": "Seth is next, and he leads the series 23–14."
+    },
+    "moyer": {
+     "result": "Edged Glen by 0.4 points and now lead the series 14–7.",
+     "next": "Mike is next, and he leads that series 12–11."
+    },
+    "bucher": {
+     "result": "Took the series lead over Pete, 13–12, after it had been even.",
+     "next": "Owen is next, and you lead the series 23–14."
+    },
+    "smith": {
+     "result": "Moved up a spot in the standings, and you lead Owen 20–17 all-time.",
+     "next": "Al is next, and you lead the series 16–7."
+    }
+   },
+   "power3": [
+    {
+     "owner": "hoosier",
+     "take": "Six straight wins and two games clear of everyone."
+    },
+    {
+     "owner": "glen",
+     "take": "Still second despite losing by 0.4 points to Rich."
+    },
+    {
+     "owner": "patel",
+     "take": "Most points in the league, even through two straight losses."
+    }
+   ]
+  },
+  {
+   "season": 2026,
    "week": 13,
    "at": "2026-12-08T11:20+00:00",
    "writer": "claude",
