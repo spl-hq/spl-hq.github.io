@@ -33,6 +33,8 @@ Status log: `docs/STATUS.md`. Modeled on MAFFL HQ's REEL (`maffl-commish/maffl`)
 
 ## Automated upkeep (Mike 11/25)
 The site keeps itself current: anything that changes with the season gets a robot, not a reminder. Every robot is a GitHub Action
+(since 12/16 the data robots, their `tools/` and `data/` live in the **private repo spl-hq-data**, with the ESPN_S2/SWID/CLAUDE_CODE_OAUTH_TOKEN
+secrets; this repo keeps only Checks + Release tags; the copies of tools/ and data/ here are stale until they're removed)
 or the Apps Script backend, is safe to re-run, shows its last run on the 🛠️ Ops desk, and fails loudly (GitHub emails the org owner
 on a failed Action; backend problems email ops). When you add data that goes stale, add its robot in the same change.
 **Watchdog** (`backend/mod_ops.js`, hourly Apps Script `tick`): reads every robot's runs from GitHub (`GH_TOKEN`), runs one GitHub's schedule skipped, daily Sheet backup to the ops inbox, Pages/cookie/token/Sheet checks, emails ops on change; 🤖 card on the Ops desk. **New robot = add it to `ROBOTS` in mod_ops.js in the same change** (with `icon`, plain-English `does`/`when`/`reads`/`writes` and its commit message prefix `msg`, so its 🔎 robot page can say what each run did; a backend robot goes in `JOBS` and reports into the tick journal).

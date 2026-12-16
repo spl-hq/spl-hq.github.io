@@ -49,11 +49,11 @@ PRIV.code = 200; PRIV.body = fs.readFileSync(path.join(root, "league-data.js"), 
 e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
 r = e.post({ action: "records", part: "ld", token: t });
 ok(r.ok && r.src === "private" && r.data.owners.length === 12, "private repo when the league server's key can read it and it matches");
-// 2b · the robots still write the public repo (12/16): a different public copy is the newer one
-PRIV.body = 'var LEAGUE_DATA = {"generated":"private-old","owners":[]};';
+// 2b · the robots write spl-hq-data since 12/16: the private copy wins even when the public one differs (it's the stale one now)
+PRIV.body = 'var LEAGUE_DATA = {"generated":"private-new","owners":[{"id":"x"}]};';
 e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
 r = e.post({ action: "records", part: "ld", token: t });
-ok(r.ok && r.src === "public-newer" && r.data.owners.length === 12, "private copy behind the public one → the newer public copy");
+ok(r.ok && r.src === "private" && r.data.generated === "private-new", "private copy wins over a different public one");
 ok(PRIV.auth === "token ghp_test", "the key goes with the private fetch");
 
 // 3 · GH_TOKEN set, private repo says no → public copy

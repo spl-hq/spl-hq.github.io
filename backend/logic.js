@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.37.2";
+var VERSION = "0.38.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1115796811;  // "My 2026 League": shared ESPN sandbox with MAFFL (12/5; 1722387564 closed 12/2). The ONLY league the backend may write to until launch

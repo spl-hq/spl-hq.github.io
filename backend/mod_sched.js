@@ -112,7 +112,7 @@ function schedSave_(me, b) {
     botPost_("league", "🗓️ Week " + wk + " schedule change by " + oName_(me.owner) + ": " + pairs(next.filter(function (x) { return moved[x.home] || moved[x.away]; }).map(function (x) { return { home: x.home, away: x.away }; })) + (note ? " · " + note : ""), "sched:" + wk);
     Object.keys(moved).forEach(function (t) { var o = L.map[t]; if (o && o !== me.owner) notify_(o, "announce", "🗓️ Your Week " + wk + " opponent changed", "New Week " + wk + " matchups: " + after + (note ? "\n\n" + note : "") + "\n\nSet by " + oName_(me.owner) + " in SPL HQ."); });
     try { var ch = CacheService.getScriptCache(); ch.remove("wk_" + wk); ch.remove("curwk"); } catch (e) {}
-    try { if (prop_("GH_TOKEN")) gh_("/actions/workflows/espn-history.yml/dispatches", { ref: "main" }); } catch (e) {}
+    try { if (prop_("GH_TOKEN")) gh_("/actions/workflows/espn-history.yml/dispatches", { ref: "main" }, rbRepo_("espn-history.yml")); } catch (e) {}
   }
   if (res === "done") return { ok: true, week: wk, after: after, games: back.map(function (g) { return { id: g.id, home: g.home ? g.home.t : null, away: g.away ? g.away.t : null }; }) };
   return { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but Week " + wk + " reads back different. Check ESPN (LM Tools → Edit Schedule) and fix it there; the 📜 ESPN write log has the details." :
@@ -210,7 +210,7 @@ function planWrite_(me, b) {
   append_("Schedule", ["S" + Date.now().toString(36).toUpperCase(), new Date(), me.owner, WRITE_LEAGUE, 0, "", "The " + r.season + " season (" + rows.length + " games changed)", res, clip_(w.ok ? (match ? "read back ✓" : "ESPN said OK but shows something else") : "ESPN said " + w.code + ": " + w.msg, 300), r.pid]);
   log_("planWrite", r.pid + " " + res + " by " + me.owner);
   if (res === "done" && WRITE_LEAGUE === READ_LEAGUE) { botPost_("league", "🗓️ The " + r.season + " schedule is set: SPL HQ → Match shows your games. Division rivals open and close the season.", "sched:season");
-    try { if (prop_("GH_TOKEN")) gh_("/actions/workflows/espn-history.yml/dispatches", { ref: "main" }); } catch (e) {} }
+    try { if (prop_("GH_TOKEN")) gh_("/actions/workflows/espn-history.yml/dispatches", { ref: "main" }, rbRepo_("espn-history.yml")); } catch (e) {} }
   if (res === "done") return { ok: true, changed: rows.length, plans: plans_() };
   return { ok: false, espn: res, plans: plans_(), error: res === "mismatch" ? "ESPN took it but some weeks read back different. Check ESPN and the 📜 ESPN write log." : "ESPN refused the season (" + w.code + (w.msg ? ": " + w.msg : "") + "). Nothing changed on ESPN." };
 }

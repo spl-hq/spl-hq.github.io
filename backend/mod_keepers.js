@@ -37,7 +37,10 @@ function csv_(text) {
 }
 function gold_(file) {
   return cacheJson_("gold_" + file, 600, function () {
-    var r = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/data/" + file + "?t=" + Date.now(), { muteHttpExceptions: true });
+    // 🗄️ The records live in the private repo since 12/16 (read with the league server's GitHub key); this public repo's old copy is the fallback.
+    var t = prop_("GH_TOKEN"), r = null;
+    if (t) try { r = UrlFetchApp.fetch("https://raw.githubusercontent.com/spl-hq/spl-hq-data/main/data/" + file + "?t=" + Date.now(), { headers: { Authorization: "token " + t }, muteHttpExceptions: true }); } catch (e) { r = null; }
+    if (!r || r.getResponseCode() !== 200) r = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/data/" + file + "?t=" + Date.now(), { muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) throw new Error("Couldn't read " + file + " (" + r.getResponseCode() + ")");
     return csv_(r.getContentText());
   });

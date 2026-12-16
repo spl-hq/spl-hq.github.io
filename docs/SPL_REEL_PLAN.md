@@ -6,6 +6,8 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-12-16 · **🤖 The data robots run in the private repo spl-hq-data** (Mike: "Start now" on adding their keys; he added ESPN_S2, SWID,
+  CLAUDE_CODE_OAUTH_TOKEN there). This repo keeps Checks + Release tags. The league server prefers the private copy of the records.
 - 2026-12-16 · **🗄️ The app loads league records only from the league server after sign-in, live** (Mike: "Switch live", after the lab
   "loaded fine" and the Ops desk showed the private repo). Google app published (Mike: "ok published!"). Public files come off once the robots
   run from spl-hq-data.

@@ -15,13 +15,13 @@ _Owner: Mike (ops). Last updated 2026-11-26 (v0.16, backend v0.12.0 · WS7)._ Ke
 
 | Name | Where | Purpose |
 |---|---|---|
-| `ESPN_S2`, `SWID` | Apps Script → Project Settings → Script properties **and** GitHub repo → Settings → Secrets → Actions | ESPN reads/writes. Expire ~yearly: the Ops desk shows ❌ with "ESPN said 401" |
+| `ESPN_S2`, `SWID` | Apps Script → Project Settings → Script properties **and** GitHub repo **spl-hq-data** → Settings → Secrets → Actions | ESPN reads/writes. Expire ~yearly: the Ops desk shows ❌ with "ESPN said 401" |
 | `PIN_PEPPER` | Script properties (auto-created) | Secret for passphrase hashes + device tokens. Never change |
 | `ESPN_WRITES` | Script properties (set by the Ops desk switch) | `on` lets the app write to the ESPN **test league** (mirror rosters, demo trades). Anything else = off |
 | `ESPN_TRADE_TYPE` | Script properties (optional) | Overrides the ESPN transaction type of the commish trade write (default `TRADE_PROPOSAL`). Only touch if ESPN refuses the demo trade |
 | `OPS_EMAIL` | Script properties (optional) | Extra address(es) copied on answer/feedback emails and ops alerts, e.g. Mike's personal Gmail |
-| `GH_TOKEN` | Script properties | Lets the hourly watchdog read the robots' runs and run a robot GitHub's schedule skipped. **Fine-grained token**: github.com → Settings → Developer settings → Fine-grained tokens → Generate · Resource owner **spl-hq** · Only select repositories: `spl-hq.github.io` · Repository permissions: **Actions: Read and write** (nothing else) · Expiration 1 year. The Ops desk counts down to its expiry and emails 14 days ahead |
-| `CLAUDE_CODE_OAUTH_TOKEN` | GitHub repo secret | Card lines robot (`claude setup-token`) |
+| `GH_TOKEN` | Script properties | Lets the hourly watchdog read the robots' runs and run a robot GitHub's schedule skipped. **Fine-grained token**: github.com → Settings → Developer settings → Fine-grained tokens → Generate · Resource owner **spl-hq** · Only select repositories: `spl-hq.github.io` + `spl-hq-data` · Repository permissions: **Actions: Read and write**, **Contents: Read** (the league server reads the records in spl-hq-data with it) · Expiration 1 year. The Ops desk counts down to its expiry and emails 14 days ahead |
+| `CLAUDE_CODE_OAUTH_TOKEN` | GitHub repo secret (spl-hq-data) | Card lines robot (`claude setup-token`) |
 | `OPS_*`, `ESPN_S2_SEEN` | Script properties (made by the backend) | Watchdog state: last tick, backup, Pages check, alerts sent, when these ESPN cookies were first seen. Safe to delete (they rebuild) |
 
 ## 3. First deploy (one time)

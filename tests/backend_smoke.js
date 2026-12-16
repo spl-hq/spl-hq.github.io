@@ -17,7 +17,7 @@ const ghFetch = (url, o) => {
   const cm = /\/commits\/(\w+)$/.exec(url); if (cm) return J({ files: [{ filename: "data/Trade_Log.csv", additions: 2, deletions: 0 }] });
   if (/\/actions\/runs\/\d+\/jobs/.test(url)) return J({ jobs: [{ steps: [{ name: "Set up job", conclusion: "success" }, { name: "Run python3 tools/ledger_sync.py", conclusion: "failure" }] }] });
   const d = /actions\/workflows\/([\w.-]+)\/(runs|dispatches)/.exec(url);
-  if (d && d[2] === "dispatches") { GH.dispatched.push(d[1]); return { getResponseCode: () => 204, getContentText: () => "", getAllHeaders: () => ({}) }; }
+  if (d && d[2] === "dispatches") { GH.dispatched.push(d[1]); GH.dispUrl = url; return { getResponseCode: () => 204, getContentText: () => "", getAllHeaders: () => ({}) }; }
   const runs = GH.runs[d[1]] || [ghRun(1)];
   return { getResponseCode: () => GH.code, getContentText: () => JSON.stringify({ workflow_runs: runs }), getAllHeaders: () => ({ "GitHub-Authentication-Token-Expiration": GH.exp }) };
 };
@@ -700,6 +700,7 @@ ok(h.ok && h.espnRead.ok === false && /401/.test(h.espnRead.error), "ESPN 401 re
   reset(); GH.runs["ledger-sync.yml"] = [ghRun(5, "success", "workflow_dispatch")]; GH.runs["espn-history.yml"] = [ghRun(30)]; GH.runs["card-lines.yml"] = [ghRun(200)];
   w.M.tick();
   ok(GH.dispatched.join() === "ledger-sync.yml,espn-history.yml", "watchdog runs the robots GitHub's schedule skipped (" + GH.dispatched.join() + ")");
+  ok(/\/repos\/spl-hq\/spl-hq-data\/actions\//.test(GH.dispUrl || ""), "the data robots run in spl-hq-data (12/16)");
   ok(JSON.parse(w.props.OPS_WATCHDOG).length === 2 && JSON.parse(w.props.OPS_TICK).by === "trigger", "watchdog log kept; tick by trigger");
   ok(w.sheets.Log.rows.some(r => r[1] === "watchdog"), "watchdog logged in the Log tab");
   GH.runs["ledger-sync.yml"] = [{ created_at: iso(0.1), status: "in_progress", event: "workflow_dispatch" }, ghRun(5)]; GH.dispatched = [];

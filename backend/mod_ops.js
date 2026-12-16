@@ -2,7 +2,7 @@
 // The site keeps itself current (Mike 11/25), so the robots need a watcher that doesn't depend on the robots:
 //   · tick() (hourly Apps Script trigger; falls back to riding health pings if the trigger isn't installed) runs ops_tick_():
 //     ① watchdog: a robot GitHub's own schedule skipped (new repos: GitHub's cron often doesn't fire for days) is run by hand
-//        through the GitHub API (needs Script property GH_TOKEN, a fine-grained token: this repo, Actions read + write only);
+//        through the GitHub API (needs Script property GH_TOKEN, a fine-grained token: this repo + spl-hq-data, Actions read + write, Contents read);
 //     ② daily Sheet backup: every tab as CSV in a zip, emailed to the ops account only (never OPS_EMAIL), when anything changed;
 //     ③ checks: ESPN cookie age, Pages serving what main says, Sheet size, GitHub token expiry, robots failing;
 //     ④ alerts: ops is emailed when a problem appears and when everything is clear again (never every hour).
@@ -61,13 +61,16 @@ var JOBS = [
     when: "Only when ops taps Start on the Ops desk (🧪 Test kit), while that phone stays on the page." }
 ];
 var SHEET_CELL_LIMIT = 10000000;
+// 🗄️ Since 12/16 the data robots run in the private repo spl-hq-data (records behind sign-in); release + checks stay here.
+var ROBOT_REPO = "spl-hq/spl-hq-data";
+function rbRepo_(file) { return /^(ledger-sync|espn-history|espn-archive|card-lines|build-data)\.yml$/.test(String(file)) ? ROBOT_REPO : REPO; }
 
-function gh_(path, post) {
+function gh_(path, post, repo) { // repo: which GitHub repo (default this one; robots: rbRepo_)
   var t = prop_("GH_TOKEN"), h = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "spl-hq-backend" };
   if (t) h.Authorization = "Bearer " + t;
   var o = { muteHttpExceptions: true, headers: h }, r;
   if (post) { o.method = "post"; o.contentType = "application/json"; o.payload = JSON.stringify(post); }
-  try { r = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + path, o); } catch (e) { return { code: 0, json: null, error: String(e) }; }
+  try { r = UrlFetchApp.fetch("https://api.github.com/repos/" + (repo || REPO) + path, o); } catch (e) { return { code: 0, json: null, error: String(e) }; }
   var txt = r.getContentText(), hd = r.getAllHeaders ? r.getAllHeaders() : {}, exp = null, js = null;
   Object.keys(hd || {}).forEach(function (k) { if (k.toLowerCase() === "github-authentication-token-expiration") exp = String(hd[k]); });
   try { js = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -84,7 +87,7 @@ function robots_(fresh) {
   var c = CacheService.getScriptCache(), hit = fresh ? null : c.get("ops_robots"); if (hit) return JSON.parse(hit);
   var out = { at: new Date().toISOString(), token: !!prop_("GH_TOKEN"), tokenExp: null, list: [] }, err = null;
   ROBOTS.forEach(function (rb) {
-    var r = gh_("/actions/workflows/" + rb.file + "/runs?branch=main&per_page=15");
+    var r = gh_("/actions/workflows/" + rb.file + "/runs?branch=main&per_page=15", null, rbRepo_(rb.file));
     if (r.exp) out.tokenExp = r.exp;
     var x = { file: rb.file, name: rb.name, icon: rb.icon, why: rb.why, every: rb.every };
     if (r.code !== 200 || !r.json) { x.error = r.code === 401 ? "GitHub token refused (401)" : r.code === 403 ? "GitHub said 403 (" + (out.token ? "token can't read Actions" : "add GH_TOKEN") + ")" : "GitHub " + (r.code || r.error); err = x.error; out.list.push(x); return; }
@@ -112,7 +115,7 @@ function watchdog_(R) {
   if (!prop_("GH_TOKEN")) return ran;
   R.list.forEach(function (x) {
     if (!x.late || x.error) return;
-    var r = gh_("/actions/workflows/" + x.file + "/dispatches", { ref: "main" });
+    var r = gh_("/actions/workflows/" + x.file + "/dispatches", { ref: "main" }, rbRepo_(x.file));
     var good = r.code === 204 || r.code === 200;
     log_(good ? "watchdog" : "watchdog_error", x.name + (good ? " run by hand (last run " + Math.round(hoursSince_(x.lastAt)) + " h ago)" : " dispatch refused: " + r.code));
     ran.push({ name: x.name, ok: good, code: r.code });
@@ -244,7 +247,7 @@ function runRobot_(me, file) {
   if (!prop_("GH_TOKEN")) return { ok: false, error: "Add GH_TOKEN first (runbook §2)" };
   var cur = robots_(true).list.filter(function (x) { return x.file === file; })[0];
   if (cur && cur.running) return { ok: false, error: rb.name + " is already running" };
-  var r = gh_("/actions/workflows/" + file + "/dispatches", { ref: "main" }), good = r.code === 204 || r.code === 200;
+  var r = gh_("/actions/workflows/" + file + "/dispatches", { ref: "main" }, rbRepo_(file)), good = r.code === 204 || r.code === 200;
   log_(good ? "robot_run" : "robot_run_error", rb.name + " by " + me.owner + (good ? "" : " · " + r.code));
   if (good) { var h = jsonProp_("OPS_HANDRUN", []); h.unshift({ at: new Date().toISOString(), file: file, by: me.owner }); setProp_("OPS_HANDRUN", JSON.stringify(h.slice(0, 20))); CacheService.getScriptCache().remove("ops_robots"); CacheService.getScriptCache().remove("ops_rb_" + file); }
   return good ? { ok: true, name: rb.name } : { ok: false, error: "GitHub refused (" + r.code + ")" };
@@ -259,13 +262,13 @@ function oprobot_(me, b) {
   if (!rb) return { ok: false, error: "No such robot" };
   var c = CacheService.getScriptCache(), hit = b.fresh ? null : c.get("ops_rb_" + id); if (hit) return JSON.parse(hit);
   var info = { file: rb.file, name: rb.name, icon: rb.icon, does: rb.does, when: rb.when, reads: rb.reads, writes: rb.writes, every: rb.every };
-  var r = gh_("/actions/workflows/" + id + "/runs?branch=main&per_page=15");
+  var rp = rbRepo_(id), r = gh_("/actions/workflows/" + id + "/runs?branch=main&per_page=15", null, rp);
   if (r.code !== 200 || !r.json) return { ok: true, robot: info, error: r.code === 401 ? "GitHub token refused (401)" : !prop_("GH_TOKEN") ? "Add GH_TOKEN so the desk can read GitHub (runbook §2)" : "GitHub " + (r.code || r.error), runs: [] };
   var runs = r.json.workflow_runs || [], wd = jsonProp_("OPS_WATCHDOG", []), hand = jsonProp_("OPS_HANDRUN", []);
   var near = function (list, at, f) { var t = new Date(at).getTime(); return list.some(function (x) { return (!f || x.file === f) && Math.abs(new Date(x.at).getTime() - t) < 10 * 6e4; }); };
   var commits = [];
   if (rb.msg && runs.length) {
-    var since = runs[runs.length - 1].created_at, cr = gh_("/commits?sha=main&author=" + encodeURIComponent("spl-hq-robot@users.noreply.github.com") + "&since=" + since + "&per_page=100");
+    var since = runs[runs.length - 1].created_at, cr = gh_("/commits?sha=main&author=" + encodeURIComponent("spl-hq-robot@users.noreply.github.com") + "&since=" + since + "&per_page=100", null, rp);
     commits = cr.code === 200 && Array.isArray(cr.json) ? cr.json.map(function (k) { return { sha: k.sha, at: k.commit && (k.commit.committer || k.commit.author || {}).date, msg: k.commit && k.commit.message || "" }; }) : [];
   }
   var jobsCalls = 0, filesCalls = 0;
@@ -275,16 +278,16 @@ function oprobot_(me, b) {
     x.how = u.event === "schedule" ? "schedule" : u.event === "workflow_run" ? "after" : u.event === "push" ? "push" :
       u.event === "workflow_dispatch" ? (near(hand, u.created_at, id) ? "hand" : near(wd.filter(function (w) { return w.name === rb.name; }), u.created_at) ? "watchdog" : "dispatch") : u.event;
     if (u.event === "push" && u.head_commit) x.cause = String(u.head_commit.message || "").split("\n")[0].slice(0, 120);
-    if (u.conclusion === "failure" && jobsCalls < 3) { jobsCalls++; var jr = gh_("/actions/runs/" + u.id + "/jobs");
+    if (u.conclusion === "failure" && jobsCalls < 3) { jobsCalls++; var jr = gh_("/actions/runs/" + u.id + "/jobs", null, rp);
       if (jr.code === 200 && jr.json) (jr.json.jobs || []).forEach(function (j) { (j.steps || []).forEach(function (st) { if (st.conclusion === "failure" && !x.failStep) x.failStep = st.name; }); }); }
     if (u.status === "completed") {
       var t0 = new Date(start).getTime() - 6e4, t1 = new Date(end).getTime() + 3 * 6e4;
       var mine = commits.filter(function (k) { var t = new Date(k.at).getTime(); return t >= t0 && t <= t1 && (k.msg.indexOf(rb.msg) === 0 || /^Rebuild league-data/.test(k.msg)); });
       x.commits = mine.map(function (k) {
         var key = "ops_cm_" + k.sha.slice(0, 12), got = c.get(key), d = got ? JSON.parse(got) : null;
-        if (!d && filesCalls < 8) { filesCalls++; var kr = gh_("/commits/" + k.sha);
+        if (!d && filesCalls < 8) { filesCalls++; var kr = gh_("/commits/" + k.sha, null, rp);
           if (kr.code === 200 && kr.json) { d = { files: (kr.json.files || []).slice(0, 12).map(function (f) { return { f: f.filename, a: f.additions, d: f.deletions }; }) }; try { c.put(key, JSON.stringify(d), 21600); } catch (e) {} } }
-        return { sha: k.sha.slice(0, 7), msg: k.msg.split("\n")[0].slice(0, 120), url: "https://github.com/" + REPO + "/commit/" + k.sha, files: d ? d.files : null };
+        return { sha: k.sha.slice(0, 7), msg: k.msg.split("\n")[0].slice(0, 120), url: "https://github.com/" + rp + "/commit/" + k.sha, files: d ? d.files : null };
       });
     }
     return x;

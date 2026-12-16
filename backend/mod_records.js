@@ -17,12 +17,12 @@ function recHash_(s) { // FNV-1a, 32 bit, as 8 hex: a build stamp for "have I go
 }
 
 function recFetch_(file) {
-  // Both copies are read: until the robots move to spl-hq-data (12/16), they still write the public repo, so when the two differ the
-  // public one is the newer (src "public-newer"). After the switch the public files are gone (404) and the private copy is the only one.
+  // The robots write spl-hq-data since 12/16, so the private copy wins; this public repo's old copy is only the fallback when the private
+  // one can't be read (no key, or GitHub down). (12/16 morning, before the move, a differing public copy won: src "public-newer".)
   var t = prop_("GH_TOKEN"), tries = [], got = {};
   if (t) tries.push({ url: "https://raw.githubusercontent.com/" + REC_PRIVATE + "/main/" + file, headers: { Authorization: "token " + t }, src: "private" });
   tries.push({ url: "https://raw.githubusercontent.com/" + REPO + "/main/" + file, headers: {}, src: "public" });
-  for (var i = 0; i < tries.length; i++) {
+  for (var i = 0; i < tries.length && !got.private; i++) {
     var r = null;
     try { r = UrlFetchApp.fetch(tries[i].url + "?t=" + Date.now(), { headers: tries[i].headers, muteHttpExceptions: true }); } catch (e) { r = null; }
     if (r && r.getResponseCode() === 200) {
@@ -30,7 +30,6 @@ function recFetch_(file) {
       if (a >= 0 && b > a) got[tries[i].src] = txt.slice(a, b + 1);
     }
   }
-  if (got.private && got.public && got.public !== got.private) return { json: got.public, src: "public-newer" };
   if (got.private) return { json: got.private, src: "private" };
   if (got.public) return { json: got.public, src: "public" };
   return null;
