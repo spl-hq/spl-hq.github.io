@@ -193,7 +193,7 @@ function espnGuard_(key) {
   if (until > now) { var n = Math.max(1, Math.ceil((until - now) / 1000)); return { ok: false, wait: n, error: "ESPN is still finishing the last change. Sending this one in " + n + "s." }; }
   c.put("eg:" + key, String(now + GUARD_S * 1000), GUARD_S + 2); return null;
 }
-function writesOn_() { return ESPN_WRITES || prop_("ESPN_WRITES") === "on"; }
+function writesOn_() { return !ESPN_READ_ONLY && (ESPN_WRITES || prop_("ESPN_WRITES") === "on"); }
 function swid_() { var m = /SWID=(\{[^}]+\})/.exec(cookies_()); return m ? m[1] : ""; }
 function espnPost_(kind, ref, body, by, path, method) {
   if (!writesOn_()) throw new Error("ESPN writes are off (Ops desk → Test league).");
@@ -339,4 +339,5 @@ function espnLog_(b) {
   return { ok: true, league: WRITE_LEAGUE, writes: writesOn_(), total: all.length, week: recent.length, weekFails: recent.filter(function (r) { return !ok(r); }).length,
     lastFail: (all.filter(function (r) { return !ok(r); }).slice(-1)[0] || {}).ts || null, log: list };
 }
-function espnSwitch_(me, b) { setProp_("ESPN_WRITES", b.on ? "on" : "off"); CacheService.getScriptCache().remove("health"); log_("espnwrites", me.owner + " " + (b.on ? "on" : "off")); return { ok: true, writes: writesOn_() }; }
+function espnSwitch_(me, b) { if (b.on && ESPN_READ_ONLY) return { ok: false, error: "ESPN is read-only until Mike and Joe sign off (ESPN_READ_ONLY in logic.js).", writes: false };
+  setProp_("ESPN_WRITES", b.on ? "on" : "off"); CacheService.getScriptCache().remove("health"); log_("espnwrites", me.owner + " " + (b.on ? "on" : "off")); return { ok: true, writes: writesOn_() }; }

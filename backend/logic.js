@@ -8,11 +8,12 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.40.0";
+var VERSION = "0.40.1";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1115796811;  // "My 2026 League": shared ESPN sandbox with MAFFL (12/5; 1722387564 closed 12/2). The ONLY league the backend may write to until launch
 var ESPN_WRITES = false;        // code default: off. Ops turns writes on/off from the Ops desk (Script property ESPN_WRITES = "on"); test league only
+var ESPN_READ_ONLY = true;      // Mike 12/16: ESPN is read-only (test league included) until Mike and Joe sign off; beats the Ops desk switch. Set false to allow writes again
 // 🔁 Trade center. TRADE_MODE "test" = demo trades: nothing is owed on ESPN and Ops can wipe them all. "live" after Joe signs off.
 // Defaults until Joe answers the in-app questions: 2027 picks only, 17 rounds, contracts travel with the player, commish approves.
 var TRADE_MODE = "test";

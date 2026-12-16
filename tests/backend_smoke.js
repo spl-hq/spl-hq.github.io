@@ -2,7 +2,9 @@
 // Required before every backend push (CLAUDE.md). Exits non-zero on any failure.
 "use strict";
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "..", "backend", "logic.js"), "utf8");
+const srcLive = fs.readFileSync(path.join(__dirname, "..", "backend", "logic.js"), "utf8");
+// 🔒 Live runs ESPN read-only (Mike 12/16); the suite turns the lock off to exercise the write paths, and one block below checks the lock.
+const src = srcLive.replace("var ESPN_READ_ONLY = true;", "var ESPN_READ_ONLY = false;");
 // The backend core loads its parts (backend/mod_*.js) from GitHub main at runtime; here they come from the working tree.
 const parts = {}; fs.readdirSync(path.join(__dirname, "..", "backend")).filter(f => /^mod_\w+\.js$/.test(f))
   .forEach(f => { parts[f.replace(/\.js$/, "")] = fs.readFileSync(path.join(__dirname, "..", "backend", f), "utf8"); });
@@ -1090,6 +1092,15 @@ ok(partFetches > 0, "core loaded its parts (" + Object.keys(parts).join(", ") + 
 
 // Parts share one scope: two top-level functions with the same name silently overwrite each other
 // (11/29: mod_keepers' csv_ parser replaced the backup's csv_ writer and the Sheet backup failed).
+// 🔒 ESPN read-only lock (Mike 12/16): with the shipped logic.js nothing writes to ESPN, even with the Ops switch property on
+{
+  ok(/var ESPN_READ_ONLY = true;/.test(srcLive), "logic.js ships with ESPN read-only");
+  const e = makeEnv({ ESPN_S2: "abc", SWID: "{X}", ESPN_WRITES: "on" }, espnOk, srcLive); e.M.menuCheck();
+  const mike = e.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[e.alerts.length - 1]) || [])[1] }).token;
+  const r = e.post({ action: "espnwrites", token: mike, on: true });
+  ok(r.ok === false && /read-only/.test(r.error) && r.writes === false, "read-only: the Ops switch can't turn ESPN writes on");
+  ok(e.post({ action: "espnwrites", token: mike, on: false }).writes === false, "read-only: switching off still works");
+}
 { const seen = {}, dup = [];
   [["logic", src]].concat(Object.keys(parts).map(k => [k, parts[k]])).forEach(([f, t]) =>
     (t.match(/^function [A-Za-z0-9_$]+/gm) || []).forEach(m => { const n = m.slice(9); if (seen[n]) dup.push(n + " (" + seen[n] + " + " + f + ")"); else seen[n] = f; }));
