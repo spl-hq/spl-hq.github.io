@@ -16,9 +16,10 @@ s = sub(s, 'k.indexOf("spl_c_") === 0', 'k.indexOf("spl_lab_c_") === 0', 1);
 s = sub(s, "<title>SPL HQ</title>", '<title>SPL HQ · Lab</title>\n<meta name="robots" content="noindex">', 1);
 s = sub(s, 'href="manifest.json"', 'href="../manifest.json"', 1);
 s = s.replace(/(src|href)="icons\//g, '$1="../icons/');
-s = sub(s, '<script src="league-data.js"></script>', '<script src="../league-data.js"></script>', 1);
+// 🗄️ records after sign-in (12/16): the lab gets league-data.js / player-history.js from the league server (signin.js SI_REC), not the site
+s = sub(s, '<script src="league-data.js"></script>', "<!-- 🗄️ lab: league records come from the league server after sign-in (signin.js) -->", 1);
 s = sub(s, '<script src="signin.js?v=', '<script src="../signin.js?v=', 1);
-s = sub(s, 'sc.src = "player-history.js"', 'sc.src = "../player-history.js"');
+s = sub(s, 'sc.src = "player-history.js"', 'sc.src = "../player-history.js"', 1);
 s = sub(s, 'new URL("league-data.js", location.href)', 'new URL("../league-data.js", location.href)', 1);
 s = sub(s, 'if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});', "// 🧪 lab: no service worker of its own", 1);
 if (/(src|href)="(?!\.\.\/|https?:|#|javascript:|sms:|tel:|mailto:|signin\.js)[\w-]+\.(png|js|json|css)/.test(s.replace(/'[^'\n]*'/g, ""))) throw new Error("make_lab: a relative asset path wasn't rewritten");

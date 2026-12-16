@@ -688,17 +688,18 @@ body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 })();
 </script>
 <script src="league-data.js"></script>
-<script src="signin.js?v=62077de0ce"></script>
+<script src="signin.js?v=ab4a05738c"></script>
 <script>
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.44.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.44.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.44.1", d: "2026-12-16", items: [] }, // 🧪 lab: league records from the league server after sign-in (live unchanged)
   { v: "0.44.0", d: "2026-12-16", items: [] }, // 🔐 Sign in with Google or an emailed code + claim your team, live (Mike 12/15: "ready for it on the main site too"); passphrases still work
   { v: "0.43.2", d: "2026-12-16", items: [] }, // 🔒 signed out = sign-in screen only, no tabs (Mike 12/15: "put everything behind login")
   { v: "0.43.1", d: "2026-12-08", items: [] }, // 🗄️ Shoot Out Draft room archived (Joe 12/8: Week 4 random, no Shoot Out)
@@ -1371,6 +1372,8 @@ SCREENS.match.after = function (arg) {
 
 // ---- 🏈 Team: any SPL roster + keeper contracts
 var ROSTERS = null;
+// 📚 player-history.js on demand: a <script> from the site, or (SI_REC in signin.js, 🧪 lab for now) the signed-in copy from the league server.
+function phScript(ok, bad) { if (window.SI_REC && window.siRecPH) return siRecPH(ok, bad); var sc = document.createElement("script"); sc.src = "player-history.js"; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); }
 function contractsOf(id) { return ((window.LEAGUE_DATA || {}).contracts || []).filter(function (c) { return c.owner === id; }); }
 SCREENS.team = function (arg) {
   if (!ME) return '<h2>Team</h2>' + needSignIn("to see rosters");
@@ -1580,8 +1583,8 @@ function pcard(name) {
   if (cur && ME && cur.o !== ME.owner) h += '<div class="row" style="gap:8px"><button class="btn" onclick="pclose();go(\'trade\',\'' + cur.o + '\')">🔁 Trade for him</button><button class="btn ghost" onclick="pclose();go(\'team\',\'' + cur.o + '\')">' + esc(oname(cur.o)) + '\'s roster</button></div>';
   sh.innerHTML = h + '</div>'; sh.style.display = ""; sh.scrollTop = 0; var pb = $("#pbars"); if (pb) pb.scrollLeft = pb.scrollWidth;
   if (ME && !TRADES) loadTrades().then(function () { if ($("#sheet") && $(".pfile")) pcard(name); }).catch(function () {});
-  if (!window.PLAYER_HISTORY && !PH_LOADING) { PH_LOADING = 1; var sc = document.createElement("script"); sc.src = "player-history.js"; // derived, same origin, ~350 KB: only when a file opens
-    sc.onload = function () { if ($("#sheet") && $(".pfile")) pcard(name); }; sc.onerror = function () { PH_LOADING = 0; }; document.head.appendChild(sc); }
+  if (!window.PLAYER_HISTORY && !PH_LOADING) { PH_LOADING = 1; // derived, ~350 KB: only when a file opens
+    phScript(function () { if ($("#sheet") && $(".pfile")) pcard(name); }, function () { PH_LOADING = 0; }); }
 }
 var PH_LOADING = 0;
 function fmtDay(d) { var x = new Date(d + "T12:00"); return isNaN(x) ? d : x.toLocaleDateString([], { month: "short", day: "numeric" }); }
@@ -2834,8 +2837,7 @@ window.kWin = function (op, mode) {
 function allDraft() {
   var g = LD("draft"), got = {}; g.forEach(function (d) { got[d[0]] = 1; });
   if (!window.PLAYER_HISTORY) {
-    if (!PH_LOADING) { PH_LOADING = 1; var sc = document.createElement("script"); sc.src = "player-history.js";
-      sc.onload = function () { if (/^#(draft|history)/.test(location.hash)) render(); }; sc.onerror = function () { PH_LOADING = 0; }; document.head.appendChild(sc); }
+    if (!PH_LOADING) { PH_LOADING = 1; phScript(function () { if (/^#(draft|history)/.test(location.hash)) render(); }, function () { PH_LOADING = 0; }); }
     return g;
   }
   var e = PLAYER_HISTORY.d.filter(function (d) { return d[6] === "e" && !got[d[0]]; }).map(function (d) {
@@ -3406,7 +3408,7 @@ function loadPool() {
 // 📇 Where each player went last year (Mike 11/29: "where selected previous year"): the season-before's SPL Draft board + Keeper Matrix,
 // from player-history.js (derived, same origin, loaded once when the room opens).
 function phLoad() { if (window.PLAYER_HISTORY) return Promise.resolve(); if (phLoad.p) return phLoad.p;
-  phLoad.p = new Promise(function (ok) { var sc = document.createElement("script"); sc.src = "player-history.js"; sc.onload = ok; sc.onerror = function () { phLoad.p = null; ok(); }; document.head.appendChild(sc); }); return phLoad.p; }
+  phLoad.p = new Promise(function (ok) { phScript(ok, function () { phLoad.p = null; ok(); }); }); return phLoad.p; }
 var LASTYR = null;
 function lastYr(y) {
   if (LASTYR && LASTYR.y === y) return LASTYR.m; if (!window.PLAYER_HISTORY) return null;
@@ -5522,6 +5524,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
   var dataLast = 0;
   function dataCheck(auto) {
     if (ready || Date.now() - dataLast < 6e4) return; dataLast = Date.now();
+    if (window.SI_REC && window.siRecCheck) { if (ME) siRecCheck().then(function (n) { if (n) { if (auto && !busyTyping()) location.reload(); else show(); } }); return; } // 🗄️ records from the league server
     var mineGen = (window.LEAGUE_DATA || {}).generated || "", url = new URL("league-data.js", location.href).href;
     fetch(url + "?u=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (txt) {
       var m = /"generated":"([^"]+)"/.exec(txt || ""); if (!m || !mineGen || m[1] <= mineGen) return;

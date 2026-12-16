@@ -6,7 +6,7 @@
 // Backend: backend/mod_signin.js (gsignin, codesend, codecheck, claim, claimstatus, claimpeek; signdesk + signact for ops).
 //  · Google is a full-page trip to Google's own page and back (no popup: a Home-Screen app on iPhone can't open one).
 //  · Passphrases still work: "Have a passphrase? Use it" opens the old screen, request form included.
-/* global SCREENS, OWNERS, ME, $, esc, toast, store, api, authed, setMe, go, render, back, opsSec, opsBadge, isOps */
+/* global SCREENS, OWNERS, ME, $, esc, toast, store, api, authed, setMe:writable, go, render, back, opsSec, opsBadge, isOps */
 "use strict";
 var SI_GOOGLE_ID = "861896524966-3eql9t63klb55qk4k2j0m4mc4kh7firk.apps.googleusercontent.com"; // SPL HQ's own Google web client ID (Google Auth Platform → Clients). Not a secret. Empty = Google button hidden.
 var SI_LAB = /\/lab\//.test(location.pathname), SI_KEY = SI_LAB ? "spl_lab_si_" : "spl_si_";
@@ -16,6 +16,47 @@ function siRand(n) { var a = new Uint8Array(n); window.crypto.getRandomValues(a)
 function siLs(k, v) { try { if (v === undefined) return localStorage.getItem(SI_KEY + k); if (v === null) localStorage.removeItem(SI_KEY + k); else localStorage.setItem(SI_KEY + k, v); } catch (e) { return null; } }
 function siOwner(id) { return OWNERS.filter(function (o) { return o.id === id; })[0] || { id: id, name: id, team: id }; }
 var SI_GLOGO = '<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
+
+// ---------- 🗄️ League records after sign-in (12/16; Mike: "please put everything behind login", option 1). 🧪 Lab only for now (SI_REC).
+// The app's league-data.js / player-history.js come from the league server's `records` action (backend/mod_records.js), signed-in only,
+// and are kept on this phone (spl_c_rec_*: signOut wipes spl_c_*). First open after sign-in waits for the copy, then reloads once;
+// after that the phone's copy draws at once and a newer one is fetched in the background (dataCheck → siRecCheck).
+var SI_REC = SI_LAB, SI_RK = SI_LAB ? "spl_lab_c_rec_" : "spl_c_rec_", SI_RECP = {};
+function siRecLs(k, v) { try { if (v === undefined) return localStorage.getItem(SI_RK + k); localStorage.setItem(SI_RK + k, v); return true; } catch (e) { return v === undefined ? null : false; } }
+function siRecObj(p) { var t = siRecLs(p); if (!t) return null; try { return JSON.parse(t); } catch (e) { return null; } }
+function siRecPull(p) { // → "new" | "same" | "" (didn't load)
+  if (SI_RECP[p]) return SI_RECP[p];
+  if (!store("token")) return Promise.resolve("");
+  var have = siRecLs(p) ? siRecLs(p + "_g") || "" : "";
+  return SI_RECP[p] = authed("records", { part: p, have: have }).then(function (r) {
+    SI_RECP[p] = null; if (r && r.ok && r.same) return "same";
+    if (!r || !r.ok || !r.data || typeof r.data !== "object") return "";
+    return siRecLs(p, JSON.stringify(r.data)) && siRecLs(p + "_g", r.gen || "") ? "new" : "";
+  }, function () { SI_RECP[p] = null; return ""; });
+}
+function siRecBar(on) {
+  var b = document.getElementById("siRecBar");
+  if (!on) { if (b) b.remove(); return; }
+  if (b) return; b = document.createElement("div"); b.id = "siRecBar"; b.setAttribute("role", "status"); b.textContent = "📚 Loading the league records…";
+  b.style.cssText = "position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;padding:8px 14px;border-radius:12px;background:var(--card,#222);color:var(--ink,#fff);box-shadow:0 4px 18px rgba(0,0,0,.25);font-weight:600";
+  document.body.appendChild(b);
+}
+function siRecFirst() { // signed in with no copy yet: fetch it, then reload once so every screen draws from it
+  if (!SI_REC || window.LEAGUE_DATA || SI.recFirst || !store("token")) return; SI.recFirst = 1; siRecBar(true);
+  siRecPull("ld").then(function (x) {
+    if (x === "new") { location.reload(); return; }
+    SI.recFirst = 0; siRecBar(false); toast("Couldn't load the league records. Close and reopen SPL HQ to try again.");
+  });
+}
+function siRecCheck() { return siRecPull("ld").then(function (x) { return x === "new"; }); } // dataCheck: true = a newer copy is on the phone
+function siRecPH(ok, bad) { // player-history.js, from the phone's copy or the league server
+  setTimeout(function () {
+    if (window.PLAYER_HISTORY) return ok();
+    var o = siRecObj("ph"); if (o) { window.PLAYER_HISTORY = o; ok(); siRecPull("ph"); return; } // newer copy, if any, is used next open
+    siRecPull("ph").then(function (x) { var o2 = x === "new" && siRecObj("ph"); if (o2) { window.PLAYER_HISTORY = o2; ok(); } else if (bad) bad(); });
+  }, 0);
+}
+if (SI_REC) { var siRecLD = siRecObj("ld"); if (siRecLD) window.LEAGUE_DATA = siRecLD; }
 
 // ---------- boot: called from the app's script right before its first render()
 function siBoot() {
@@ -40,6 +81,7 @@ function siBoot() {
     return end < 0 ? html + sec : html.slice(0, end + 10) + sec + html.slice(end + 10);
   };
   SCREENS.ops.after = function (a) { if (oldOpsAfter) oldOpsAfter(a); if ($("#opsSi")) siDeskLoad(); };
+  if (SI_REC) { var siOldSetMe = setMe; setMe = function () { var x = siOldSetMe.apply(this, arguments); setTimeout(siRecFirst, 0); return x; }; if (ME) siRecFirst(); }
   if (!SI_LAB) return;
   var tag = document.createElement("div"); tag.textContent = "🧪 Lab"; tag.setAttribute("aria-hidden", "true");
   tag.style.cssText = "position:fixed;left:8px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:50;font:700 11px var(--mono,monospace);padding:3px 7px;border-radius:8px;background:var(--gold,#e0b84f);color:#111;opacity:.85;pointer-events:none";
