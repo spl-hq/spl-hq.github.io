@@ -100,8 +100,8 @@ ok(h.healthy === true, "healthy with Sheet + ESPN");
 ok(h.espnWrites === false, "ESPN writes off");
 
 // 3 · standings
-const s = e.get({ action: "standings" });
-ok(s.ok && s.teams.length === 2 && s.teams[0].div === "East Coast" && s.teams[0].pf === 1500.4, "standings shape");
+const sg = e.get({ action: "standings" });
+ok(!sg.ok && sg.auth && Array.isArray(sg.teams) && sg.teams.length === 0, "standings: no public GET (12/16, signed-in only)");
 
 // 4 · setup check seeds owners + bootstraps Mike's passphrase (shown once)
 e.M.menuCheck();
@@ -119,6 +119,9 @@ ok(!r.ok, "wrong passphrase refused");
 r = e.post({ action: "login", pin: phrase2.toLowerCase().replace(/-/g, " ") });
 ok(r.ok && r.me.owner === "murello" && /ops/.test(r.me.role), "Mike signs in (case/dashes ignored)");
 const mike = r.token;
+const s = e.post({ action: "standings", token: mike });
+ok(s.ok && s.teams.length === 2 && s.teams[0].div === "East Coast" && s.teams[0].pf === 1500.4, "standings shape");
+ok(e.post({ action: "standings" }).auth, "standings POST without a sign-in → refused");
 e.M.menuCheck(); ok(!/passphrase/.test(e.alerts[2]), "after Mike signs in, setup check leaves his passphrase alone");
 ok(e.post({ action: "me", token: "murello.bogus" }).auth === true, "bad token refused");
 ok(e.post({ action: "answers", items: [{ qid: "x", choice: "y" }] }).auth === true, "answers need sign-in");

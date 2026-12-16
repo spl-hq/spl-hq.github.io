@@ -22,6 +22,7 @@ _Owner: Mike (ops). Last updated 2026-11-26 (v0.16, backend v0.12.0 · WS7)._ Ke
 | `OPS_EMAIL` | Script properties (optional) | Extra address(es) copied on answer/feedback emails and ops alerts, e.g. Mike's personal Gmail |
 | `GH_TOKEN` | Script properties | Lets the hourly watchdog read the robots' runs and run a robot GitHub's schedule skipped. **Fine-grained token**: github.com → Settings → Developer settings → Fine-grained tokens → Generate · Resource owner **spl-hq** · Only select repositories: `spl-hq.github.io` + `spl-hq-data` · Repository permissions: **Actions: Read and write**, **Contents: Read** (the league server reads the records in spl-hq-data with it) · Expiration 1 year. The Ops desk counts down to its expiry and emails 14 days ahead |
 | `CLAUDE_CODE_OAUTH_TOKEN` | GitHub repo secret (spl-hq-data) | Card lines robot (`claude setup-token`) |
+| `ROBOT_KEY` | Script properties (made by the backend) **and** GitHub repo secret (spl-hq-data) | The ledger robot's key: `?action=ledger` answers only it once used. Copy it from the sign-in desk (🔑 Copy key). New key: delete `ROBOT_KEY` + `ROBOT_KEY_USED` in Script properties, open the desk, copy the new one into the secret |
 | `OPS_*`, `ESPN_S2_SEEN` | Script properties (made by the backend) | Watchdog state: last tick, backup, Pages check, alerts sent, when these ESPN cookies were first seen. Safe to delete (they rebuild) |
 
 ## 3. First deploy (one time)

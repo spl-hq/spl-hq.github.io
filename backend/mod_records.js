@@ -61,3 +61,22 @@ function records_(me, b) {
   var data; try { data = JSON.parse(g.json); } catch (e) { return { ok: false, error: "The league records didn't load. Try again in a minute." }; }
   return { ok: true, part: part, gen: g.gen, src: g.src, data: data };
 }
+
+// 🔑 The ledger robot's key (12/16). GET ?action=ledger feeds the ledger-sync robot in spl-hq-data (picks, trades, keepers, votes), not
+// phones. The backend makes the key itself (Script property ROBOT_KEY); ops copy it from the sign-in desk into spl-hq-data's ROBOT_KEY
+// secret. Until the robot has once called with it, calls without it still work (so the robot never breaks mid-switch); after that they're
+// refused. ROBOT_KEY_USED = when the robot last used it (shown on the desk). Change the key: delete both properties, copy the new one.
+function robotKey_() {
+  var k = prop_("ROBOT_KEY");
+  if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ""); setProp_("ROBOT_KEY", k); }
+  return k;
+}
+function ledgerGate_(p) {
+  var used = prop_("ROBOT_KEY_USED");
+  if (p && p.key && String(p.key) === robotKey_()) {
+    if (!used || (Date.now() - new Date(used).getTime()) > 3.6e6) setProp_("ROBOT_KEY_USED", new Date().toISOString());
+    return null;
+  }
+  return used ? { ok: false, auth: true, error: "The ledger answers the league's robot only." } : null;
+}
+function robotKeyInfo_() { return { ok: true, key: robotKey_(), usedAt: prop_("ROBOT_KEY_USED") || null }; }

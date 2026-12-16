@@ -224,7 +224,8 @@ function siResume() { // something to finish when the screen opens: Google's ans
 // ---------- 🛠️ Ops desk → 🔐 Sign-in: team claims, who signs in with what, invite links, unlink
 var SID = null;
 function siDeskLoad() { authed("signdesk").then(function (r) { if (!r.ok) throw new Error(r.error || "Didn't load"); SID = r; siDeskDraw();
-    authed("records", { part: "ld", peek: 1 }).then(function (x) { if (x && x.ok && SID) { SID.recSrc = x.src; siDeskDraw(); } }).catch(function () {}); })
+    authed("records", { part: "ld", peek: 1 }).then(function (x) { if (x && x.ok && SID) { SID.recSrc = x.src; siDeskDraw(); } }).catch(function () {});
+    authed("robotkey").then(function (x) { if (x && x.ok && SID) { SID.rk = x; siDeskDraw(); } }).catch(function () {}); }) // 🔑 ops only
   .catch(function (e) { var el = $("#opsSi"); if (el) el.innerHTML = '<p class="coral">' + esc(e.message) + '</p>'; opsBadge("opsSi", "error", "stale"); }); }
 function siDeskDraw(made) {
   var el = $("#opsSi"); if (!el || !SID) return;
@@ -232,6 +233,9 @@ function siDeskDraw(made) {
   opsBadge("opsSi", cl.length ? cl.length + " claim" + (cl.length > 1 ? "s" : "") + " waiting" : linked + " of " + OWNERS.length + " linked", cl.length ? "confirm" : "ok");
   var h = '<p class="muted" style="font-size:13px;margin:0 0 10px">Google sign-in: ' + (SID.google ? '<b>on</b>' : '<b>off</b> (no client ID yet). Emailed codes work.') + ' Passphrases keep working too.</p>';
   if (SID.recSrc) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">📚 League records: ' + (SID.recSrc === "private" ? "<b>from the private repo</b> (spl-hq-data) ✓" : SID.recSrc === "public-newer" ? "<b>from the public site</b> for now: its copy is newer, because the robots still run there." : "<b>from the public site</b>. The league server's GitHub key can't read spl-hq-data yet.") + "</p>";
+  // 🔑 12/16: the ledger answers only the ledger robot once it sends this key. Copy button only: the key never shows on screen (screenshots).
+  if (SID.rk) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">🔑 Ledger robot key: ' + (SID.rk.usedAt ? '<b>in use</b> ✓ The ledger answers only the robot now.' :
+    '<b>not in spl-hq-data yet</b>. Copy it and add it there as the ROBOT_KEY secret.') + ' <button class="btn ghost" id="siRkC" style="padding:4px 10px;font-size:12px">Copy key</button></p>';
   if (made) { var link = location.origin + location.pathname.replace(/index\.html$/, "") + "#claim=" + made.code,
     msg = made.name + ", here's your SPL HQ sign-in link. Open it on your phone and sign in with Google or your email. It works for 14 days:\n\n" + link;
     h += '<div class="card" style="border-color:var(--lime);margin:0 0 10px"><div class="eyebrow">📨 Invite for ' + esc(made.team) + '</div><p style="font-size:13px;margin:0 0 8px">Send this to ' + esc(made.name) + ' only: whoever opens it and signs in gets the team. Shown once.</p>' +
@@ -247,6 +251,7 @@ function siDeskDraw(made) {
       '<div style="font-size:13px;margin-top:4px">' + (l.length ? l.map(function (e) { return esc(e) + ' <a href="javascript:void 0" data-siun="' + esc(o.id) + '" data-em="' + esc(e) + '" class="coral">unlink</a>'; }).join(" · ") : '<span class="muted">No email linked yet</span>') +
       (inv ? ' <span class="muted">· invite open until ' + esc(new Date(inv).toLocaleDateString(undefined, { month: "short", day: "numeric" })) + '</span>' : '') + '</div></div>'; }).join("");
   el.innerHTML = h;
+  if ($("#siRkC")) $("#siRkC").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(SID.rk.key) : Promise.reject()).then(function () { toast("Robot key copied"); }, function () { toast("Couldn't copy. Try again in Chrome."); }); };
   if ($("#siInvC")) $("#siInvC").onclick = function () { var i = $("#siInvL"); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { toast("Link copied"); }, function () { document.execCommand("copy"); toast("Link copied"); }); };
   var act = function (b, body, ok) { b.disabled = true; authed("signact", body).then(function (r) { if (!r.ok) throw new Error(r.error); SID = r; siDeskDraw(r.made); if (ok) toast(ok); })
     .catch(function (e) { b.disabled = false; toast(e.message); }); };

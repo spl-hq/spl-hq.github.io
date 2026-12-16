@@ -66,4 +66,17 @@ e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
 r = e.post({ action: "records", part: "ld", token: t });
 ok(r.ok && r.src === "public" && PRIV.calls === 1 && r.data.owners.length === 12, "private repo refuses → this repo's copy");
 
+// 5 · 🔑 the ledger robot's key (12/16): open until the robot first sends it, then the ledger answers only the key
+e = H.makeEnv({}, net); t = signIn(e);
+ok(e.get({ action: "ledger" }).ok, "ledger: no key yet → still answers (the robot keeps working mid-switch)");
+const rk = e.post({ action: "robotkey", token: t });
+ok(rk.ok && /^[0-9a-f]{64}$/.test(rk.key) && !rk.usedAt, "ops get the robot key (made by the league server), not used yet");
+ok(e.post({ action: "robotkey" }).auth, "robot key needs a sign-in");
+ok(e.get({ action: "ledger", key: rk.key }).ok, "the robot's call with the key → ledger");
+ok(!!e.post({ action: "robotkey", token: t }).usedAt, "the desk sees the robot used it");
+let lg = e.get({ action: "ledger" });
+ok(!lg.ok && lg.auth && !lg.picks, "after that, no key → refused, nothing in it");
+ok(!e.get({ action: "ledger", key: "nope" }).ok, "a wrong key → refused");
+ok(e.get({ action: "ledger", key: rk.key }).ok && e.post({ action: "robotkey", token: t }).key === rk.key, "same key keeps working");
+
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);
