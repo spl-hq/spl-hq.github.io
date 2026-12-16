@@ -3,16 +3,16 @@ name: Checks
 #   1. node --check + size (< 90 KB) on every backend file: a syntax error = sign-in down for every owner
 #   2. the backend smoke test (real logic.js + its mod_*.js parts against mocked Apps Script + ESPN)
 #   2b. the sign-in check (12/16): mod_signin's Google, emailed-code, claim, invite and unlink paths on the same mocks
-#   3. the app check: every inline <script> in index.html, sw.js and league-data.js compile; the 🧪 lab copy compiles and is current
+#   3. the app check: every inline <script> in index.html and sw.js compile; the 🧪 lab copy compiles and is current
 #   4. the version check (11/29): APP_VERSION = RELEASES[0]; index.html change → APP_VERSION up + new sw.js cache; backend change → VERSION up
 # A push to main is already live by the time this runs (the loader reads main; Pages serves main), so on main this is an
 # alarm, not a gate: GitHub emails the org owner on a red run. On a pull request it IS a gate.
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
+    paths: ["backend/**", "tests/**", "index.html", "sw.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
   pull_request:
-    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
+    paths: ["backend/**", "tests/**", "index.html", "sw.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
   workflow_dispatch:
 permissions:
   contents: read

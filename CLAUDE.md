@@ -34,7 +34,7 @@ Status log: `docs/STATUS.md`. Modeled on MAFFL HQ's REEL (`maffl-commish/maffl`)
 ## Automated upkeep (Mike 11/25)
 The site keeps itself current: anything that changes with the season gets a robot, not a reminder. Every robot is a GitHub Action
 (since 12/16 the data robots, their `tools/` and `data/` live in the **private repo spl-hq-data**, with the ESPN_S2/SWID/CLAUDE_CODE_OAUTH_TOKEN
-secrets; this repo keeps only Checks + Release tags; the copies of tools/ and data/ here are stale until they're removed)
+secrets; this repo keeps only Checks + Release tags)
 or the Apps Script backend, is safe to re-run, shows its last run on the 🛠️ Ops desk, and fails loudly (GitHub emails the org owner
 on a failed Action; backend problems email ops). When you add data that goes stale, add its robot in the same change.
 **Watchdog** (`backend/mod_ops.js`, hourly Apps Script `tick`): reads every robot's runs from GitHub (`GH_TOKEN`), runs one GitHub's schedule skipped, daily Sheet backup to the ops inbox, Pages/cookie/token/Sheet checks, emails ops on change; 🤖 card on the Ops desk. **New robot = add it to `ROBOTS` in mod_ops.js in the same change** (with `icon`, plain-English `does`/`when`/`reads`/`writes` and its commit message prefix `msg`, so its 🔎 robot page can say what each run did; a backend robot goes in `JOBS` and reports into the tick journal).
@@ -82,10 +82,9 @@ backend/logic.js      backend core: config, routing, Sheet helpers, sign-in, que
 backend/mod_*.js      backend parts: espn (reads + guarded writes), social (chat, reactions, votes, settings), trades, drafts (engine), spldraft (SPL Draft board + player pool), ops (watchdog, backup, robot status, 🍂 season/off-season switch), keepers (Signing Day), usage (👀 who opens/taps what), votes (🗳️ SPL Owners Votes, rule ideas, the ballot box trade vetoes use), qa (📋 Q&A with Joe: questions live in the Sheet, Mike runs them from the Ops desk), home (🏠 ⭐ Saved + ✓ Done cards follow the sign-in), rehearse (🎭 draft-night rehearsal: 12 bot owners load-test a rehearsal SPL Draft from the Ops desk), board (📣 commish announcements + 🔑 passphrase requests from the sign-in screen), sched (🗓️ schedule: 📅 the season built once preseason from the divisions → Joe approves → one LM `POST /schedule` for every week (SchedPlans tab); 🎯 Shoot Out + 🏆 playoff weeks + ✏️ one-week fixes through the same call; read back; Schedule tab = every write), fix (🏈 ESPN controls on both desks: what the app can do on ESPN + latest writes; 🛠️ Fix a team `#fix`: LM lineup / add / drop, commish trade, past-deadline drops + adds with a required reason; one write, read back, EspnLog kinds `fix-*`. Rule: ESPN's Recent Activity must match what happened) (pushed = deployed)
 tests/                backend_smoke.js (mocked Apps Script, loads the parts from the working tree) · app_check.js (inline scripts compile) · version_check.js (RELEASES + version bumps)
 docs/MAFFL_PARITY.md  WS6: what to port MAFFL → SPL and hand back SPL → MAFFL
-data/                 gold: Keeper_Contracts, Owner Registry, SPL_Matchups (robot), Draft_Picks, SPL_Rulebook.md,
-                      Season_Calendar, Season_Results_Manual, Trivia (🧠 lore cards; record cards are computed), Offseason_Drafts (robot), Keeper_Declarations (robot), SPL_Schedule (robot), Card_Lines.json (robot),
-                      Keeper_Matrix_History + Packet_Trade_Notes (Packet transcriptions), GM_Report_2025 (Glen's report), ESPN_*.csv (archive robot) (any change → build-data.yml rebuilds league-data.js + player-history.js)
-league-data.js        DERIVED from data/ by tools/build_data.py (never hand-edit)
-player-history.js     DERIVED too (drafts 2006+, keeper matrices, final rosters); loaded only when a player file opens
+spl-hq-data (PRIVATE repo, since 12/16): data/ (gold CSVs, rulebook, calendar), league-data.js + player-history.js (DERIVED by its
+                      tools/build_data.py, never hand-edit), the data robots + their tools/. The app gets the two .js files only after
+                      sign-in, from the league server (backend/mod_records.js). Never copy league records back into this public repo.
+tests/fixtures/data/  the few gold rows backend_smoke.js needs (plus made-up rows), not the league's records
 docs/                 plan, runbook, status
 ```

@@ -1,3 +1,0 @@
-# TEST MODE (practice trades) -- Trade_Log.csv -- GOLD, robot-written by tools/ledger_sync.py: every trade approved in the app.
-# Synced 2026-12-02T03:19+00:00.
-trade_id,approved,from_owner,to_owner,from_sends,to_sends,drops,approved_by

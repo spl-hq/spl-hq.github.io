@@ -1,0 +1,14 @@
+# Test fixture for tests/backend_smoke.js: only the rows its keeper tests need. The league's real gold lives in the private spl-hq-data (12/16).
+contract_id,owner_id,player,position,signed_season,term_years,year1_kp,kp_by_season,is_franchise_tag,status,cap_penalty_by_season,notes
+C2025-murello-bowers,murello,Brock Bowers,TE,2025,3,3,2025:3|2026:4|2027:5,N,active,,Matrix: "Bowers"
+C2026-murello-shough,murello,Tyler Shough,QB,2026,3,2,2026:2|2027:3|2028:4,N,active,,Matrix: "Shough"
+C2026-murello-goff,murello,Jared Goff,QB,2026,1,4,2026:4,N,active,,Matrix: "Goff"
+C2026-reilly-olave,reilly,Chris Olave,WR,2026,1,4,2026:4,N,active,,Matrix: "Olave"
+T2026-chappie-fake1,chappie,Fixture Player 1,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-chappie-fake2,chappie,Fixture Player 2,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-farrington-fake3,farrington,Fixture Player 3,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-moyer-fake4,moyer,Fixture Player 4,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-glen-fake5,glen,Fixture Player 5,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-patel-fake6,patel,Fixture Player 6,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-salerno-fake7,salerno,Fixture Player 7,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test
+T2026-bucher-fake8,bucher,Fixture Player 8,WR,2026,2,2,2026:2|2027:3,N,active,,made up for the test

@@ -16,5 +16,6 @@ ok(j === i, "lab/index.html inline scripts compile (" + j + ")");
 try { new Function(fs.readFileSync(path.join(root, "signin.js"), "utf8")); ok(true, "signin.js (live + lab sign-in)"); } catch (e) { ok(false, "signin.js: " + e.message); }
 try { require("child_process").execFileSync(process.execPath, [path.join(root, "tools", "make_lab.js"), "--check"], { stdio: "pipe" }); ok(true, "lab/index.html is current (tools/make_lab.js --check)"); }
 catch (e) { ok(false, "lab/index.html is out of date: run node tools/make_lab.js"); }
-["sw.js", "league-data.js", "player-history.js"].forEach(f => { try { new Function(fs.readFileSync(path.join(root, f), "utf8")); ok(true, f); } catch (e) { ok(false, f + ": " + e.message); } });
+["sw.js"].forEach(  // league-data.js + player-history.js live in the private spl-hq-data since 12/16 (checked there by tests/data_check.js)
+  f => { try { new Function(fs.readFileSync(path.join(root, f), "utf8")); ok(true, f); } catch (e) { ok(false, f + ": " + e.message); } });
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

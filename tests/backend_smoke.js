@@ -49,8 +49,8 @@ function makeEnv(props, espn, srcOver) {
       if (m) { partFetches++; return { getResponseCode: () => 200, getContentText: () => parts[m[1]] }; }
       if (/api\.github\.com/.test(url)) return ghFetch(url, o);
       if (/spl-hq\.github\.io\/\?|main\/index\.html/.test(url)) { const v = /raw\.githubusercontent/.test(url) ? GH.main : GH.live; return { getResponseCode: () => 200, getContentText: () => 'var APP_VERSION = "' + v + '";' }; }
-      const g = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/data\/([\w.]+)\?/.exec(url); // gold CSVs from the working tree
-      if (g) return { getResponseCode: () => 200, getContentText: () => fs.readFileSync(path.join(__dirname, "..", "data", g[1]), "utf8") };
+      const g = /raw\.githubusercontent\.com\/spl-hq\/spl-hq(?:\.github\.io|-data)\/main\/data\/([\w.]+)\?/.exec(url); // gold CSVs: test fixtures (the real gold is private since 12/16)
+      if (g) return { getResponseCode: () => 200, getContentText: () => fs.readFileSync(path.join(__dirname, "fixtures", "data", g[1]), "utf8") };
       return espn(url, o); },
       // 🎭 rehearsal: parallel calls to this web app = nested doPost calls here
       fetchAll: reqs => reqs.map(r => { const t = M.doPost({ postData: { contents: r.payload } }).t; return { getResponseCode: () => 200, getContentText: () => t }; }) }

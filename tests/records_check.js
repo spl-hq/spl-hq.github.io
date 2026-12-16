@@ -7,14 +7,18 @@ const head = smoke.slice(0, smoke.indexOf("let e = makeEnv({}, espnOk);"));
 const H = new Function("require", "__dirname", "process", head.replace(/^"use strict";/m, "") + "\nreturn { makeEnv, espnOk };")(require, __dirname, process);
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 
-// raw GitHub, faked: the public repo serves the working tree's files; the private repo answers PRIV.code with PRIV.body
+// raw GitHub, faked: the public repo serves made-up records (the real ones left this repo 12/16; no league data in a public test);
+// the private repo answers PRIV.code with PRIV.body
 const PRIV = { code: 404, body: "", calls: 0, auth: "" }, PUB = { calls: 0 };
-const root = path.join(__dirname, "..");
+const FAKE = {
+  "league-data.js": "// test\nvar LEAGUE_DATA = " + JSON.stringify({ generated: "2026-12-16T00:00+00:00", owners: Array.from({ length: 12 }, (_, i) => ({ id: "o" + i, name: "Owner " + i })) }) + ";\n",
+  "player-history.js": "// test\nvar PLAYER_HISTORY = " + JSON.stringify({ d: Array.from({ length: 150 }, (_, i) => [2020, "Player " + i]) }) + ";\n"
+};
 const net = (url, o) => {
   let m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq-data\/main\/([\w.-]+)\?/.exec(url);
   if (m) { PRIV.calls++; PRIV.auth = ((o && o.headers) || {}).Authorization || ""; return { getResponseCode: () => PRIV.code, getContentText: () => PRIV.body }; }
   m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/((?:league-data|player-history)\.js)\?/.exec(url);
-  if (m) { PUB.calls++; return { getResponseCode: () => 200, getContentText: () => fs.readFileSync(path.join(root, m[1]), "utf8") }; }
+  if (m) { PUB.calls++; return { getResponseCode: () => 200, getContentText: () => FAKE[m[1]] }; }
   return H.espnOk(url, o);
 };
 const signIn = e => { e.M.menuCheck(); const p = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[0]) || [])[1]; return e.post({ action: "login", pin: p }).token; };
@@ -45,7 +49,7 @@ r = e.post({ action: "records", part: "x", token: t });
 ok(!r.ok && /Unknown/.test(r.error), "unknown part refused");
 
 // 2 · GH_TOKEN set, private repo answers the same file → private copy, with the key
-PRIV.code = 200; PRIV.body = fs.readFileSync(path.join(root, "league-data.js"), "utf8");
+PRIV.code = 200; PRIV.body = FAKE["league-data.js"];
 e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
 r = e.post({ action: "records", part: "ld", token: t });
 ok(r.ok && r.src === "private" && r.data.owners.length === 12, "private repo when the league server's key can read it and it matches");

@@ -1,6 +1,4 @@
-# Season_Calendar.csv  --  GOLD (hand-edited; the commish's dates once set). The 📖 Rules timeline and 🔒 keeper countdown read it.
-# date = YYYY-MM-DD (or YYYY-MM-DDTHH:MM in ET) when known; blank = not set yet. kind: set | target | rule. (League history milestones moved to data/League_Timeline.csv 2026-11-28.)
-# Rule source: constitution §B. Set real dates here as the Winter Meeting decides them.
+# Test fixture for tests/backend_smoke.js (league calendar shape; real one in spl-hq-data).
 season,key,event,date,kind,note
 2026,trade_deadline,Trade deadline,2026-11-25T12:00,set,Set on ESPN
 2026,playoffs,SPL Playoffs,,rule,Weeks 15–17 · Seed 3 picks its Week 15 opponent

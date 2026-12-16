@@ -1,0 +1,7 @@
+# Test fixture for tests/backend_smoke.js: only the rows its keeper tests need. The league's real gold lives in the private spl-hq-data (12/16).
+season,round,pick_in_round,overall_pick,owner_id,original_owner_id,player,player_raw,is_keeper,is_franchise,needs_review,notes
+2026,1,1,1,reilly,murello,Josh Allen,Josh Allen,N,N,N,"Traded pick; board tag ""Page"""
+2025,1,,1,farrington,farrington,Josh Allen,1 Josh Allen,N,N,N,
+2025,4,5,41,murello,murello,Jared Goff,"41 Jared Goff, DET QB",N,N,N,
+2025,5,12,60,reilly,reilly,Chris Olave,60 Olave,N,N,N,
+2025,10,5,113,murello,murello,Tyler Shough,113 Tyler Shough,N,N,N,
