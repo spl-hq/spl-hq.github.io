@@ -57,7 +57,7 @@ function usage_(me, b) {
       recent: u.recent.sort(function (a, c) { return c.t - a.t; }).slice(0, 60) };
   }).sort(function (a, c) { return (a.ops - c.ops) || (a.last < c.last ? 1 : -1); });
   var seen = {}; list.forEach(function (u) { seen[u.owner] = 1; });
-  var never = owners_().filter(function (o) { return !seen[o.owner]; }).map(function (o) { return { owner: o.owner, name: o.name, hasPass: !!o.pin_hash }; });
+  var never = owners_().filter(function (o) { return !seen[o.owner]; }).map(function (o) { return { owner: o.owner, name: o.name, hasPass: !!o.pin_hash, linked: linked_(o) }; });
   return { ok: true, days: days, owners: list, never: never };
 }
 
@@ -68,7 +68,7 @@ function usageRaw_(b) {
   var days = Math.max(1, Math.min(USAGE_KEEP_D, Number(b && b.days) || 90));
   var rows = usageRows_(days).map(function (r) { return [new Date(r.ts).getTime(), String(r.who), String(r.kind).charAt(0), String(r.what || ""), String(r.where || ""), Number(r.n) || 0]; });
   if (rows.length > USAGE_RAW_MAX) rows = rows.slice(rows.length - USAGE_RAW_MAX);
-  var people = owners_().map(function (o) { return { owner: o.owner, name: o.name, ops: isRole_(o, "ops"), hasPass: !!o.pin_hash }; });
+  var people = owners_().map(function (o) { return { owner: o.owner, name: o.name, ops: isRole_(o, "ops"), hasPass: !!o.pin_hash, linked: linked_(o) }; });
   return { ok: true, days: days, rows: rows, people: people, capped: rows.length >= USAGE_RAW_MAX };
 }
 

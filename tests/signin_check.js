@@ -130,4 +130,37 @@ ok(!e.post({ action: "claim", ticket: "nope", owner: "glen" }).ok, "claim needs 
 const e2 = H.makeEnv({}, espn);
 ok(/wasn't for SPL HQ/.test(e2.post({ action: "gsignin", credential: gt, nonce }).error), "no property → built-in SPL HQ client ID, other apps refused");
 
+// --- 🔐 Passphrases retired (Mike 12/16). Script property PASS_ON = 1 is the undo.
+{
+  const P = { GOOGLE_CLIENT_ID: CID, PASS_ON: "1" }, x = H.makeEnv(P, espn);
+  const rowsOf = () => { const r = x.sheets.Owners.rows, h = r[0]; return r.slice(1).map(y => { const o = {}; h.forEach((k, i) => o[k] = y[i]); return o; }); };
+  const setCell = (id, col, v) => { const r = x.sheets.Owners.rows, ci = r[0].indexOf(col), row = r.find(y => y[0] === id); row[ci] = v; };
+  const codeX = () => { const m = x.mails[x.mails.length - 1]; return (/^(\d{6}) is your SPL HQ/.exec(m.b) || [])[1]; };
+  x.M.menuCheck();
+  const mk = x.post({ action: "login", pin: (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(x.alerts[0]) || [])[1] }).token;
+  const jp = x.post({ action: "issue", token: mk, owner: "reilly" }).phrase, jt = x.post({ action: "login", pin: jp }).token;
+  ok(!!mk && !!jt, "retired setup: Mike and Joe on passphrases");
+  setCell("murello", "email", "mike@example.com"); setCell("reilly", "email", "joe@example.com");
+  const viaCode = (em, id) => { x.post({ action: "codesend", email: em }); const c = x.post({ action: "codecheck", email: em, code: codeX() });
+    return c.needTeam ? x.post({ action: "claim", ticket: c.ticket, owner: id }) : c; };
+  let q = viaCode("mike@example.com", "murello");
+  ok(q.ok && q.me.owner === "murello", "Mike links his on-file email by code + picking his team");
+  P.PASS_ON = "";
+  ok(x.post({ action: "me", token: mk }).ok, "retired: a linked team's phone stays signed in");
+  q = x.post({ action: "me", token: jt });
+  ok(!q.ok && q.auth, "retired: a passphrase-only phone (Joe) is signed out");
+  ok(x.post({ action: "login", pin: jp }).retired, "retired: passphrase sign-in refused");
+  ok(x.post({ action: "passreq", owner: "reilly" }).retired, "retired: passphrase requests refused");
+  ok(x.post({ action: "issue", token: mk, owner: "glen" }).retired, "retired: the desk can't make passphrases");
+  const dk = x.post({ action: "desk", token: mk });
+  ok(dk.ok && dk.passOn === false && dk.owners.find(o => o.owner === "murello").linked && !dk.owners.find(o => o.owner === "reilly").linked, "retired: desk shows who's linked");
+  q = viaCode("joe@example.com", "reilly");
+  ok(q.ok && q.me.owner === "reilly" && rowsOf().find(o => o.owner === "reilly").logins === "joe@example.com", "retired: Joe signs in with his on-file email + picks his team, in at once (no approval)");
+  ok(x.post({ action: "me", token: q.token }).ok, "retired: Joe's new sign-in works");
+  x.alerts.length = 0; x.M.menuCheck();
+  ok(!/[A-Z]+-[A-Z]+-\d{3}/.test(x.alerts[0] || ""), "retired: the setup check makes no passphrase");
+  P.PASS_ON = "1";
+  ok(x.post({ action: "login", pin: jp }).ok, "PASS_ON = 1 brings passphrases back (undo)");
+}
+
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

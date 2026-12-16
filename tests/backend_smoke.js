@@ -24,6 +24,7 @@ const ghFetch = (url, o) => {
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 
 function makeEnv(props, espn, srcOver) {
+  if (!("PASS_ON" in props)) props.PASS_ON = "1"; // 🔐 most tests sign in with passphrases; live has them retired (signin_check covers that)
   const sheets = {}, mails = [], cache = {}, alerts = [];
   const mkSheet = (name) => ({ name, rows: [], appendRow(r) { this.rows.push(r); }, setFrozenRows() {}, deleteRow(i) { this.rows.splice(i - 1, 1); },
     getRange(r, c, nr, nc) { const s = this; return { setValues(v) { v.forEach((vr, j) => { const row = (s.rows[r - 1 + j] || []).slice(); vr.forEach((x, i) => { row[c - 1 + i] = x; }); s.rows[r - 1 + j] = row; }); } }; },

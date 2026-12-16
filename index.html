@@ -688,17 +688,18 @@ body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 })();
 </script>
 <!-- 🗄️ League records (LEAGUE_DATA, PLAYER_HISTORY) come from the league server after sign-in: signin.js SI_REC (Mike 12/16: "Switch live") -->
-<script src="signin.js?v=a03b3be437"></script>
+<script src="signin.js?v=d229fcfaa6"></script>
 <script>
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.47.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.48.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.48.0", d: "2026-12-16", items: [] }, // 🔐 passphrases retired (Mike 12/16): Google or an emailed code only; passphrase-only phones signed out; Ops desk 👥 Owners shows who's linked
   { v: "0.47.0", d: "2026-12-16", items: [] }, // 🔒 standings signed-in only; 🔑 ledger answers only the robot (key on the sign-in desk)
   { v: "0.46.0", d: "2026-12-16", items: [] }, // 🗄️ the data robots run in the private spl-hq-data (Mike added their keys 12/16); Ops desk GitHub links follow
   { v: "0.45.1", d: "2026-12-16", items: [] }, // 🗄️ league server uses the newer copy while the robots still run in the public repo; Ops desk says so
@@ -884,7 +885,7 @@ document.addEventListener("visibilitychange", function () {
 window.addEventListener("pagehide", function () { uvEnd(); uvFlush(true); });
 setInterval(function () { if (!document.hidden) uvFlush(); }, 60000);
 function needSignIn(what) {
-  return '<div class="card"><div class="eyebrow">🔑 Owners only</div><h3>Sign in ' + what + '</h3><p>Use the passphrase the commish sent you.</p>' +
+  return '<div class="card"><div class="eyebrow">🔑 Owners only</div><h3>Sign in ' + what + '</h3><p>Sign in with Google or an emailed code.</p>' +
     '<p style="margin-top:12px"><button class="btn" onclick="go(\'signin\')">Sign in</button></p></div>';
 }
 
@@ -1031,7 +1032,7 @@ function buildFeed(d) {
   // The issue = the newest finished week whose Edition has dropped (Tuesday 7 AM ET); until then last week's issue stays up.
   var issue = fw; if (!OFF) while (issue > 1 && weekTue(season, issue) > now) issue--;
   // ⚡ Needs you
-  if (!ME) cards.push({ id: "signin", needs: 1, scope: "league", eb: "🔑 SPL owners", title: "Sign in", body: '<p>Got a passphrase from the commish? Sign in once on this phone and Home becomes yours: your game, your team, your trades.</p>', action: ["Sign in", "go('signin')"] });
+  if (!ME) cards.push({ id: "signin", needs: 1, scope: "league", eb: "🔑 SPL owners", title: "Sign in", body: '<p>Sign in once on this phone with Google or an emailed code, and Home becomes yours: your game, your team, your trades.</p>', action: ["Sign in", "go('signin')"] });
   if (ME) draftCards(d.drafts, me).forEach(function (c) { cards.push(c); });
   // 🍂 The off-season switch (Mike 11/28): preview banner (ops, this phone), the desk nudge once the Bowl is final, and the league's "it's open" card.
   if (phasePreview() && PHASE.phase !== "offseason") cards.push({ id: "phprev", needs: 1, scope: "me", eb: "👁️ Preview", title: "Off-season preview", body: '<p>Only this phone sees the off-season. Everyone else is still in season.</p>', action: ["Stop previewing", "phasePrev()"] });
@@ -4251,7 +4252,7 @@ SCREENS.you = function () { // the avatar opens this: your settings (Mike 11/26:
   return back("home", "Home") + '<h2>' + esc(fullName()) + '</h2><p class="muted" style="margin:-6px 0 12px">' + esc(ME.team) + '</p>' +
     '<div id="set"><div class="card"><p class="muted">Loading your settings…</p></div></div>' +
     '<div class="card"><div class="eyebrow">💡 Ideas &amp; feedback</div><p style="margin:0 0 10px;font-size:13px">Ideas, gripes, kudos: anything you want the site to do. Goes straight to Mike.</p><button class="btn ghost" onclick="go(\'feedback\')">💡 Send an idea</button></div>' +
-    '<div class="card"><p style="margin:0">Signed in on this phone. A new passphrase from the commish signs every phone out.</p><p style="margin-top:12px"><button class="btn ghost" onclick="signOut()">Sign out</button></p></div>' +
+    '<div class="card"><p style="margin:0">Signed in on this phone with Google or an emailed code.</p><p style="margin-top:12px"><button class="btn ghost" onclick="signOut()">Sign out</button></p></div>' +
     '<p class="muted" style="font-size:12px;text-align:center">SPL HQ app v' + APP_VERSION + '</p>';
 };
 SCREENS.you.after = SCREENS.settings.after;
@@ -4772,7 +4773,7 @@ SCREENS.ops = function () {
     opsSec("keep", "🔒 Keeper Signing Day", "opsKp", load, "…") +
     grp("👥 Owners") +
     opsSec("nudge", "📨 Desk nudge" + nw("nudge"), "opsNd", load, "…") +
-    opsSec("owners", "🔑 Passphrases", "opsOwners", load, "…") +
+    opsSec("owners", "👥 Owners", "opsOwners", load, "…") +
     opsSec("feedback", "💡 Feedback", "opsFb", load, "…") +
     opsSec("tour", "👋 Welcome tour", "opsTour", tourDeskHTML(), "replay", "ok") +
     grp("⚙️ System") +
@@ -5056,7 +5057,7 @@ function usgPaint() {
     var ever = {}; d.rows.forEach(function (r) { ever[r[1]] = 1; });
     var never = d.people.filter(function (p) { return !ever[p.owner] && (f.me || !p.ops); }), quiet = d.people.filter(function (p) { return ever[p.owner] && !act[p.owner] && (f.me || !p.ops); });
     if (never.length || quiet.length) h += '<div class="card"><div class="eyebrow">😴 Missing</div>' +
-      (never.length ? '<div class="kv" style="display:block;font-size:13px"><span class="muted">Never signed in:</span> ' + never.map(function (p) { return esc(p.name) + (p.hasPass ? '' : ' <small class="muted">(no passphrase)</small>'); }).join(", ") + '</div>' : '') +
+      (never.length ? '<div class="kv" style="display:block;font-size:13px"><span class="muted">Never signed in:</span> ' + never.map(function (p) { return esc(p.name) + (p.linked ? '' : ' <small class="muted">(not linked yet)</small>'); }).join(", ") + '</div>' : '') +
       (quiet.length ? '<div class="kv" style="display:block;font-size:13px;border:0"><span class="muted">Not in ' + rangeTxt + ':</span> ' + quiet.map(function (p) { return esc(p.name); }).join(", ") + '</div>' : '') + '</div>';
   }
   // ---- the log: latest 60 things in the filter
@@ -5139,6 +5140,14 @@ function qaFollow(qid) {
 function loadDesk() {
   authed("desk").then(function (d) {
     if (!d.ok) throw new Error(d.error);
+    if (!d.passOn) { // 🔐 passphrases retired 12/16: who's linked + last seen; invites and claims live in 🔐 Sign-in
+      var lk = d.owners.filter(function (o) { return o.linked; }).length;
+      opsBadge("opsOwners", lk + " of " + d.owners.length + " linked", lk < d.owners.length ? "confirm" : "ok");
+      $("#opsOwners").innerHTML = '<p class="muted" style="font-size:13px;margin:0 0 8px">Owners sign in with Google or an emailed code. Invite links and team claims are in 🔐 Sign-in.</p>' +
+        d.owners.map(function (o) { var tag = /commish/.test(o.role) ? ' <span class="gold">★</span>' : '';
+          return '<div class="kv"><span><b>' + esc(o.name) + '</b>' + tag + '<br><small class="muted">' + esc(o.team) + '</small></span><span style="text-align:right;font-size:13px">' +
+            (o.linked ? '<span class="lime">linked ✓</span>' : '<span class="muted">not linked yet</span>') + '<br><small class="muted">' + (o.lastSeen ? "seen " + esc(ago(o.lastSeen)) : "never in") + '</small></span></div>'; }).join("");
+    } else {
     var setUp = d.owners.filter(function (o) { return o.hasPass; }).length;
     var rq = d.requests || [];
     opsBadge("opsOwners", rq.length ? rq.length + " asking for one" : setUp + " of " + d.owners.length + " set up", rq.length || setUp < d.owners.length ? "confirm" : "ok");
@@ -5153,6 +5162,7 @@ function loadDesk() {
           (o.hasPass ? (o.lastSeen ? "signed in " + ago(o.lastSeen) : "passphrase made, not signed in yet") : "no passphrase") + '</small></span>' +
           '<span><button class="btn ' + (o.hasPass ? "ghost" : "") + '" style="padding:7px 10px;font-size:13px" onclick="issuePass(\'' + esc(o.owner) + '\',\'' + esc(o.name).replace(/&#39;/g, "") + '\',' + !!o.hasPass + ')">' + (o.hasPass ? "Reset" : "Make one") + '</button></span></div>';
       }).join("");
+    }
     loadQA();
     opsBadge("opsFb", d.feedback.length ? d.feedback.length + " latest" : "none yet", "ok");
     $("#opsFb").innerHTML = d.feedback.length ? d.feedback.map(function (f) { var o = owner(f.who); return '<div class="kv" style="display:block"><span class="lime">' + esc(o ? o.name : f.who) + '</span> ' + esc(f.mood || "") + '<br>' + esc(f.note) + '</div>'; }).join("") : '<p class="muted" style="margin:0">No feedback yet.</p>';

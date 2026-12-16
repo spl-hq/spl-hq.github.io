@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.39.0";
+var VERSION = "0.40.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1115796811;  // "My 2026 League": shared ESPN sandbox with MAFFL (12/5; 1722387564 closed 12/2). The ONLY league the backend may write to until launch
@@ -86,6 +86,7 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   var lock = null;
   try {
+    if ((b.action === "login" || b.action === "passreq") && !passOn_()) return json({ ok: false, retired: true, error: PASS_RETIRED_MSG }); // 🔐 passphrases retired 12/16
     if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(20000); lockMark_("login", "?"); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
     if (SIGNIN_[b.action]) { // 🔐 Google / emailed code / claim your team (mod_signin): no token yet. Codes + peeks only read or mail; the rest can write Owners/Claims
       if (typeof signin_ !== "function") return json({ ok: false, error: "That sign-in isn't ready yet. Use your passphrase." });
@@ -107,7 +108,7 @@ function doPost(e) {
       case "answers":  return json(saveAnswers_(me, b));
       case "feedback": return json(saveFeedback_(me, b));
       case "desk":     return json(desk ? desk_(me) : { ok: false, error: "Commish only" });
-      case "issue":    return json(desk ? issue_(me, b.owner) : { ok: false, error: "Commish only" });
+      case "issue":    return json(!passOn_() ? { ok: false, retired: true, error: "Passphrases are retired. Send an invite link from 🔐 Sign-in instead." } : desk ? issue_(me, b.owner) : { ok: false, error: "Commish only" });
       case "week":     return json(week_(b.week));
       case "rosters":  return json(rosters_());
       case "chat":     return json(chat_(me, b));
@@ -356,9 +357,16 @@ function deskLock_(me, r) {
   return h >= BACKUP_WAIT_H ? "" : "Joe's call. You can step in as backup after " + BACKUP_WAIT_H + " h (" + Math.ceil(BACKUP_WAIT_H - h) + " h to go).";
 }
 function pub_(o) { return { owner: o.owner, name: o.name, team: o.team, role: String(o.role || "owner") }; }
+// 🔐 Passphrases retired 12/16 (Mike: "remove the passphrase and go to google and email code approach"). Owners sign in with Google or an
+// emailed code, and a phone counts as signed in only while its team has a linked email, so passphrase-only phones (Joe's) are signed out.
+// Undo without a deploy: Script property PASS_ON = 1 brings passphrase sign-in, requests and the desk's issue button back.
+var PASS_RETIRED_MSG = "Passphrases are retired. Sign in with Google or an emailed code.";
+function passOn_() { return prop_("PASS_ON") === "1"; }
+function linked_(o) { return !!String((o && o.logins) || "").trim(); }
 function auth_(token) {
   var t = String(token || ""), id = t.split(".")[0]; if (!id || t.indexOf(".") < 0) return null;
-  var o = owners_().filter(function (x) { return x.owner === id && x.salt && (x.pin_hash || x.logins); })[0]; // 🔐 an owner who signs in only with Google / a code has no passphrase
+  var pass = passOn_();
+  var o = owners_().filter(function (x) { return x.owner === id && x.salt && (linked_(x) || (pass && x.pin_hash)); })[0];
   return o && token_(o) === t ? o : null;
 }
 function login_(pin) {
@@ -418,14 +426,14 @@ function desk_(me) {
   var latest = {}, total = 0;
   rows_("Answers").forEach(function (r) { total++; latest[r.who + ":" + r.qid] = { who: r.who, qid: r.qid, choice: r.choice, note: r.note, ts: r.ts }; });
   var fb = rows_("Feedback").slice(-20).reverse().map(function (r) { return { who: r.who, kind: r.kind, mood: r.mood, note: r.note, ts: r.ts }; });
-  var owners = owners_().map(function (o) { return { owner: o.owner, name: o.name, team: o.team, role: String(o.role || "owner"), hasPass: !!o.pin_hash,
+  var owners = owners_().map(function (o) { return { owner: o.owner, name: o.name, team: o.team, role: String(o.role || "owner"), hasPass: !!o.pin_hash, linked: linked_(o),
     issued: o.issued_ts || null, lastSeen: o.last_seen || null }; });
   var offs = rows_("Offers").map(function (r) { r.giveO = parseJ_(r.give); r.getO = parseJ_(r.get); return pub_offer_(r); });
   return { ok: true, total: total, answers: Object.keys(latest).map(function (k) { return latest[k]; }), feedback: fb, owners: owners, mode: TRADE_MODE,
     review: offers_().filter(function (r) { return r.status === "ACCEPTED"; }).map(function (r) { var o = pub_offer_(r); o.lock = deskLock_(me, r); return o; }),
     backupWaitH: BACKUP_WAIT_H, espn: offs.filter(function (o) { return o.status === "APPROVED" && o.espn === "todo"; }),
     recent: offs.filter(function (o) { return o.status === "APPROVED" || o.status === "NEGATED"; }).reverse().slice(0, 10),
-    requests: isRole_(me, "ops") ? passReqs_() : [] }; // 🔑 passphrase requests (mod_board)
+    passOn: passOn_(), requests: isRole_(me, "ops") && passOn_() ? passReqs_() : [] }; // 🔑 passphrase requests (mod_board; none since 12/16)
 }
 
 // ---------------------------------------------------------------- Health (uptime monitor keyword: "healthy":true)
@@ -438,7 +446,7 @@ function health_(fresh) {
   out.espnRead = espnCheck_(READ_LEAGUE);
   out.espnTest = espnCheck_(WRITE_LEAGUE);
   out.opsEmail = !!prop_("OPS_EMAIL");
-  try { var os = owners_(); out.owners = os.length; out.signedUp = os.filter(function (o) { return o.pin_hash; }).length; } catch (e) {}
+  try { var os = owners_(); out.owners = os.length; out.signedUp = os.filter(function (o) { return linked_(o) || (passOn_() && o.pin_hash); }).length; } catch (e) {}
   out.healthy = out.sheet && out.espnRead.ok;
   try { c.put("health", JSON.stringify(out), 300); } catch (e) {}
   return out;
@@ -448,7 +456,8 @@ function menuCheck() {
   var added = seedOwners_(), boot = "";
   var mike = owners_().filter(function (o) { return o.owner === "murello"; })[0];
   // Until Mike has signed in once, every setup check makes him a fresh passphrase (the alert is easy to close by accident).
-  if (mike && (!mike.pin_hash || !mike.last_seen)) { var r = issue_({ owner: "setup" }, "murello"); boot = "\n\n🔑 Mike's passphrase (write it down now):\n" + r.phrase + "\n\nSign in at " + APP_URL + "\nMissed it? Run this check again: it makes a new one until you've signed in."; }
+  if (mike && !passOn_() && !linked_(mike)) boot = "\n\n🔐 Sign in at " + APP_URL + " with Google or an emailed code, using the email on Mike's Owners row.";
+  else if (mike && passOn_() && (!mike.pin_hash || !mike.last_seen)) { var r = issue_({ owner: "setup" }, "murello"); boot = "\n\n🔑 Mike's passphrase (write it down now):\n" + r.phrase + "\n\nSign in at " + APP_URL + "\nMissed it? Run this check again: it makes a new one until you've signed in."; }
   var h = health_(true);
   var line = function (x) { return x.ok ? "✅ " + x.name + " (" + x.teams + " teams)" : "❌ " + x.error; };
   SpreadsheetApp.getUi().alert("SPL HQ logic v" + VERSION +

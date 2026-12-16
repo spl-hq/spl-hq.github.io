@@ -1,7 +1,7 @@
 /**
  * SPL HQ — backend part mod_signin.js: 🔐 sign in with Google or an emailed code, and claim your team (Mike 12/15, ported from
  * MAFFL HQ's mod_signin). Evaluated inside logic.js's scope (see PARTS), so it uses the core's helpers by plain name.
- * Passphrases keep working as the backup; a phone gets the same device token either way (token_), so nothing else changes.
+ * Passphrases retired 12/16 (logic.js passOn_): a phone stays signed in only while its team has a linked email (auth_).
  *  · Google: the app sends the phone to Google's own sign-in page (a full-page trip, no popup: Home-Screen apps on iPhone break
  *    popups) and Google sends it back with an ID token. Google's tokeninfo endpoint checks the signature and expiry; we check it
  *    was made for our client ID, the email is verified, the nonce is this phone's, and it's used once.
@@ -103,7 +103,7 @@ function codeSend_(b) {
   var email = emailNorm_(b.email); if (!email) return { ok: false, error: "That email doesn't look right." };
   var c = CacheService.getScriptCache(), ek = codeKey_(email), n = Number(c.get("ecn:" + ek) || 0), all = Number(c.get("ecall") || 0);
   if (n >= CODES_PER_EMAIL) return { ok: false, error: "We've sent " + CODES_PER_EMAIL + " codes to that email in the last hour. Use the newest one, or wait a bit." };
-  if (all >= CODES_PER_HOUR || siMailLeft_() < 20) return { ok: false, error: "Email codes are paused for a bit. Try again later, or use your passphrase." };
+  if (all >= CODES_PER_HOUR || siMailLeft_() < 20) return { ok: false, error: "Email codes are paused for a bit. Try again later, or use Sign in with Google." };
   var code = ("00000" + (parseInt(rand_(12), 16) % 1000000)).slice(-6), exp = Date.now() + CODE_MIN * 6e4;
   c.put("ec:" + ek, JSON.stringify({ h: siKey_("ec:" + email + ":" + code), n: 0, exp: exp }), CODE_MIN * 60);
   c.put("ecn:" + ek, String(n + 1), 3600); c.put("ecall", String(all + 1), 3600);
@@ -205,7 +205,7 @@ function signAct_(me, b) {
     var inv = inviteMake_(o2); log_("invite", me.owner + " → " + o2.owner);
     var r = signDesk_(); r.made = { owner: o2.owner, name: o2.name, team: o2.team, code: inv.code, expires: inv.expires, phone: String(o2.phone || "") }; return r; // the code is shown once, to ops
   }
-  if (b.op === "unlink") { // take an email off a team and sign that team's phones out (the passphrase keeps working)
+  if (b.op === "unlink") { // take an email off a team and sign that team's phones out (with no email left, the team claims again)
     var em = emailNorm_(b.email), l = loginsOf_(o2); if (!em || l.indexOf(em) < 0) return { ok: false, error: "That email isn't on " + o2.name + "'s team." };
     ownerSet_(o2.owner, { logins: l.filter(function (x) { return x !== em; }).join(", "), tokv: rand_(8) });
     log_("login_unlink", me.owner + " → " + o2.owner);

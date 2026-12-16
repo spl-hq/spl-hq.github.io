@@ -5,7 +5,7 @@
 // Ops desk 🔐 Sign-in section. Same file for live and lab: SI_LAB keeps the lab's own keys (spl_lab_si_*), its "(lab)" title and 🧪 tag.
 // Backend: backend/mod_signin.js (gsignin, codesend, codecheck, claim, claimstatus, claimpeek; signdesk + signact for ops).
 //  · Google is a full-page trip to Google's own page and back (no popup: a Home-Screen app on iPhone can't open one).
-//  · Passphrases still work: "Have a passphrase? Use it" opens the old screen, request form included.
+//  · Passphrases retired 12/16 (Mike): no passphrase button. The backend refuses them unless Script property PASS_ON = 1.
 /* global SCREENS, OWNERS, ME, $, esc, toast, store, api, authed, setMe:writable, go, render, back, opsSec, opsBadge, isOps */
 "use strict";
 var SI_GOOGLE_ID = "861896524966-3eql9t63klb55qk4k2j0m4mc4kh7firk.apps.googleusercontent.com"; // SPL HQ's own Google web client ID (Google Auth Platform → Clients). Not a secret. Empty = Google button hidden.
@@ -102,8 +102,7 @@ function siDraw() {
       '<p style="margin:0 0 14px">' + (p ? "Sign in with the Google account or email you want to use for SPL HQ from now on." : "Sign in once on this phone. New here? Sign in, then pick your team, and Mike checks it's yours.") + '</p>' +
       (SI_GOOGLE_ID ? '<p style="margin:0 0 10px"><button class="btn ghost" id="siG" style="width:100%">' + SI_GLOGO + 'Sign in with Google</button></p>' : '') +
       '<p style="margin:0"><button class="btn ghost" id="siE" style="width:100%">✉️ Email me a code</button></p>' + siErrP() +
-      '<p class="muted" style="font-size:13px;margin:12px 0 0">On iPhone, add the app to your Home Screen first (Share → Add to Home Screen), then sign in there.</p>') +
-    '<p style="text-align:center"><button class="btn ghost" id="siP">Have a passphrase? Use it ›</button></p>';
+      '<p class="muted" style="font-size:13px;margin:12px 0 0">On iPhone, add the app to your Home Screen first (Share → Add to Home Screen), then sign in there.</p>');
   if (s === "email") return siCard("Email me a code", "We'll email you a 6-digit code.",
       '<label class="eyebrow" for="siMail">Your email</label><input type="text" id="siMail" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120" value="' + esc(SI.email) + '">' + siErrP() +
       '<div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost" id="siBack" style="flex:1">Back</button><button class="btn" id="siSend" style="flex:2">Send my code</button></div>');
@@ -128,7 +127,7 @@ function siDraw() {
 }
 function siWire() {
   var s = SI.step, on = function (id, f) { var el = $("#" + id); if (el) el.onclick = f; };
-  if (s === "home") { on("siG", siGoogle); on("siE", function () { siPaint("email"); }); on("siP", function () { SI.pass = true; render(); }); }
+  if (s === "home") { on("siG", siGoogle); on("siE", function () { siPaint("email"); }); }
   if (s === "email") {
     var m = $("#siMail"); setTimeout(function () { if (m) m.focus(); }, 50);
     on("siBack", function () { siPaint("home"); });
@@ -231,7 +230,7 @@ function siDeskDraw(made) {
   var el = $("#opsSi"); if (!el || !SID) return;
   var linked = OWNERS.filter(function (o) { return (SID.logins[o.id] || []).length; }).length, cl = SID.claims || [];
   opsBadge("opsSi", cl.length ? cl.length + " claim" + (cl.length > 1 ? "s" : "") + " waiting" : linked + " of " + OWNERS.length + " linked", cl.length ? "confirm" : "ok");
-  var h = '<p class="muted" style="font-size:13px;margin:0 0 10px">Google sign-in: ' + (SID.google ? '<b>on</b>' : '<b>off</b> (no client ID yet). Emailed codes work.') + ' Passphrases keep working too.</p>';
+  var h = '<p class="muted" style="font-size:13px;margin:0 0 10px">Google sign-in: ' + (SID.google ? '<b>on</b>' : '<b>off</b> (no client ID yet). Emailed codes work.') + ' Passphrases are retired.</p>';
   if (SID.recSrc) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">📚 League records: ' + (SID.recSrc === "private" ? "<b>from the private repo</b> (spl-hq-data) ✓" : SID.recSrc === "public-newer" ? "<b>from the public site</b> for now: its copy is newer, because the robots still run there." : "<b>from the public site</b>. The league server's GitHub key can't read spl-hq-data yet.") + "</p>";
   // 🔑 12/16: the ledger answers only the ledger robot once it sends this key. Copy button only: the key never shows on screen (screenshots).
   if (SID.rk) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">🔑 Ledger robot key: ' + (SID.rk.usedAt ? '<b>in use</b> ✓ The ledger answers only the robot now.' :
@@ -259,5 +258,5 @@ function siDeskDraw(made) {
   el.querySelectorAll("[data-siinv]").forEach(function (b) { b.onclick = function () { var o = siOwner(b.dataset.siinv);
     if (SID.invites[o.id] && !confirm("Make a new invite for " + o.team + "? The old link stops working.")) return; act(b, { op: "invite", target: o.id }); }; });
   el.querySelectorAll("[data-siun]").forEach(function (b) { b.onclick = function () { var o = siOwner(b.dataset.siun);
-    if (!confirm("Take " + b.dataset.em + " off " + o.team + "? Every phone signed in as " + o.team + " gets signed out. " + o.name + " can sign back in with a passphrase or another linked email.")) return; act(b, { op: "unlink", target: o.id, email: b.dataset.em }, "Unlinked"); }; });
+    if (!confirm("Take " + b.dataset.em + " off " + o.team + "? Every phone signed in as " + o.team + " gets signed out. " + o.name + " can sign back in with another linked email, or claim the team again.")) return; act(b, { op: "unlink", target: o.id, email: b.dataset.em }, "Unlinked"); }; });
 }

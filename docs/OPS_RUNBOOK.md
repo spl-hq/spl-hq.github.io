@@ -17,6 +17,7 @@ _Owner: Mike (ops). Last updated 2026-11-26 (v0.16, backend v0.12.0 · WS7)._ Ke
 |---|---|---|
 | `ESPN_S2`, `SWID` | Apps Script → Project Settings → Script properties **and** GitHub repo **spl-hq-data** → Settings → Secrets → Actions | ESPN reads/writes. Expire ~yearly: the Ops desk shows ❌ with "ESPN said 401" |
 | `PIN_PEPPER` | Script properties (auto-created) | Secret for passphrase hashes + device tokens. Never change |
+| `PASS_ON` | Script properties (unset) | Passphrases retired 12/16. Set to `1` only to bring them back |
 | `ESPN_WRITES` | Script properties (set by the Ops desk switch) | `on` lets the app write to the ESPN **test league** (mirror rosters, demo trades). Anything else = off |
 | `ESPN_TRADE_TYPE` | Script properties (optional) | Overrides the ESPN transaction type of the commish trade write (default `TRADE_PROPOSAL`). Only touch if ESPN refuses the demo trade |
 | `OPS_EMAIL` | Script properties (optional) | Extra address(es) copied on answer/feedback emails and ops alerts, e.g. Mike's personal Gmail |
@@ -36,10 +37,12 @@ _Owner: Mike (ops). Last updated 2026-11-26 (v0.16, backend v0.12.0 · WS7)._ Ke
 5. Copy the **Web app URL** (ends in `/exec`). Send it to Claude: it goes into `API_URL` in `index.html`.
 6. Back in the Sheet, reload the page → new menu **SPL HQ → Run setup check**. It should show ✅ for the Sheet and both ESPN leagues.
 
-## 3b. Passphrases
-- **Bootstrap:** Sheet → SPL HQ → **Run setup check** seeds the Owners tab and, the first time, shows **Mike's passphrase once** in the alert.
-- **Everyone else:** sign in → League → 🛠️ Ops desk → owner → **Make one** (or **Reset**) → passphrase shown once → **Text it**.
-  Only a peppered hash is stored. Reset = new passphrase and every old phone is signed out.
+## 3b. Sign-in (passphrases retired 12/16)
+- **Owners sign in with Google or an emailed code.** A new email picks its team: if it matches the email on that team's Owners row it links
+  at once; otherwise Mike approves the claim on 🛠️ Ops desk → 🔐 Sign-in (or sends an invite link from there, which links at once).
+- A phone stays signed in only while its team has a linked email (Owners `logins`). Unlink the last one and that team claims again.
+- **Passphrases are off** (Mike 12/16). Undo without a deploy: Script property `PASS_ON` = `1` brings passphrase sign-in, requests
+  and the desk's Make one / Reset back. The old hashes stay in the Owners tab.
 - `PIN_PEPPER` (Script property, auto-made): **never delete or change it** — every passphrase and phone stops working.
 - Roles: Owners tab → `role` column (`owner`, `commish`, `ops`, comma-separated). Edit by hand in the Sheet if needed.
 

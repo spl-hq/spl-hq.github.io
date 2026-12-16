@@ -6,6 +6,8 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-12-16 · **🔐 Passphrases retired** (Mike: "remove the passphrase and go to google and email code approach", and sign Joe out so he
+  experiences it). Passphrase-only phones signed out; undo is Script property PASS_ON = 1.
 - 2026-12-16 · **🔒 Standings and the ledger behind sign-in** (Mike's "put everything behind login"): standings need a sign-in; the ledger
   answers only the ledger robot, by a key the backend makes and ops copy into spl-hq-data (one paste, then automatic).
 - 2026-12-16 · **🤖 The data robots run in the private repo spl-hq-data** (Mike: "Start now" on adding their keys; he added ESPN_S2, SWID,
