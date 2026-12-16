@@ -7,7 +7,7 @@
 //  · Passphrases still work: "Have a passphrase? Use it" opens the old screen, request form included.
 /* global SCREENS, OWNERS, ME, $, esc, toast, store, api, authed, setMe, go, render, back, opsSec, opsBadge, isOps */
 "use strict";
-var SI_GOOGLE_ID = ""; // SPL HQ's own Google web client ID (Google Auth Platform → Clients). Not a secret. Empty = Google button hidden.
+var SI_GOOGLE_ID = "861896524966-3eql9t63klb55qk4k2j0m4mc4kh7firk.apps.googleusercontent.com"; // SPL HQ's own Google web client ID (Google Auth Platform → Clients). Not a secret. Empty = Google button hidden.
 var SI = { claim: "", peek: null, gret: null, email: "", ticket: "", inviteBad: false, claimBad: "", step: "home", msg: "", r: null, pass: false };
 
 function siRand(n) { var a = new Uint8Array(n); window.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }

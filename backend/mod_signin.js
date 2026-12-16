@@ -12,7 +12,7 @@
  *    for that team (Owners "email", from Settings), it links at once; otherwise the claim waits on the Ops desk (🙋 Team claims).
  *  · Never in the Log or the repo: email addresses, codes, invite codes (only peppered hashes live in the Sheet/cache).
  */
-var GOOGLE_CLIENT_ID = prop_("GOOGLE_CLIENT_ID") || ""; // SPL HQ's own Google web client (Mike 12/15: its own setup, not MAFFL's). Not a secret. Empty = Google sign-in off, emailed codes still work.
+var GOOGLE_CLIENT_ID = prop_("GOOGLE_CLIENT_ID") || "861896524966-3eql9t63klb55qk4k2j0m4mc4kh7firk.apps.googleusercontent.com"; // SPL HQ's own Google web client (Mike 12/15: its own setup, not MAFFL's). Not a secret. Empty = Google sign-in off, emailed codes still work.
 var SIGNIN_DESK_URL = APP_URL + "lab/#ops"; // 🧪 the 🔐 Sign-in section lives in the lab copy until Mike says yes; at go-live: APP_URL + "#ops"
 var LOGINS_MAX = 4, INVITE_DAYS = 14, CODE_MIN = 10, CODE_TRIES = 5, CODES_PER_EMAIL = 3, CODES_PER_HOUR = 40, CLAIMS_OPEN_MAX = 30, SIGNIN_PER_HOUR = 300;
 

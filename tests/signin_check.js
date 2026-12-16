@@ -126,8 +126,8 @@ ok(/Send a new/.test(e.post({ action: "codecheck", email: "tries@example.com", c
 ok(/doesn't look right/.test(e.post({ action: "codesend", email: "not an email" }).error), "bad email refused");
 ok(!e.post({ action: "claim", ticket: "nope", owner: "glen" }).ok, "claim needs a real ticket");
 
-// --- Google off when no client ID
+// --- No script property: the built-in SPL HQ client ID is used, so a token made for another client is refused
 const e2 = H.makeEnv({}, espn);
-ok(/isn't set up/.test(e2.post({ action: "gsignin", credential: gt, nonce }).error), "no client ID → Google off, says so");
+ok(/wasn't for SPL HQ/.test(e2.post({ action: "gsignin", credential: gt, nonce }).error), "no property → built-in SPL HQ client ID, other apps refused");
 
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);
