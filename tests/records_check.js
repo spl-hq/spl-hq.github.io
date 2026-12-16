@@ -1,0 +1,58 @@
+// 🔒 League records behind sign-in (mod_records). Run: node tests/records_check.js
+// Uses the smoke test's mocked Apps Script (lines before its first test), so it runs the real logic.js + parts from the working tree.
+"use strict";
+const fs = require("fs"), path = require("path");
+const smoke = fs.readFileSync(path.join(__dirname, "backend_smoke.js"), "utf8");
+const head = smoke.slice(0, smoke.indexOf("let e = makeEnv({}, espnOk);"));
+const H = new Function("require", "__dirname", "process", head.replace(/^"use strict";/m, "") + "\nreturn { makeEnv, espnOk };")(require, __dirname, process);
+let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+
+// raw GitHub, faked: the public repo serves the working tree's files; the private repo answers PRIV.code with PRIV.body
+const PRIV = { code: 404, body: "", calls: 0, auth: "" }, PUB = { calls: 0 };
+const root = path.join(__dirname, "..");
+const net = (url, o) => {
+  let m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq-data\/main\/([\w.-]+)\?/.exec(url);
+  if (m) { PRIV.calls++; PRIV.auth = ((o && o.headers) || {}).Authorization || ""; return { getResponseCode: () => PRIV.code, getContentText: () => PRIV.body }; }
+  m = /raw\.githubusercontent\.com\/spl-hq\/spl-hq\.github\.io\/main\/((?:league-data|player-history)\.js)\?/.exec(url);
+  if (m) { PUB.calls++; return { getResponseCode: () => 200, getContentText: () => fs.readFileSync(path.join(root, m[1]), "utf8") }; }
+  return H.espnOk(url, o);
+};
+const signIn = e => { e.M.menuCheck(); const p = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[0]) || [])[1]; return e.post({ action: "login", pin: p }).token; };
+
+// 1 · no GH_TOKEN: public copy, signed-in only
+let e = H.makeEnv({}, net), t = signIn(e);
+ok(!!t, "Mike signs in");
+let r = e.post({ action: "records", part: "ld" });
+ok(!r.ok && r.auth, "no sign-in → no records");
+r = e.post({ action: "records", part: "ld", token: "murello.nope" });
+ok(!r.ok && r.auth, "a made-up token → no records");
+r = e.post({ action: "records", part: "ld", token: t });
+ok(r.ok && r.src === "public" && r.data && Array.isArray(r.data.owners) && r.data.owners.length === 12 && r.data.generated, "league data comes back (12 owners, build stamp)");
+ok(PRIV.calls === 0, "no GitHub key → private repo not tried");
+const gen = r.gen;
+ok(/^[0-9a-f]{8}-[0-9a-z]+$/.test(gen), "a build stamp (gen)");
+const before = PUB.calls;
+r = e.post({ action: "records", part: "ld", token: t, have: gen });
+ok(r.ok && r.same && !r.data && r.gen === gen, "phone already has it → same, no data sent");
+ok(PUB.calls === before, "second call from the cache, no fetch");
+r = e.post({ action: "records", part: "ld", token: t, have: "old" });
+ok(r.ok && !r.same && r.data && r.data.owners.length === 12, "older copy on the phone → fresh data, still from cache");
+r = e.post({ action: "records", part: "ph", token: t });
+ok(r.ok && r.data && Array.isArray(r.data.d) && r.data.d.length > 100, "player files come back");
+r = e.post({ action: "records", part: "x", token: t });
+ok(!r.ok && /Unknown/.test(r.error), "unknown part refused");
+
+// 2 · GH_TOKEN set, private repo answers → private copy, with the key
+PRIV.code = 200; PRIV.body = 'var LEAGUE_DATA = {"generated":"private-test","owners":[]};';
+e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
+r = e.post({ action: "records", part: "ld", token: t });
+ok(r.ok && r.src === "private" && r.data.generated === "private-test", "private repo first when the league server's key can read it");
+ok(PRIV.auth === "token ghp_test", "the key goes with the private fetch");
+
+// 3 · GH_TOKEN set, private repo says no → public copy
+PRIV.code = 404; PRIV.calls = 0;
+e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
+r = e.post({ action: "records", part: "ld", token: t });
+ok(r.ok && r.src === "public" && PRIV.calls === 1 && r.data.owners.length === 12, "private repo refuses → this repo's copy");
+
+console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

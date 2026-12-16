@@ -10,9 +10,9 @@ name: Checks
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "tools/make_lab.js", ".github/workflows/checks.yml"]
+    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
   pull_request:
-    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "tools/make_lab.js", ".github/workflows/checks.yml"]
+    paths: ["backend/**", "tests/**", "index.html", "sw.js", "league-data.js", "player-history.js", "lab/**", "signin.js", "tools/make_lab.js", ".github/workflows/checks.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,6 +37,8 @@ jobs:
         run: node tests/backend_smoke.js
       - name: Sign-in check (Google, emailed codes, claim your team)
         run: node tests/signin_check.js
+      - name: Records check (league records for signed-in phones only)
+        run: node tests/records_check.js
       - name: App check
         run: node tests/app_check.js
       - name: Version check

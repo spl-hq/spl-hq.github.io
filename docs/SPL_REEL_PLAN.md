@@ -6,6 +6,10 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-12-16 · **🔐 New sign-in goes live; passphrases stay as the backup** (Mike: "ok it works for lab site. ready for it on the main site
+  too"). One `signin.js` at the root serves live and lab. Google app stays in Testing for now with Mike + Joe as test users (Mike: "i added joe
+  as a test user"); publishing (privacy page ready at `privacy.html`) comes later. League records: private repo `spl-hq-data` + backend
+  `records` action, to be served only after sign-in (Mike: option 1, "Make it").
 - 2026-12-16 · **🔒 Signed out = the sign-in screen only** (Mike: "you can see spl hq page without a sign in. thats a problem. please put
   everything behind login."). Live + lab: every screen sends a signed-out phone to Sign in; tabs, Desk and back buttons hidden (v0.43.2).
   Not covered, said to Mike: the repo is public, so `league-data.js`, `player-history.js` and `data/*.csv` can still be read directly, and the

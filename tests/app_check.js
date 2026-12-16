@@ -13,7 +13,7 @@ ok(i > 0, "found inline scripts (" + i + ")");
 const lab = fs.readFileSync(path.join(root, "lab", "index.html"), "utf8"); let j = 0; re.lastIndex = 0;
 while ((m = re.exec(lab))) { j++; try { new Function(m[1]); } catch (e) { ok(false, "lab/index.html inline script #" + j + ": " + e.message); } }
 ok(j === i, "lab/index.html inline scripts compile (" + j + ")");
-try { new Function(fs.readFileSync(path.join(root, "lab", "signin.js"), "utf8")); ok(true, "lab/signin.js"); } catch (e) { ok(false, "lab/signin.js: " + e.message); }
+try { new Function(fs.readFileSync(path.join(root, "signin.js"), "utf8")); ok(true, "signin.js (live + lab sign-in)"); } catch (e) { ok(false, "signin.js: " + e.message); }
 try { require("child_process").execFileSync(process.execPath, [path.join(root, "tools", "make_lab.js"), "--check"], { stdio: "pipe" }); ok(true, "lab/index.html is current (tools/make_lab.js --check)"); }
 catch (e) { ok(false, "lab/index.html is out of date: run node tools/make_lab.js"); }
 ["sw.js", "league-data.js", "player-history.js"].forEach(f => { try { new Function(fs.readFileSync(path.join(root, f), "utf8")); ok(true, f); } catch (e) { ok(false, f + ": " + e.message); } });
