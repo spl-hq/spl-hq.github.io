@@ -688,17 +688,18 @@ body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 })();
 </script>
 <!-- 🗄️ League records (LEAGUE_DATA, PLAYER_HISTORY) come from the league server after sign-in: signin.js SI_REC (Mike 12/16: "Switch live") -->
-<script src="signin.js?v=c0fdb8242f"></script>
+<script src="signin.js?v=c9c98cae06"></script>
 <script>
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.45.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.45.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.45.1", d: "2026-12-16", items: [] }, // 🗄️ league server uses the newer copy while the robots still run in the public repo; Ops desk says so
   { v: "0.45.0", d: "2026-12-16", items: [] }, // 🗄️ League records load from the league server after sign-in, live too (Mike: "Switch live")
   { v: "0.44.2", d: "2026-12-16", items: [] }, // 🛠️ Ops desk → 🔐 Sign-in shows where the league records come from (private repo or public site)
   { v: "0.44.1", d: "2026-12-16", items: [] }, // 🧪 lab: league records from the league server after sign-in (live unchanged)

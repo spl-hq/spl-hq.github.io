@@ -231,7 +231,7 @@ function siDeskDraw(made) {
   var linked = OWNERS.filter(function (o) { return (SID.logins[o.id] || []).length; }).length, cl = SID.claims || [];
   opsBadge("opsSi", cl.length ? cl.length + " claim" + (cl.length > 1 ? "s" : "") + " waiting" : linked + " of " + OWNERS.length + " linked", cl.length ? "confirm" : "ok");
   var h = '<p class="muted" style="font-size:13px;margin:0 0 10px">Google sign-in: ' + (SID.google ? '<b>on</b>' : '<b>off</b> (no client ID yet). Emailed codes work.') + ' Passphrases keep working too.</p>';
-  if (SID.recSrc) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">📚 League records: ' + (SID.recSrc === "private" ? "<b>from the private repo</b> (spl-hq-data) ✓" : "<b>from the public site</b>. The league server's GitHub key can't read spl-hq-data yet.") + "</p>";
+  if (SID.recSrc) h += '<p class="muted" style="font-size:13px;margin:0 0 10px">📚 League records: ' + (SID.recSrc === "private" ? "<b>from the private repo</b> (spl-hq-data) ✓" : SID.recSrc === "public-newer" ? "<b>from the public site</b> for now: its copy is newer, because the robots still run there." : "<b>from the public site</b>. The league server's GitHub key can't read spl-hq-data yet.") + "</p>";
   if (made) { var link = location.origin + location.pathname.replace(/index\.html$/, "") + "#claim=" + made.code,
     msg = made.name + ", here's your SPL HQ sign-in link. Open it on your phone and sign in with Google or your email. It works for 14 days:\n\n" + link;
     h += '<div class="card" style="border-color:var(--lime);margin:0 0 10px"><div class="eyebrow">📨 Invite for ' + esc(made.team) + '</div><p style="font-size:13px;margin:0 0 8px">Send this to ' + esc(made.name) + ' only: whoever opens it and signs in gets the team. Shown once.</p>' +

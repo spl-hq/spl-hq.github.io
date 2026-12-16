@@ -44,11 +44,16 @@ ok(r.ok && r.data && Array.isArray(r.data.d) && r.data.d.length > 100, "player f
 r = e.post({ action: "records", part: "x", token: t });
 ok(!r.ok && /Unknown/.test(r.error), "unknown part refused");
 
-// 2 · GH_TOKEN set, private repo answers → private copy, with the key
-PRIV.code = 200; PRIV.body = 'var LEAGUE_DATA = {"generated":"private-test","owners":[]};';
+// 2 · GH_TOKEN set, private repo answers the same file → private copy, with the key
+PRIV.code = 200; PRIV.body = fs.readFileSync(path.join(root, "league-data.js"), "utf8");
 e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
 r = e.post({ action: "records", part: "ld", token: t });
-ok(r.ok && r.src === "private" && r.data.generated === "private-test", "private repo first when the league server's key can read it");
+ok(r.ok && r.src === "private" && r.data.owners.length === 12, "private repo when the league server's key can read it and it matches");
+// 2b · the robots still write the public repo (12/16): a different public copy is the newer one
+PRIV.body = 'var LEAGUE_DATA = {"generated":"private-old","owners":[]};';
+e = H.makeEnv({ GH_TOKEN: "ghp_test" }, net); t = signIn(e);
+r = e.post({ action: "records", part: "ld", token: t });
+ok(r.ok && r.src === "public-newer" && r.data.owners.length === 12, "private copy behind the public one → the newer public copy");
 ok(PRIV.auth === "token ghp_test", "the key goes with the private fetch");
 
 // 3 · GH_TOKEN set, private repo says no → public copy
