@@ -9,5 +9,12 @@ while ((m = re.exec(html))) { i++; const line = html.slice(0, m.index).split("\n
   try { new Function(m[1]); ok(true, "index.html inline script #" + i + " (line " + line + ")"); }
   catch (e) { ok(false, "index.html inline script #" + i + " (line " + line + "): " + e.message); } }
 ok(i > 0, "found inline scripts (" + i + ")");
+// 🧪 the lab copy (lab/index.html, built by tools/make_lab.js) + its sign-in script, and the lab is current with index.html
+const lab = fs.readFileSync(path.join(root, "lab", "index.html"), "utf8"); let j = 0; re.lastIndex = 0;
+while ((m = re.exec(lab))) { j++; try { new Function(m[1]); } catch (e) { ok(false, "lab/index.html inline script #" + j + ": " + e.message); } }
+ok(j === i, "lab/index.html inline scripts compile (" + j + ")");
+try { new Function(fs.readFileSync(path.join(root, "lab", "signin.js"), "utf8")); ok(true, "lab/signin.js"); } catch (e) { ok(false, "lab/signin.js: " + e.message); }
+try { require("child_process").execFileSync(process.execPath, [path.join(root, "tools", "make_lab.js"), "--check"], { stdio: "pipe" }); ok(true, "lab/index.html is current (tools/make_lab.js --check)"); }
+catch (e) { ok(false, "lab/index.html is out of date: run node tools/make_lab.js"); }
 ["sw.js", "league-data.js", "player-history.js"].forEach(f => { try { new Function(fs.readFileSync(path.join(root, f), "utf8")); ok(true, f); } catch (e) { ok(false, f + ": " + e.message); } });
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

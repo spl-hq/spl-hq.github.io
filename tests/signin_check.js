@@ -1,0 +1,133 @@
+// 🔐 Sign-in check (mod_signin: Google, emailed codes, claim your team, invites, unlink). Run: node tests/signin_check.js
+// Uses the smoke test's mocked Apps Script (lines before its first test), so it runs the real logic.js + parts from the working tree.
+"use strict";
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const smoke = fs.readFileSync(path.join(__dirname, "backend_smoke.js"), "utf8");
+let head = smoke.slice(0, smoke.indexOf("let e = makeEnv({}, espnOk);"));
+// the smoke mock has no computeDigest: add SHA-256 (as signed bytes, like Apps Script)
+head = head.replace("computeHmacSha256Signature:", 'DigestAlgorithm: { SHA_256: "sha256" }, computeDigest: (a, t) => Array.from(require("crypto").createHash(a).update(t).digest()).map(b => b > 127 ? b - 256 : b),\n      computeHmacSha256Signature:');
+if (!/computeDigest/.test(head)) throw new Error("couldn't patch the smoke mock");
+const H = new Function("require", "__dirname", "process", head.replace(/^"use strict";/m, "") + "\nreturn { makeEnv, espnOk, ok, fails: () => fails };")(require, __dirname, process);
+let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+
+// Google's tokeninfo endpoint, faked: tokens are "a.<base64url json>.c"
+const G = { calls: 0, code: 200 };
+const gtok = p => "a." + Buffer.from(JSON.stringify(p)).toString("base64url") + ".c";
+const espn = (url, o) => {
+  if (/oauth2\.googleapis\.com\/tokeninfo/.test(url)) { G.calls++; const t = decodeURIComponent(/id_token=([^&]+)/.exec(url)[1]);
+    return { getResponseCode: () => G.code, getContentText: () => Buffer.from(t.split(".")[1], "base64url").toString() }; }
+  return H.espnOk(url, o);
+};
+const CID = "test-client.apps.googleusercontent.com";
+const e = H.makeEnv({ GOOGLE_CLIENT_ID: CID }, espn);
+e.M.menuCheck();
+const phrase = (/\n([A-Z]+-[A-Z]+-\d{3})\n/.exec(e.alerts[0]) || [])[1];
+const mike = e.post({ action: "login", pin: phrase }).token;
+ok(!!mike, "Mike signs in with his passphrase (unchanged)");
+const owners = () => { const r = e.sheets.Owners.rows, h = r[0]; return r.slice(1).map(x => { const o = {}; h.forEach((k, i) => o[k] = x[i]); return o; }); };
+const lastCode = () => { const m = e.mails[e.mails.length - 1]; return { to: m.to, code: (/^(\d{6}) is your SPL HQ/.exec(m.b) || [])[1] }; };
+
+// passphrase token unchanged by the tokv change: a me call works
+ok(e.post({ action: "me", token: mike }).ok, "existing passphrase token still works");
+
+// --- emailed code, no team yet → needTeam → claim (desk) → approve → claimstatus signs in
+let r = e.post({ action: "codesend", email: "Glen@Example.com " });
+ok(r.ok && lastCode().to === "glen@example.com" && lastCode().code, "code emailed to the normalized address");
+const c1 = lastCode().code;
+r = e.post({ action: "codecheck", email: "glen@example.com", code: c1 === "000000" ? "111111" : "000000" });
+ok(!r.ok && /4 tries left/.test(r.error), "wrong code: tries left");
+r = e.post({ action: "codecheck", email: "glen@example.com", code: c1 });
+ok(!r.ok && r.needTeam && /^[a-f0-9]{32}$/.test(r.ticket), "right code, no team yet → pick your team (ticket)");
+ok(!e.post({ action: "codecheck", email: "glen@example.com", code: c1 }).ok, "a code works once");
+const tk = r.ticket;
+r = e.post({ action: "claim", ticket: tk, owner: "glen" });
+ok(!r.ok && r.pending && /^[a-f0-9]{40}$/.test(r.key) && r.team === "Fluff Muffins", "claim waits on the desk");
+const key = r.key;
+ok(e.mails.some(m => /claims Fluff Muffins/.test(m.s)), "ops emailed about the claim");
+ok(!JSON.stringify(e.sheets.Log ? e.sheets.Log.rows : []).includes("glen@example.com"), "no email address in the Log");
+r = e.post({ action: "claimstatus", key });
+ok(r.pending && !r.token, "claimstatus: still pending");
+let d = e.post({ action: "signdesk", token: mike });
+ok(d.ok && d.claims.length === 1 && d.claims[0].owner === "glen", "desk sees the claim");
+ok(!e.post({ action: "signdesk", token: (() => { const o = e.post({ action: "issue", token: mike, owner: "smith" }); return e.post({ action: "login", pin: o.phrase }).token; })() }).ok, "an owner can't read the sign-in desk");
+d = e.post({ action: "signact", token: mike, op: "claimok", target: d.claims[0].id });
+ok(d.ok && d.claims.length === 0 && (d.logins.glen || []).includes("glen@example.com"), "approve links the email");
+r = e.post({ action: "claimstatus", key });
+ok(r.ok && r.token && r.me.owner === "glen", "claimstatus after approval signs in");
+const glenTok = r.token;
+ok(e.post({ action: "me", token: glenTok }).ok, "Glen's token works (no passphrase)");
+ok(!e.post({ action: "claimstatus", key }).ok, "a claim key works once");
+
+// --- linked email signs straight in next time
+e.post({ action: "codesend", email: "glen@example.com" });
+r = e.post({ action: "codecheck", email: "glen@example.com", code: lastCode().code });
+ok(r.ok && r.token === glenTok, "linked email → straight in, same token");
+
+// --- email on file (Settings) links at once
+const pi = owners().findIndex(o => o.owner === "patel"), ec = e.sheets.Owners.rows[0].indexOf("email");
+e.sheets.Owners.rows[pi + 1][ec] = "amit@example.com"; e.bust();
+e.post({ action: "codesend", email: "amit@example.com" });
+r = e.post({ action: "codecheck", email: "amit@example.com", code: lastCode().code });
+r = e.post({ action: "claim", ticket: r.ticket, owner: "patel" });
+ok(r.ok && r.token && r.me.owner === "patel", "email on file → linked + in without the desk");
+
+// --- invite link
+d = e.post({ action: "signact", token: mike, op: "invite", target: "bucher" });
+ok(d.ok && /^[A-F0-9]{12}$/.test(d.made.code) && d.invites.bucher, "invite made (code shown once)");
+ok(!JSON.stringify(e.sheets.Owners.rows).includes(d.made.code), "invite code isn't stored in the Sheet");
+const inv = d.made.code;
+r = e.post({ action: "claimpeek", invite: inv.toLowerCase() });
+ok(r.ok && r.owner === "bucher", "claimpeek names the team");
+ok(!e.post({ action: "claimpeek", invite: "ABCDEF123456" }).ok, "a made-up invite fails");
+
+// --- Google with the invite
+const nonce = "n" + crypto.randomBytes(8).toString("hex");
+const good = { aud: CID, iss: "https://accounts.google.com", nonce, exp: Math.floor(Date.now() / 1000) + 600, email_verified: "true", email: "Seth.Test@Example.com" };
+ok(!e.post({ action: "gsignin", credential: gtok(Object.assign({}, good, { aud: "other" })), nonce }).ok, "Google token for another app refused");
+ok(!e.post({ action: "gsignin", credential: gtok(good), nonce: "wrong" }).ok, "Google nonce mismatch refused");
+ok(!e.post({ action: "gsignin", credential: gtok(Object.assign({}, good, { email_verified: "false" })), nonce }).ok, "unverified Google email refused");
+ok(!e.post({ action: "gsignin", credential: gtok(Object.assign({}, good, { exp: 5 })), nonce }).ok, "expired Google token refused");
+const gt = gtok(good);
+r = e.post({ action: "gsignin", credential: gt, nonce, invite: inv });
+ok(r.ok && r.token && r.me.owner === "bucher" && r.how === "google", "Google + invite → Seth's team, signed in");
+ok(!e.post({ action: "gsignin", credential: gt, nonce }).ok, "a Google token works once");
+ok(owners().find(o => o.owner === "bucher").logins === "seth.test@example.com", "Google email linked in lower case");
+const sethTok = r.token;
+
+// --- the same email can't sign in as two teams
+d = e.post({ action: "signact", token: mike, op: "invite", target: "moyer" });
+e.post({ action: "codesend", email: "seth.test@example.com" });
+r = e.post({ action: "codecheck", email: "seth.test@example.com", code: lastCode().code, invite: d.made.code });
+ok(r.ok && r.me.owner === "bucher", "an already-linked email stays on its own team (invite ignored)");
+
+// --- unlink signs that team's phones out; others unaffected
+d = e.post({ action: "signact", token: mike, op: "unlink", target: "bucher", email: "seth.test@example.com" });
+ok(d.ok && !d.logins.bucher, "unlink removes the email");
+ok(!e.post({ action: "me", token: sethTok }).ok, "unlinked team's phone is signed out");
+ok(e.post({ action: "me", token: glenTok }).ok && e.post({ action: "me", token: mike }).ok, "other phones stay signed in");
+
+// --- deny
+e.post({ action: "codesend", email: "rando@example.com" });
+r = e.post({ action: "codecheck", email: "rando@example.com", code: lastCode().code });
+r = e.post({ action: "claim", ticket: r.ticket, owner: "reilly" });
+d = e.post({ action: "signdesk", token: mike });
+e.post({ action: "signact", token: mike, op: "claimno", target: d.claims.find(c => c.owner === "reilly").id });
+const den = e.post({ action: "claimstatus", key: r.key });
+ok(!den.ok && den.denied, "denied claim says so, no token");
+ok(!owners().find(o => o.owner === "reilly").logins, "denied email isn't linked");
+
+// --- limits
+for (let i = 0; i < 2; i++) e.post({ action: "codesend", email: "lim@example.com" });
+e.post({ action: "codesend", email: "lim@example.com" });
+ok(/last hour/.test(e.post({ action: "codesend", email: "lim@example.com" }).error || ""), "3 codes per email an hour");
+e.post({ action: "codesend", email: "tries@example.com" });
+for (let i = 0; i < 5; i++) e.post({ action: "codecheck", email: "tries@example.com", code: "999999" === lastCode().code ? "888888" : "999999" });
+ok(/Send a new/.test(e.post({ action: "codecheck", email: "tries@example.com", code: lastCode().code }).error || ""), "5 wrong tries burn the code");
+ok(/doesn't look right/.test(e.post({ action: "codesend", email: "not an email" }).error), "bad email refused");
+ok(!e.post({ action: "claim", ticket: "nope", owner: "glen" }).ok, "claim needs a real ticket");
+
+// --- Google off when no client ID
+const e2 = H.makeEnv({}, espn);
+ok(/isn't set up/.test(e2.post({ action: "gsignin", credential: gt, nonce }).error), "no client ID → Google off, says so");
+
+console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

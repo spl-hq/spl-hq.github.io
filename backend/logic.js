@@ -8,7 +8,7 @@
  * Rules: no secrets in the repo (cookies live in Script properties); every Sheet write is formula-guarded;
  * ESPN writes only ever go to WRITE_LEAGUE.
  */
-var VERSION = "0.35.1";
+var VERSION = "0.36.0";
 var SEASON = 2026;
 var READ_LEAGUE = 19583;        // real SPL league: read-only (rosters, standings, schedule, history)
 var WRITE_LEAGUE = 1115796811;  // "My 2026 League": shared ESPN sandbox with MAFFL (12/5; 1722387564 closed 12/2). The ONLY league the backend may write to until launch
@@ -74,8 +74,9 @@ function doGet(e) {
 
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
 // Sign-in: {action:"login", pin} → device token. Every other POST carries {token}.
-var READS = { testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1, sched: 1, espnhub: 1, fix: 1, fixfind: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
-var WRITES = { fixdo: 1, schedsave: 1, plansave: 1, planok: 1, planwrite: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
+var READS = { signdesk: 1, testleague: 1, me: 1, desk: 1, week: 1, rosters: 1, chat: 1, trades: 1, settings: 1, contacts: 1, drafts: 1, splpool: 1, reacts: 1, social: 1, opsx: 1, oprobot: 1, keepers: 1, track: 1, usage: 1, votes: 1, qa: 1, homeget: 1, rehearse: 1, sched: 1, espnhub: 1, fix: 1, fixfind: 1 }; // never wait on the script lock (opsx takes it itself when it runs the tick)
+var WRITES = { signact: 1, fixdo: 1, schedsave: 1, plansave: 1, planok: 1, planwrite: 1, setphase: 1, answers: 1, feedback: 1, chatsend: 1, chatdel: 1, issue: 1, offer: 1, respond: 1, tradeact: 1, savesettings: 1, draftpick: 1, draftopen: 1, draftespnsync: 1, react: 1, vote: 1, kplans: 1, kdeclare: 1, blockset: 1, tradeveto: 1, tradedrops: 1, mvote: 1, ruleidea: 1, voteopen: 1, qsave: 1, qset: 1, homemark: 1, draftclock: 1, announce: 1, announceoff: 1, reqdone: 1 }; // rate-limited per owner
+var SIGNIN_ = { gsignin: {}, codecheck: {}, claim: {}, claimstatus: {}, codesend: { nolock: 1 }, claimpeek: { nolock: 1 } };
 var BOT_T0_ = 0, T0_ = 0, LW_ = 0;
 function doPost(e) {
   SH_ = {}; ROWS_ = {}; rcReset_(); LATER_ = null; LW_ = 0; T0_ = Date.now(); BOT_T0_ = 0; if (typeof QUIET_ !== "undefined") QUIET_ = false;
@@ -84,6 +85,10 @@ function doPost(e) {
   var lock = null;
   try {
     if (b.action === "login") { lock = LockService.getScriptLock(); try { lock.waitLock(20000); lockMark_("login", "?"); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } return json(login_(b.pin)); }
+    if (SIGNIN_[b.action]) { // 🔐 Google / emailed code / claim your team (mod_signin): no token yet. Codes + peeks only read or mail; the rest can write Owners/Claims
+      if (typeof signin_ !== "function") return json({ ok: false, error: "That sign-in isn't ready yet. Use your passphrase." });
+      if (!SIGNIN_[b.action].nolock) { lock = LockService.getScriptLock(); try { lock.waitLock(20000); lockMark_(b.action, "?"); } catch (x) { lock = null; return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); } }
+      return json(signin_(b)); }
     if (b.action === "passreq") return json(passReq_(b)); // 🔑 asked from the sign-in screen, no token (mod_board: rate-limited, known owners only)
     var me = auth_(b.token) || botAuth_(b.token); if (!me) return json({ ok: false, auth: true, error: "Please sign in again." });
     if (me._bot) { var gate = botGate_(b); if (gate) return json({ ok: false, error: gate }); QUIET_ = true; BOT_T0_ = T0_; } // 🎭 rehearsal bots (mod_rehearse)
@@ -164,6 +169,8 @@ function doPost(e) {
       case "announce": return json(desk ? announce_(me, b) : { ok: false, error: "Commish only" }); // 📣 (mod_board)
       case "announceoff": return json(desk ? announceOff_(me, b) : { ok: false, error: "Commish only" });
       case "nudge":    return json(isRole_(me, "ops") ? nudge_(me, b) : { ok: false, error: "Ops only" }); // 📨 desk nudge email (mod_nudge)
+      case "signdesk": return json(desk ? signDesk_() : { ok: false, error: "Commish only" }); // 🔐 team claims, linked emails, invites (mod_signin)
+      case "signact":  return json(desk ? signAct_(me, b) : { ok: false, error: "Commish only" });
       case "reqdone":  return json(isRole_(me, "ops") ? reqDone_(me, b) : { ok: false, error: "Ops only" }); // 🔑 dismiss a passphrase request
       default:         return json({ ok: false, error: "unknown action" });
     }
@@ -175,7 +182,7 @@ function json(o) { if (BOT_T0_ && o && typeof o === "object") { o._ms = Date.now
 
 // ---------------------------------------------------------------- Sheet helpers
 var HEADS = {
-  Owners:   ["owner", "name", "team", "role", "pin_hash", "salt", "issued_ts", "issued_by", "last_seen", "handle", "email", "phone", "notify"],
+  Owners:   ["owner", "name", "team", "role", "pin_hash", "salt", "issued_ts", "issued_by", "last_seen", "handle", "email", "phone", "notify", "logins", "invite", "tokv"], // logins/invite/tokv: 🔐 mod_signin
   Answers:  ["ts", "who", "qid", "question", "choice", "note", "source"],
   Feedback: ["ts", "who", "kind", "mood", "note", "where"],
   Log:      ["ts", "kind", "detail"],
@@ -196,6 +203,7 @@ var HEADS = {
   Board:     ["bid", "ts", "by", "title", "body", "until", "status", "updated_ts"],
   Requests:  ["rid", "ts", "owner", "note", "status", "done_ts", "done_by"],
   Schedule:  ["sid", "ts", "by", "league", "week", "before", "after", "espn", "msg", "note"],
+  Claims:    ["claim_id", "ts", "owner", "email", "how", "status", "decided_ts", "decided_by", "key_hash"], // 🔐 team claims (mod_signin)
   SchedPlans: ["pid", "ts", "by", "season", "status", "fmt", "divs", "weeks", "note", "approved_by", "approved_ts", "written_by", "written_ts", "espn", "updated_ts"]
 };
 // ⚡ Per-request memo (one backend run = one request): a tab is opened and read once, not once per helper (auth_, rules_, desk_ …
@@ -299,7 +307,8 @@ function pepper_() { // secret in Script properties, made on first use. NEVER ro
 }
 function normPin_(pin) { return String(pin || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 function hash_(salt, pin) { return "h2:" + hmac_(salt + ":" + normPin_(pin), pepper_()); }
-function token_(o) { return o.owner + "." + hmac_("tok:" + o.salt + ":" + o.owner, pepper_()).slice(0, 40); }
+// tokv (🔐 mod_signin Unlink) signs a team's phones out without touching its passphrase; empty = the same token as before.
+function token_(o) { return o.owner + "." + hmac_("tok:" + o.salt + (o.tokv ? ":" + o.tokv : "") + ":" + o.owner, pepper_()).slice(0, 40); }
 function newPhrase_() {
   var a = WORDS_A[Math.floor(Math.random() * WORDS_A.length)], b = WORDS_B[Math.floor(Math.random() * WORDS_B.length)];
   return a + "-" + b + "-" + (100 + Math.floor(Math.random() * 900));
@@ -344,7 +353,7 @@ function deskLock_(me, r) {
 function pub_(o) { return { owner: o.owner, name: o.name, team: o.team, role: String(o.role || "owner") }; }
 function auth_(token) {
   var t = String(token || ""), id = t.split(".")[0]; if (!id || t.indexOf(".") < 0) return null;
-  var o = owners_().filter(function (x) { return x.owner === id && x.pin_hash; })[0];
+  var o = owners_().filter(function (x) { return x.owner === id && x.salt && (x.pin_hash || x.logins); })[0]; // 🔐 an owner who signs in only with Google / a code has no passphrase
   return o && token_(o) === t ? o : null;
 }
 function login_(pin) {
@@ -461,7 +470,7 @@ function tick() { // hourly Apps Script trigger (runbook §4b): watchdog, backup
 // this is its pattern, WS6). Each part is cached 30 min under VERSION (bump VERSION when you change any part; all parts in one cache call, misses fetched in parallel) with a 6-hour
 // last-good copy; a part that won't compile is skipped for its last good copy and ops is emailed (once an hour).
 var REPO = "spl-hq/spl-hq.github.io";
-var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched", "mod_nudge", "mod_fix"];
+var PARTS = ["mod_espn", "mod_social", "mod_trades", "mod_drafts", "mod_spldraft", "mod_ops", "mod_keepers", "mod_usage", "mod_votes", "mod_qa", "mod_home", "mod_rehearse", "mod_board", "mod_sched", "mod_nudge", "mod_fix", "mod_signin"];
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }
 function badPush_(name, r) {
   if (!r || r.getResponseCode() !== 200) return; var c = CacheService.getScriptCache(); if (c.get("badpush_" + name)) return; c.put("badpush_" + name, "1", 3600);
