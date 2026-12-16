@@ -157,10 +157,46 @@ ok(/wasn't for SPL HQ/.test(e2.post({ action: "gsignin", credential: gt, nonce }
   q = viaCode("joe@example.com", "reilly");
   ok(q.ok && q.me.owner === "reilly" && rowsOf().find(o => o.owner === "reilly").logins === "joe@example.com", "retired: Joe signs in with his on-file email + picks his team, in at once (no approval)");
   ok(x.post({ action: "me", token: q.token }).ok, "retired: Joe's new sign-in works");
+  // 👋 first sign-in emails (Mike 12/16): one per person, to Mike only
+  const firsts = () => x.mails.filter(m => /just signed in for the first time/.test(m.s));
+  ok(firsts().length === 1 && firsts()[0].to === "mike@example.com" && /^SPL HQ · Joe just signed in/.test(firsts()[0].s), "first sign-in: one email, to Mike's linked email only, about Joe");
+  ok(/Reeling RaMPaGe/.test(firsts()[0].b) && /Email: joe@example\.com/.test(firsts()[0].b) && /emailed code/.test(firsts()[0].b) && /#usage/.test(firsts()[0].b), "first sign-in email says who, team, how, email + links Usage");
+  ok(!x.mails.some(m => /Mike just signed in/.test(m.s)), "no first sign-in email about Mike himself");
+  q = viaCode("joe@example.com", "reilly");
+  ok(q.ok && firsts().length === 1, "Joe signing in again: no second email");
+  ok(!JSON.stringify(x.sheets.Log.rows).includes("joe@example.com") && !String(x.props.FIRST_SIGNIN || "").includes("@"), "no addresses in the Log or the first-sign-in record");
+  // a second person on a team that already has someone linked: claim → Mike approves → in, and their own first email
+  x.post({ action: "codesend", email: "joe2@example.com" });
+  let c2 = x.post({ action: "codecheck", email: "joe2@example.com", code: codeX() });
+  ok(c2.needTeam, "second person: picks a team");
+  c2 = x.post({ action: "claim", ticket: c2.ticket, owner: "reilly" });
+  ok(!c2.ok && c2.pending && c2.team === "Reeling RaMPaGe", "second person on a linked team: claim waits on Mike (not locked out)");
+  ok(firsts().length === 1, "no first sign-in email while the claim waits");
+  const dd = x.post({ action: "signdesk", token: mk }), cl = dd.claims.find(c => c.owner === "reilly");
+  x.post({ action: "signact", token: mk, op: "claimok", target: cl.id });
+  const in2 = x.post({ action: "claimstatus", key: c2.key });
+  ok(in2.ok && in2.me.owner === "reilly" && rowsOf().find(o => o.owner === "reilly").logins === "joe@example.com, joe2@example.com", "second person approved: both emails sign in as the team");
+  ok(firsts().length === 2 && /joe2@example\.com/.test(firsts()[1].b) && /approval/.test(firsts()[1].b), "second person gets their own first sign-in email");
+  ok(x.post({ action: "me", token: q.token }).ok, "the first person stays signed in");
   x.alerts.length = 0; x.M.menuCheck();
   ok(!/[A-Z]+-[A-Z]+-\d{3}/.test(x.alerts[0] || ""), "retired: the setup check makes no passphrase");
   P.PASS_ON = "1";
   ok(x.post({ action: "login", pin: jp }).ok, "PASS_ON = 1 brings passphrases back (undo)");
+}
+
+// --- 👋 people already linked when this ships don't set it off (seeded as "before")
+{
+  const y = H.makeEnv({ GOOGLE_CLIENT_ID: CID }, espn); y.M.menuCheck(); const r0 = y.sheets.Owners.rows, h0 = r0[0];
+  const set = (id, col, v) => { r0.find(z => z[0] === id)[h0.indexOf(col)] = v; };
+  set("murello", "logins", "mike@example.com"); set("reilly", "email", "joe@example.com"); y.bust();
+  const code = () => (/^(\d{6}) is your SPL HQ/.exec(y.mails[y.mails.length - 1].b) || [])[1];
+  y.post({ action: "codesend", email: "mike@example.com" });
+  ok(y.post({ action: "codecheck", email: "mike@example.com", code: code() }).ok, "seed: Mike (linked before) signs in");
+  y.post({ action: "codesend", email: "joe@example.com" });
+  let t = y.post({ action: "codecheck", email: "joe@example.com", code: code() });
+  t = y.post({ action: "claim", ticket: t.ticket, owner: "reilly" });
+  const f = y.mails.filter(m => /for the first time/.test(m.s));
+  ok(t.ok && f.length === 1 && f[0].to === "mike@example.com" && /^SPL HQ · Joe/.test(f[0].s), "seed: only Joe's first sign-in is emailed, to Mike");
 }
 
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed"); process.exit(fails ? 1 : 0);

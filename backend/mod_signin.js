@@ -37,6 +37,7 @@ function siBusy_() { // league-wide cap on sign-in calls (no token yet, so no pe
 // ---------------------------------------------------------------- the one entry point (doPost → here, before any token check)
 function signin_(b) {
   if (siBusy_()) return { ok: false, error: "Sign-in is busy right now. Try again in a little while." };
+  firstSeed_(); // before anything can link a new email (👋 first sign-in emails)
   if (b.action === "codesend") return codeSend_(b);
   if (b.action === "claimpeek") return claimPeek_(b);
   if (b.action === "claimstatus") return claimStatus_(b);
@@ -50,21 +51,22 @@ function signin_(b) {
 // A team picked otherwise → a claim for the Ops desk. No team yet → the app asks which team is theirs (ticket, 30 min).
 function afterId_(id, b) {
   var o = ownerByLogin_(id.email);
-  if (o) return signInAs_(o, id.how);
+  if (o) return signInAs_(o, id.how, id.email, "linked");
   var inv = b.invite ? inviteOwner_(b.invite) : null;
-  if (inv) { linkEmail_(inv, id.email, id.how, "invite"); return signInAs_(ownerById_(inv.owner), id.how); }
+  if (inv) { linkEmail_(inv, id.email, id.how, "invite"); return signInAs_(ownerById_(inv.owner), id.how, id.email, "invite"); }
   var pick = b.owner ? ownerById_(b.owner) : null;
   if (pick) {
-    if (onFile_(pick).indexOf(id.email) >= 0) { linkEmail_(pick, id.email, id.how, "onfile"); return signInAs_(ownerById_(pick.owner), id.how); }
+    if (onFile_(pick).indexOf(id.email) >= 0) { linkEmail_(pick, id.email, id.how, "onfile"); return signInAs_(ownerById_(pick.owner), id.how, id.email, "onfile"); }
     return claimOpen_(pick, id);
   }
   return { ok: false, needTeam: true, ticket: ticketPut_(id), email: id.email, inviteBad: !!b.invite };
 }
-function signInAs_(o, how) {
+function signInAs_(o, how, email, via) {
   if (!o) return { ok: false, error: "Unknown owner" };
   var patch = { last_seen: new Date() }; if (!o.salt) patch.salt = Utilities.getUuid(); // never had a passphrase: the token needs a salt
   o = ownerSet_(o.owner, patch);
   log_("login", o.owner + " · " + (how === "google" ? "google" : "email code"));
+  try { firstIn_(o, email, how, via); } catch (e) { log_("firstin_error", String(e)); } // never blocks a sign-in
   return { ok: true, token: token_(o), me: pub_(o), myAnswers: myAnswers_(o.owner), how: how };
 }
 function linkEmail_(o, email, how, via) {
@@ -160,7 +162,7 @@ function claimStatus_(b) {
   if (c.status === "PENDING") return { ok: false, pending: true, owner: c.owner, team: o.team };
   if (c.status === "DENIED") return { ok: false, denied: true, error: "Mike said that claim wasn't right. Text him." };
   c.key_hash = String(c.key_hash || "").split(" ").filter(function (k) { return k && k !== kh; }).join(" "); setRow_("Claims", at, c); // each phone's key works once
-  return signInAs_(ownerById_(c.owner), String(c.how || "email"));
+  return signInAs_(ownerById_(c.owner), String(c.how || "email"), emailNorm_(c.email), "approved");
 }
 
 // ---------------------------------------------------------------- invite links (Ops desk → 📨 Invite)
@@ -188,6 +190,7 @@ function signDesk_() {
   return { ok: true, google: !!GOOGLE_CLIENT_ID, logins: logins, invites: invites, claims: claims };
 }
 function signAct_(me, b) {
+  firstSeed_(); // an approval links an email: seed first so only new people count
   if (b.op === "claimok" || b.op === "claimno") {
     var list = claimRows_(), at = -1; list.forEach(function (r, i) { if (String(r.claim_id) === String(b.target)) at = i; });
     if (at < 0) return { ok: false, error: "That claim is gone. Refresh." };
@@ -212,4 +215,40 @@ function signAct_(me, b) {
     return signDesk_();
   }
   return { ok: false, error: "claimok, claimno, invite or unlink" };
+}
+
+// ---------------------------------------------------------------- 👋 first sign-in emails (Mike 12/16: "email me upon each person's first login")
+// One email to Mike, the first time each PERSON (each email address) signs in, never to anyone else. Counted per person, not per team,
+// so a second person on a shared team gets their own email. Script property FIRST_SIGNIN = { peppered hash of the email: ISO time }
+// (no addresses kept). The first time it runs it records everyone already linked as "before", so people who were in before this
+// shipped (Mike) don't set it off. Mike's own sign-ins are recorded but never emailed. Sent from the ops Gmail to the email(s) Mike
+// signs in with (Owners "logins"); ops inbox only if Mike has none.
+var FIRSTIN_TO = "murello";
+function firstKey_(email) { return siKey_("fs:" + email).slice(0, 24); }
+function firstSeed_() {
+  if (prop_("FIRST_SIGNIN")) return;
+  var m = {}; owners_().forEach(function (o) { loginsOf_(o).forEach(function (e) { m[firstKey_(e)] = "before"; }); });
+  setProp_("FIRST_SIGNIN", JSON.stringify(m));
+}
+function firstIn_(o, email, how, via) {
+  email = emailNorm_(email); if (!o || !email) return false;
+  firstSeed_();
+  var m = jsonProp_("FIRST_SIGNIN", {}), k = firstKey_(email); if (m[k]) return false;
+  m[k] = new Date().toISOString(); setProp_("FIRST_SIGNIN", JSON.stringify(m));
+  log_("first_signin", o.owner + " · " + (how === "google" ? "google" : "email code")); // no address in the Log
+  if (o.owner === FIRSTIN_TO) return false;
+  var mike = ownerById_(FIRSTIN_TO), to = mike ? loginsOf_(mike).join(",") : ""; if (!to) to = opsEmails_();
+  if (!to || siMailLeft_() <= 5) return false;
+  var people = Object.keys(m).length, teams = owners_().filter(function (x) { return loginsOf_(x).length; }).length;
+  var when = Utilities.formatDate(new Date(), "America/New_York", "EEE, MMM d 'at' h:mm a") + " ET";
+  var path = { invite: "an invite link from the Ops desk", onfile: "the email on file for that team (in right away)",
+    approved: "your approval on the Ops desk", linked: "an email already linked to that team" }[via] || "";
+  MailApp.sendEmail(to, "SPL HQ · " + o.name + " just signed in for the first time",
+    o.name + " (" + o.team + ") just signed in to SPL HQ for the first time.\n\n" +
+    "When: " + when + "\nHow: " + (how === "google" ? "Sign in with Google" : "an emailed code") + "\nEmail: " + email + "\n" +
+    (path ? "Got in with: " + path + "\n" : "") +
+    "\nPeople signed in so far: " + people + " · teams with someone in: " + teams + " of " + owners_().length + "\n\n" +
+    "See what they open and tap: " + APP_URL + "#usage\n\n" +
+    "You get one of these per person, the first time only.", { name: "SPL HQ" });
+  return true;
 }

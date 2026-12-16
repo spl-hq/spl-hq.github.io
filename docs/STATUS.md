@@ -102,6 +102,7 @@ Settled by Mike (retired, answers kept on the Ops desk): keeper_travels, pick_ye
 Question cleanup done 11/27 (espn_lm now covers the SPL Draft load; chat_move covers division rooms, DMs and @ tags).
 
 ## Recently shipped
+- 2026-12-16 · backend 0.41.0 · 👋 **First sign-in emails** (Mike: "email me upon each person's first login"): mod_signin `firstIn_` emails Mike's linked Gmail once per email address (person, not team) on their first sign-in; Script property `FIRST_SIGNIN` keeps peppered hashes, seeded with everyone already linked; never about Mike, never to anyone else. A second person on a team with someone linked claims it and waits on Ops desk approval (tested).
 - 2026-12-08 · v0.43.1 · 🗄️ **Shoot Out Draft room archived** (Joe in league chat: "we nixed the shootout and replaced w random opponents in
   like week 4… I drew names from a hat… Schedule is correct"; Mike: "archive the whole shootout draft room"). `SHOOTOUT = false` in the app parks it:
   no 🎯 Drafts button, no Open/Rehearse on either desk, no Shoot Out window banner or needs-you card, no SPL Calendar rows (2026 rows out of
