@@ -1,6 +1,7 @@
 // SPL HQ backend part: 🔒 league records behind sign-in (Mike 12/15: "please put everything behind login" → option 1: the app's league
 // records come from the league server, for signed-in phones only, not from public files).
 //   records {part: "ld" | "ph", have?} → { ok, part, gen, src, data } or { ok, part, gen, src, same: true } when the phone already has gen.
+//   records {part, peek: 1} → { ok, part, gen, src } (the Ops desk shows src: private repo or public site).
 //   ld = league-data.js (LEAGUE_DATA), ph = player-history.js (PLAYER_HISTORY).
 // Source, first that answers: the private repo spl-hq/spl-hq-data (made 12/15) with the league server's GitHub key (Script property
 // GH_TOKEN; it needs Contents: read on spl-hq-data), then this public repo's own copy (until the records leave it). Cached 10 min,
@@ -51,6 +52,7 @@ function records_(me, b) {
   if (!REC_FILES[part]) return { ok: false, error: "Unknown records part" };
   var g = recGet_(part);
   if (!g) return { ok: false, error: "The league records didn't load. Try again in a minute." };
+  if (b.peek) return { ok: true, part: part, gen: g.gen, src: g.src, peek: true }; // 🛠️ Ops desk: where the records come from, no data
   if (b.have && b.have === g.gen) return { ok: true, part: part, gen: g.gen, src: g.src, same: true };
   var data; try { data = JSON.parse(g.json); } catch (e) { return { ok: false, error: "The league records didn't load. Try again in a minute." }; }
   return { ok: true, part: part, gen: g.gen, src: g.src, data: data };

@@ -37,6 +37,8 @@ ok(r.ok && r.same && !r.data && r.gen === gen, "phone already has it → same, n
 ok(PUB.calls === before, "second call from the cache, no fetch");
 r = e.post({ action: "records", part: "ld", token: t, have: "old" });
 ok(r.ok && !r.same && r.data && r.data.owners.length === 12, "older copy on the phone → fresh data, still from cache");
+r = e.post({ action: "records", part: "ld", token: t, peek: 1 });
+ok(r.ok && r.peek && !r.data && r.src === "public" && r.gen === gen, "peek (Ops desk) → where from, no data");
 r = e.post({ action: "records", part: "ph", token: t });
 ok(r.ok && r.data && Array.isArray(r.data.d) && r.data.d.length > 100, "player files come back");
 r = e.post({ action: "records", part: "x", token: t });
