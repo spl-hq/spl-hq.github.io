@@ -17,11 +17,11 @@ function siLs(k, v) { try { if (v === undefined) return localStorage.getItem(SI_
 function siOwner(id) { return OWNERS.filter(function (o) { return o.id === id; })[0] || { id: id, name: id, team: id }; }
 var SI_GLOGO = '<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
 
-// ---------- 🗄️ League records after sign-in (12/16; Mike: "please put everything behind login", option 1). 🧪 Lab only for now (SI_REC).
+// ---------- 🗄️ League records after sign-in (12/16; Mike: "please put everything behind login", option 1; lab first, live on Mike's "Switch live").
 // The app's league-data.js / player-history.js come from the league server's `records` action (backend/mod_records.js), signed-in only,
 // and are kept on this phone (spl_c_rec_*: signOut wipes spl_c_*). First open after sign-in waits for the copy, then reloads once;
 // after that the phone's copy draws at once and a newer one is fetched in the background (dataCheck → siRecCheck).
-var SI_REC = SI_LAB, SI_RK = SI_LAB ? "spl_lab_c_rec_" : "spl_c_rec_", SI_RECP = {};
+var SI_REC = true, SI_RK = SI_LAB ? "spl_lab_c_rec_" : "spl_c_rec_", SI_RECP = {};
 function siRecLs(k, v) { try { if (v === undefined) return localStorage.getItem(SI_RK + k); localStorage.setItem(SI_RK + k, v); return true; } catch (e) { return v === undefined ? null : false; } }
 function siRecObj(p) { var t = siRecLs(p); if (!t) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 function siRecPull(p) { // → "new" | "same" | "" (didn't load)

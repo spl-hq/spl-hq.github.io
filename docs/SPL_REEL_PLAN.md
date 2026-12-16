@@ -6,6 +6,9 @@ Building SPL HQ as a REEL-style app (owner sign-in, ESPN link, trades with autom
 (`maffl-commish/maffl` → `_ops/docs/REEL.md`, `APP_DESIGN.md`, `REEL_OPERATIONS.md`, `REEL_SERIES.md`, `TRADE_CENTER_DESIGN.md`).
 
 ## 0. Decisions (newest on top)
+- 2026-12-16 · **🗄️ The app loads league records only from the league server after sign-in, live** (Mike: "Switch live", after the lab
+  "loaded fine" and the Ops desk showed the private repo). Google app published (Mike: "ok published!"). Public files come off once the robots
+  run from spl-hq-data.
 - 2026-12-16 · **🔐 New sign-in goes live; passphrases stay as the backup** (Mike: "ok it works for lab site. ready for it on the main site
   too"). One `signin.js` at the root serves live and lab. Google app stays in Testing for now with Mike + Joe as test users (Mike: "i added joe
   as a test user"); publishing (privacy page ready at `privacy.html`) comes later. League records: private repo `spl-hq-data` + backend
