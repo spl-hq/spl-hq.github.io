@@ -647,6 +647,8 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
   .toast{bottom:40px;left:calc(50% + 116px)} .undo{left:calc(50% + 116px);transform:translate(-50%,20px);bottom:34px} .undo.on{transform:translateX(-50%)}
   .undo button{cursor:pointer}
 }
+/* 🔒 Signed out = the sign-in screen only (Mike 12/15: "put everything behind login") */
+body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 </style>
 </head>
 <body>
@@ -690,12 +692,13 @@ nav.tabs button{color:#7A8288} nav.tabs button.on{color:#041E42}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.43.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.43.2"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.43.2", d: "2026-12-16", items: [] }, // 🔒 signed out = sign-in screen only, no tabs (Mike 12/15: "put everything behind login")
   { v: "0.43.1", d: "2026-12-08", items: [] }, // 🗄️ Shoot Out Draft room archived (Joe 12/8: Week 4 random, no Shoot Out)
   { v: "0.43.0", d: "2026-12-05", items: [
     { id: "fix", who: "desk", t: "🛠️ Fix a team + 🏈 ESPN controls", s: "For rulings: change any team's lineup (a locked week too), drop, add a free agent or make a commish trade, straight on ESPN. The app reads ESPN back to check it. Your desk's new 🏈 ESPN controls shows what the app can do on ESPN and every write.", go: "fix" }] },
@@ -936,6 +939,8 @@ function render() {
   clearTimers(); var shx = document.getElementById("sheet"); if (shx) shx.remove();
   var h = (location.hash || "#home").slice(1).split("="), name = h[0] || "home", arg = h[1];
   if (!SCREENS[name]) name = "home";
+  if (!ME && name !== "signin") name = "signin"; // 🔒 nothing but the sign-in screen until you sign in (Mike 12/15)
+  document.body.classList.toggle("guest", !ME);
   uvView(name); // 👀 first, so a screen that errors still counts
   var tab = name === "keepers" && ME && (!arg || arg === ME.owner || /^@|!$/.test(arg)) ? "team" : TAB_OF[name]; // your keepers = your GM desk
   document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.g ? b.dataset.g === name && !(name === "keepers" && tab === "team") : b.dataset.t === tab); });
