@@ -711,12 +711,13 @@ body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.48.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.49.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.49.0", d: "2026-12-19", items: [{ id: "match2", who: "all", t: "🏟️ A new Match tab", s: "Switch between My game and the 🏟️ Scoreboard up top, see each team's record and streak, your chance to win, a Final, live or kickoff line under every player, and 💬 Talk trash with your opponent.", go: "match" }] }, // ⚔️ new Match live on the main site (Mike 12/19: "Put it live")
   { v: "0.48.1", d: "2026-12-19", items: [] }, // 🧪 lab: Match the MAFFL HQ way (Mike 12/19 "All five"): My game | Scoreboard switch up top, record + streak, ↻ stamp, chance to win, game lines, Talk trash. Main site unchanged (MATCH2 off)
   { v: "0.48.0", d: "2026-12-16", items: [] }, // 🔐 passphrases retired (Mike 12/16): Google or an emailed code only; passphrase-only phones signed out; Ops desk 👥 Owners shows who's linked
   { v: "0.47.0", d: "2026-12-16", items: [] }, // 🔒 standings signed-in only; 🔑 ledger answers only the robot (key on the sign-in desk)
@@ -1400,8 +1401,8 @@ SCREENS.match.after = function (arg) {
 // 🧪 Match, MAFFL HQ style (Mike 12/19: "All five"): 🏟️ My game | Scoreboard switch under the week arrows (every game as a
 // card you tap, ‹ Scoreboard back), owner · record · streak under each team, ↻ refresh stamp, chance-to-win bar, a game line
 // under every player (Final · stat line / ● live / kickoff) with final points on a chip, 💬 Talk trash next to Rivalry.
-// Lab only until Mike says go: tools/make_lab.js turns MATCH2 on in lab/index.html; flip it here for the main site.
-var MATCH2 = true; // 🧪 lab: the new Match
+// Live on the main site since 12/19 (Mike: "Put it live"). MATCH2 = false brings back the old Match.
+var MATCH2 = true;
 // Record + streak from the season's finals (gold), through the week shown: a final week = as it stood after it,
 // this week = the record coming in. Falls back to ESPN's record on the feed.
 function m2Season() { var h = LD("history").slice().sort(function (a, b) { return b.y - a.y; })[0]; return h ? h.y : curSeason(); }
@@ -5508,7 +5509,7 @@ window.rbTick = function (run, btn) { btn.disabled = true; btn.textContent = run
 // A missing or off-screen target (not a desk owner, still loading) is skipped. Step: [screen to show ("" = stay), target, title, text, only-if].
 var TOUR_STEPS = [
   ["home", "#tabs [data-t='home']", "Home", (DESK() ? "Every card at once. Hover one for ⭐ Save or ✓ Done (or drag it ← →); ⭐ Saved and ✓ Done wait at the top. On your phone it's one card a screen." : "One card a screen: scroll up for the next. Swipe ← when you're done with a card, → to save it; ⭐ Saved and ✓ Done wait at the top. The crest up top brings you here too.")],
-  ["match", "#tabs [data-t='match']", "⚔️ Match", "Your game, live from ESPN: the score, both lineups and every other game. Standings sit at the bottom. Step back through any week."],
+  ["match", "#tabs [data-t='match']", "⚔️ Match", "Your game, live from ESPN: the score, your chance to win and both lineups. 🏟️ Scoreboard up top shows every other game. Standings sit at the bottom. Step back through any week."],
   ["team", "#tabs [data-t='team']", "🏈 Team = your GM desk", "Your roster, your trades and your keepers in one place. Other teams' rosters are at the bottom."],
   ["team", ".gmbar", "Roster · Trades · Keepers", "Switch here; gold means it needs you (an offer waiting, keepers to declare). Every roster row shows what keeping that player costs, and Keepers lets you build up to 5 plans, compare them side by side and declare when the off-season opens."],
   ["chat", "#tabs [data-t='chat']", "💬 Chat", "League chat, your division's room and a DM with any owner. Tap @ to tag someone; anything that tags you lands in @ Mentions. Trade news and commish alerts land here too."],

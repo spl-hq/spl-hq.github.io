@@ -13,7 +13,6 @@ let s = src;
 s = sub(s, 'localStorage.getItem("spl_" + k)', 'localStorage.getItem("spl_lab_" + k)', 1);
 s = sub(s, 'localStorage.setItem("spl_" + k,', 'localStorage.setItem("spl_lab_" + k,', 1);
 s = sub(s, 'k.indexOf("spl_c_") === 0', 'k.indexOf("spl_lab_c_") === 0', 1);
-s = sub(s, "var MATCH2 = false;", "var MATCH2 = true; // 🧪 lab: the new Match", 1);
 s = sub(s, "<title>SPL HQ</title>", '<title>SPL HQ · Lab</title>\n<meta name="robots" content="noindex">', 1);
 s = sub(s, 'href="manifest.json"', 'href="../manifest.json"', 1);
 s = s.replace(/(src|href)="icons\//g, '$1="../icons/');
