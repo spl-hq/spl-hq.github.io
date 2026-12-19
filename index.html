@@ -267,6 +267,22 @@ nav.tabs .badge{position:absolute;top:2px;left:55%;background:var(--coral);color
 .mxgm .s{font:800 15px var(--mono);text-align:right;color:#041E42} .mxgm .s.lead{color:#041E42} .mxgm .s.w{color:#1E407C}
 .mxgm .p{font:italic 600 12.5px var(--mono);text-align:right;color:#7A8288}
 .mxgm .st{grid-column:1/-1;font:600 10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+/* 🧪 Match, MAFFL HQ style (MATCH2, lab first): My game | Scoreboard switch, streak line, refresh stamp, chance to win, game lines, final chips, scoreboard cards */
+.mseg{display:flex;gap:4px;background:#E3E8EF;border-radius:12px;padding:4px;margin:0 0 12px}
+.mseg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;font:800 13px var(--head);text-transform:uppercase;letter-spacing:.04em;color:#5F666D;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mseg button.on{background:#fff;color:#041E42;box-shadow:0 1px 3px rgba(4,30,66,.12)}
+.mxref{border:1px solid #D9DCE0;background:#fff;border-radius:99px;padding:3px 9px;font:700 10.5px var(--mono);color:#1E407C;cursor:pointer;white-space:nowrap}
+.mxsb .stk{font:700 10.5px var(--mono);margin-top:2px} .mxsb .stk.w{color:#1E407C} .mxsb .stk.l{color:#C8102E}
+.mwp{position:relative;height:10px;border-radius:5px;background:#C9D3E0;margin:14px 0 6px;overflow:hidden} .mwp i{position:absolute;top:0;bottom:0;left:0;background:#1E407C;border-radius:5px 0 0 5px}
+.mwpl{display:flex;justify-content:space-between;gap:8px;font:600 12px var(--mono);color:#5F666D} .mwpl b{color:#041E42}
+.mtrash{width:100%;margin-top:8px}
+.pa.fn{background:#E1E7F0;color:#041E42}
+.mxl .sb.gl{margin-top:1px} .mxl .sb.gl .fn{color:#041E42}
+.sbg{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:10px 14px;margin:0 0 10px} .sbg.mine{border:1.5px solid #1E407C;background:#F3F6FB}
+.sbt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0} .sbt+.sbt{border-top:1px solid var(--line)}
+.sbt span{min-width:0;font:600 14.5px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis} .sbt small{display:block;font:11px var(--mono);color:var(--muted);margin-top:1px}
+.sbt b{font:800 18px var(--mono);color:#7A8288} .sbt.w b{color:#1E407C} .sbt.me span{color:#1E407C}
+.sbf{display:block;font:600 10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:6px;text-align:right}
 .ro td{padding:8px 4px}
 .tag{display:inline-block;font:700 9.5px var(--mono);padding:2px 5px;border-radius:5px;background:var(--raised);color:var(--gold);border:1px solid var(--line);vertical-align:1px}
 .inj{color:var(--coral);font:700 10px var(--mono)}
@@ -693,12 +709,13 @@ body.guest #tabs,body.guest #deskBtn,body.guest #view .back{display:none}
 "use strict";
 // ---- Config. API_URL = the Apps Script web app URL (Deploy → Web app). Public by design: it's not a secret.
 var API_URL = "https://script.google.com/macros/s/AKfycbyGjG8LNEpCBceV5DulbfyMGLk7_NnW_W8q_y0sq47-5LEbE9dOu9Rp3rSVK9YEmD_IRw/exec";
-var APP_VERSION = "0.48.0"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
+var APP_VERSION = "0.48.1"; // must equal RELEASES[0].v (CI: tests/version_check.js). Bump with ANY index.html change.
 // 🆕 What's new (Mike 11/29: "now that Joe's here I need to give him new tags for things as I release them"). Newest first; one entry per
 // release, owner-facing words. An item gets a gold NEW tag wherever its id is tagged (nw("id")) until that owner opens it (seeNew) or
 // NEW_DAYS pass. who: all · desk (Joe + Mike) · ops. go: the screen it opens. The release robot (release.yml) tags the repo and
 // writes the GitHub Release notes from the newest entry, so this list IS the changelog. Small fixes: an entry with items: [].
 var RELEASES = [
+  { v: "0.48.1", d: "2026-12-19", items: [] }, // 🧪 lab: Match the MAFFL HQ way (Mike 12/19 "All five"): My game | Scoreboard switch up top, record + streak, ↻ stamp, chance to win, game lines, Talk trash. Main site unchanged (MATCH2 off)
   { v: "0.48.0", d: "2026-12-16", items: [] }, // 🔐 passphrases retired (Mike 12/16): Google or an emailed code only; passphrase-only phones signed out; Ops desk 👥 Owners shows who's linked
   { v: "0.47.0", d: "2026-12-16", items: [] }, // 🔒 standings signed-in only; 🔑 ledger answers only the robot (key on the sign-in desk)
   { v: "0.46.0", d: "2026-12-16", items: [] }, // 🗄️ the data robots run in the private spl-hq-data (Mike added their keys 12/16); Ops desk GitHub links follow
@@ -1287,6 +1304,7 @@ function matchRecap() {
 SCREENS.match.after = function (arg) {
   if (!$("#mt")) { if ($("#mtst")) fillStand("#mtst"); return; }
   fillStand("#mtst");
+  if (MATCH2) return match2After(arg);
   var parts = String(arg || "").split(":"), wk = Number(parts[0]) || null, gi = parts[1] != null && parts[1] !== "" ? Number(parts[1]) : null;
   var draw = function (d) {
     if (!$("#mt")) return;
@@ -1376,6 +1394,144 @@ SCREENS.match.after = function (arg) {
   var pull = function () { authed("week", { week: wk }).then(function (d) { if (d.ok && d.week === d.current) keep("week", d); draw(d); }).catch(function (e) { if ($("#mt")) $("#mt").innerHTML = '<div class="card"><p class="coral">' + esc(e.message) + '</p></div>'; }); };
   pull(); timers.push(setInterval(function () { if (WEEK && WEEK.week === WEEK.current && !document.hidden) pull(); }, 60000));
 };
+
+// 🧪 Match, MAFFL HQ style (Mike 12/19: "All five"): 🏟️ My game | Scoreboard switch under the week arrows (every game as a
+// card you tap, ‹ Scoreboard back), owner · record · streak under each team, ↻ refresh stamp, chance-to-win bar, a game line
+// under every player (Final · stat line / ● live / kickoff) with final points on a chip, 💬 Talk trash next to Rivalry.
+// Lab only until Mike says go: tools/make_lab.js turns MATCH2 on in lab/index.html; flip it here for the main site.
+var MATCH2 = false;
+// Record + streak from the season's finals (gold), through the week shown: a final week = as it stood after it,
+// this week = the record coming in. Falls back to ESPN's record on the feed.
+function m2Season() { var h = LD("history").slice().sort(function (a, b) { return b.y - a.y; })[0]; return h ? h.y : curSeason(); }
+function m2Rec(t, wk, fin) {
+  var y = m2Season(), gs = LD("games").filter(function (x) { return x[0] === y && x[2] === "R" && (x[3] === t.owner || x[5] === t.owner) && (fin ? x[1] <= wk : x[1] < wk); }).sort(function (a, b) { return a[1] - b[1]; });
+  if (!t.owner || !gs.length) return { rec: t.rec || "", st: "" };
+  var w = 0, l = 0, ti = 0, st = "", n = 0;
+  gs.forEach(function (x) { var m = x[3] === t.owner ? x[4] : x[6], o = x[3] === t.owner ? x[6] : x[4]; if (m > o) w++; else if (m < o) l++; else ti++; });
+  for (var k = gs.length - 1; k >= 0; k--) { var x = gs[k], m = x[3] === t.owner ? x[4] : x[6], o = x[3] === t.owner ? x[6] : x[4], r = m > o ? "W" : m < o ? "L" : "T"; if (!st) st = r; if (r !== st) break; n++; }
+  return { rec: w + "–" + l + (ti ? "–" + ti : ""), st: st === "T" ? "" : st ? (n === 1 ? (st === "W" ? "Won last week" : "Lost last week") : (st === "W" ? "Won " : "Lost ") + n + " straight") : "", w: st === "W" };
+}
+// 🎯 Chance to win (MAFFL's ESPN fit): projected margin over a spread of 0.47 × √(Σ proj² of every starter still to play, both sides).
+function m2Phi(z) { var t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2); return 0.5 * (1 + (z >= 0 ? e : -e)); }
+function m2Win(L, R) {
+  var left = function (t) { return t.players.filter(function (p) { return p.slot !== "BE" && p.slot !== "IR" && !p.played && p.opp && p.opp !== "BYE"; }); };
+  var sd = 0.47 * Math.sqrt(left(L).concat(left(R)).reduce(function (a, p) { var x = Number(p.proj) || 0; return a + x * x; }, 0));
+  var m = (L.proj != null ? L.proj : L.pts) - (R.proj != null ? R.proj : R.pts);
+  if (sd < 0.5) return m > 0 ? 100 : m < 0 ? 0 : 50;
+  return Math.max(1, Math.min(99, Math.round(100 * m2Phi(m / sd))));
+}
+function m2Ago(at) { var s = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 1000)); return "↻ " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
+function match2After(arg) {
+  var parts = String(arg || "").split(":"), wk = Number(parts[0]) || null, board = parts[1] === "b", gi = !board && parts[1] != null && parts[1] !== "" ? Number(parts[1]) : null;
+  var draw = function (d) {
+    if (!$("#mt")) return;
+    if (!d.ok) { $("#mt").innerHTML = '<div class="card"><p class="coral">' + esc(d.error) + '</p></div>'; return; }
+    WEEK = d;
+    var mineIdx = -1; d.games.forEach(function (g, i) { if ((g.home && g.home.owner === ME.owner) || (g.away && g.away.owner === ME.owner)) mineIdx = i; });
+    var cur = d.week === d.current && !d.final, NOW = Date.now();
+    var html = '<div class="stepper"><button ' + (d.week <= 1 ? "disabled" : "") + ' onclick="go(\'match\',\'' + (d.week - 1) + (board ? ':b' : '') + '\')" aria-label="Earlier week">‹</button>' +
+      '<div style="text-align:center"><b style="font:800 18px var(--head);text-transform:uppercase">Week ' + d.week + '</b><br><small class="muted">' + (d.final ? "Final scores" : cur ? "Updates every minute" : "Upcoming") + '</small></div>' +
+      '<button ' + (d.week >= 17 ? "disabled" : "") + ' onclick="go(\'match\',\'' + (d.week + 1) + (board ? ':b' : '') + '\')" aria-label="Later week">›</button></div>' +
+      '<div class="mseg" id="mseg"><button class="' + (!board && (gi == null || gi === mineIdx) ? "on" : "") + '" onclick="go(\'match\',\'' + d.week + '\')">⚔️ My game</button>' +
+      '<button class="' + (board || (gi != null && gi !== mineIdx) ? "on" : "") + '" onclick="go(\'match\',\'' + d.week + ':b\')">🏟️ Scoreboard</button></div>';
+    var stamp = cur ? '<button class="mxref" id="mxref" onclick="if(window.m2Pull)m2Pull()" title="Pull the latest from ESPN">' + m2Ago(d.at) + '</button>' : '';
+    if (board) { $("#mt").innerHTML = html + m2Board(d, mineIdx, stamp); return; }
+    var show = gi != null ? gi : mineIdx >= 0 ? mineIdx : 0, g = d.games[show];
+    if (!g) { $("#mt").innerHTML = html + '<div class="card"><p class="muted">No games this week.</p></div>'; return; }
+    var me = g.away && g.away.owner === ME.owner ? "away" : "home", L = g[me], R = g[me === "home" ? "away" : "home"], isMine = show === mineIdx;
+    if (!isMine) { L = g.home; R = g.away; }
+    if (!isMine) html += '<button class="back" style="margin:0 0 10px" onclick="go(\'match\',\'' + d.week + ':b\')">‹ Scoreboard</button>';
+    if (!L || !R) { $("#mt").innerHTML = html + '<div class="card"><p class="muted">Bye week.</p></div>'; return; }
+    var started = function (t) { return t.players.filter(function (p) { return p.slot !== "BE" && p.slot !== "IR"; }).some(function (p) { return p.played; }); };
+    var anyStart = started(L) || started(R), live = cur && anyStart;
+    var status = d.final ? '<span class="mxst fin">Final</span>' : cur ? (anyStart ? '<span class="mxst live">Live</span>' : '<span class="mxst">Not kicked off yet</span>') : '<span class="mxst">Upcoming</span>';
+    var top = Math.max(L.pts, R.pts, L.proj || 0, R.proj || 0, 1);
+    var side = function (t, o) {
+      var st = t.players.filter(function (p) { return p.slot !== "BE" && p.slot !== "IR"; }), n = st.length, done = n - (t.left || 0), rc = m2Rec(t, d.week, d.final);
+      var cls = d.final ? (t.pts > o.pts ? "win" : "") : t.pts > o.pts && anyStart ? "lead" : "";
+      return '<div class="' + cls + '"><div class="tn">' + esc(t.team) + '</div><div class="ow">' + atO(t.owner) + (rc.rec ? ' · ' + esc(rc.rec) : '') + '</div>' +
+        (rc.st ? '<div class="stk ' + (rc.w ? "w" : "l") + '">' + esc(rc.st) + '</div>' : '') +
+        '<div class="sc">' + fmtPts(t.pts) + '</div><div class="lab">' + (d.final ? (t.pts > o.pts ? "Final · W" : "Final") : "Points scored") + '</div>' +
+        (d.final ? '' : '<div class="mxbar"><i class="pj" style="width:' + Math.min(100, (t.proj || t.pts) / top * 100) + '%"></i><i class="ac" style="width:' + Math.min(100, t.pts / top * 100) + '%"></i></div>' +
+          '<div class="pr">Proj <b>' + fmtPts(t.proj) + '</b></div><div class="pr" style="font-weight:400">' + done + ' of ' + n + ' played</div>') + '</div>';
+    };
+    var foot;
+    if (d.final) { var dm = Math.abs(L.pts - R.pts); foot = '<div class="mxfoot" style="justify-content:center"><span>' + (dm < 0.005 ? "A tie" : esc((L.pts > R.pts ? L : R).team) + " won by " + fmtPts(dm)) + '</span></div>'; }
+    else if (L.proj != null && R.proj != null) {
+      var pct = m2Win(L, R);
+      foot = '<div class="mwp"><i style="width:' + pct + '%"></i></div><div class="mwpl"><span>' + (isMine ? "Your chance to win: " : esc(L.team) + ": ") + '<b>' + pct + '%</b></span><span>' + esc(R.team) + ': <b>' + (100 - pct) + '%</b></span></div>';
+    } else foot = "";
+    var btns = (L.owner && R.owner ? (function () { var hh = h2h(L.owner, R.owner), rg = rivalryGrade(L.owner, R.owner); return '<button class="mxriv" onclick="go(\'rivalry\',\'' + L.owner + ',' + R.owner + '\')"><span class="ce">' + rg.e + '</span><span class="tx"><b>' + esc(rg.label) + '</b><small>All-time · ' + (hh.main.length ? esc(oname(L.owner)) + ' ' + recTxt(hh.all) : 'no games yet') + '</small></span><span class="go">Rivalry ›</span></button>'; })() : '') +
+      (isMine && !d.final && R.owner ? '<button class="btn ghost mtrash" onclick="go(\'chat\',\'' + dmRoom(R.owner) + '\')">💬 Talk trash with ' + esc(oname(R.owner)) + '</button>' : '');
+    html += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="eyebrow" style="margin:0">' + (isMine ? "⚔️ Your game" : "⚔️ Game") + (g.playoff ? " · Playoffs" : "") + '</div><span style="display:flex;gap:6px;align-items:center">' + status + stamp + '</span></div>' +
+      '<div class="mxsb">' + side(L, R) + side(R, L) + '</div>' + foot + btns + '</div>';
+    // Lineups: one row per slot (tap a row for the full line). Each player gets a game line: Final · stat line, ● live, or kickoff.
+    var starters = function (t) { return t.players.filter(function (p) { return p.slot !== "BE" && p.slot !== "IR"; }); };
+    var bench = function (t) { return t.players.filter(function (p) { return p.slot === "BE" || p.slot === "IR"; }); };
+    var shortN = function (p) { if (p.pos === "D/ST") return (p.tm || p.n.replace(/ D\/ST$/, "")) + " D/ST"; var w = String(p.n).split(" "); return w.length > 1 ? w[0].charAt(0) + ". " + w.slice(1).join(" ") : p.n; };
+    var kShort = function (ms) { if (!ms) return ""; var x = new Date(ms), h = x.getHours(), m = x.getMinutes(); return x.toLocaleDateString([], { weekday: "short" }) + " " + ((h % 12) || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "a" : "p"); };
+    var gs = function (p) { // where his NFL game stands: pre, live or fin (final = kickoff + 4 h, a bye, or the week is final)
+      if (d.final || p.opp === "BYE") return "fin";
+      if (!p.kick) return p.played ? "fin" : "pre";
+      return NOW >= p.kick + 4 * 36e5 ? "fin" : NOW >= p.kick ? (p.played ? "live" : "pre") : "pre"; };
+    var gline = function (p) { var s = gs(p), st = p.played && p.st ? esc(p.st) : "";
+      if (p.opp === "BYE") return "Bye week";
+      if (s === "fin") return '<b class="fn">Final</b>' + (st ? ' · ' + st : p.played ? '' : ' · Didn\'t play');
+      if (s === "live") return '<span class="lvt">● Live</span>' + (st ? ' · ' + st : '');
+      return esc(kShort(p.kick)); };
+    var ptsCell = function (p, other) {
+      if (!p) return '<td class="pc"></td>';
+      var s = gs(p);
+      if (!p.played && s === "pre") return '<td class="pc"><span class="pa pj">' + (p.proj != null ? fmtPts(p.proj) : "–") + '</span></td>';
+      return '<td class="pc"><span class="pa' + (s === "live" ? " lv" : " fn") + '">' + fmtPts(p.pts) + '</span></td>';
+    };
+    var nameCell = function (p, right) {
+      if (!p) return '<td></td>';
+      var iq = p.inj ? '<span class="iq">' + esc(injAb(p.inj)) + '</span>' : "";
+      var sb = (/^(FLEX|OP|BE|IR)$/.test(p.slot) && p.pos !== "D/ST" ? esc(p.pos) + ' · ' : '') + esc(p.tm || "") + (p.opp && p.opp !== "BYE" ? " " + esc(p.opp) : "");
+      return '<td' + (right ? ' class="r"' : '') + '><div class="nm">' + esc(shortN(p)) + iq + '</div><div class="sb">' + sb + '</div><div class="sb gl">' + gline(p) + '</div></td>';
+    };
+    var detail = function (p) {
+      if (!p) return "";
+      var line = p.played || d.final ? '<b>' + fmtPts(p.pts) + '</b> pts' + (p.proj != null ? ' <small>(proj ' + fmtPts(p.proj) + (p.played ? ', ' + (p.pts >= p.proj ? "+" : "") + fmtPts(p.pts - p.proj) : '') + ')</small>' : '') : 'Projected <b><i>' + fmtPts(p.proj) + '</i></b> · ' + esc(kickTime(p.kick) || "");
+      return '<div><b class="pclk" style="font-family:var(--body);text-decoration:underline;text-decoration-color:#96BEE6;cursor:pointer" data-p="' + esc(p.n) + '" onclick="event.stopPropagation();pcard(this.dataset.p)">' + esc(p.n) + ' 📇</b> <small>' + esc(p.pos + (p.tm ? " · " + p.tm : "") + (p.opp ? " " + p.opp : "")) + '</small>' + (p.inj ? ' <span class="inj">' + esc(injAb(p.inj)) + '</span>' : '') + '<br>' + line + (p.st ? '<br><small>' + esc(p.st) + '</small>' : '') + '</div>';
+    };
+    var table = function (a, b, tot) {
+      var n = Math.max(a.length, b.length), rows = "";
+      for (var i = 0; i < n; i++) {
+        var x = a[i], y = b[i];
+        rows += '<tr class="rw" onclick="var n=this.nextElementSibling;n.style.display=n.style.display===\'none\'?\'\':\'none\'">' + nameCell(x, false) + ptsCell(x, y) + '<td class="sl"><span>' + esc((x || y).slot) + '</span></td>' + ptsCell(y, x) + nameCell(y, true) + '</tr>' +
+          '<tr class="mxdt" style="display:none"><td colspan="5"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + detail(x) + '<div style="text-align:right">' + detail(y) + '</div></div></td></tr>';
+      }
+      if (tot) rows += '<tr class="tot"><td>Scored<br><span class="pa" style="padding:4px 0 0">' + fmtPts(L.pts) + '</span>' + (d.final ? '' : '<br><i>proj ' + fmtPts(L.proj) + '</i>') + '</td><td colspan="3"></td><td class="r">Scored<br><span class="pa" style="padding:4px 0 0">' + fmtPts(R.pts) + '</span>' + (d.final ? '' : '<br><i>proj ' + fmtPts(R.proj) + '</i>') + '</td></tr>';
+      return '<table class="mxl">' + rows + '</table>';
+    };
+    var chip = function (c, t) { return '<span><span class="pa' + c + '" style="min-width:0;padding:2px 4px;font-size:12px">9.0</span>' + t + '</span>'; };
+    var key = d.final ? "" : '<div class="mxkey">' + chip(" fn", "final") + chip(" lv", "in progress") + chip(" pj", "projected") + '</div>';
+    html += '<div class="card" style="padding:12px"><div class="eyebrow">Lineups · tap a player for the full line</div>' + key + table(starters(L), starters(R), true) +
+      '<details style="margin-top:6px"><summary class="eyebrow" style="cursor:pointer;margin:0;padding:8px 0 2px">Benches ›</summary><div style="margin-top:8px">' + table(bench(L), bench(R), false) + '</div></details></div>' +
+      '<p class="muted" style="font-size:12px">From ESPN · ' + new Date(d.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + '</p>';
+    $("#mt").innerHTML = html;
+  };
+  var last = WEEK || kept("week", 12); if (last && last.ok && (wk ? last.week === wk : last.week === last.current)) draw(last); // instant, then fresh
+  var pull = window.m2Pull = function () { var b = $("#mxref"); if (b) b.textContent = "↻ Updating…"; authed("week", { week: wk }).then(function (d) { if (d.ok && d.week === d.current) keep("week", d); draw(d); }).catch(function (e) { if ($("#mt")) $("#mt").innerHTML = '<div class="card"><p class="coral">' + esc(e.message) + '</p></div>'; }); };
+  pull();
+  timers.push(setInterval(function () { if (WEEK && WEEK.week === WEEK.current && !WEEK.final && !document.hidden) pull(); }, 60000));
+  timers.push(setInterval(function () { var b = $("#mxref"); if (b && WEEK && b.textContent.indexOf("…") < 0) b.textContent = m2Ago(WEEK.at); }, 15000));
+}
+// 🏟️ Every game this week as a card: team, owner · record, score (winner / leader in blue, your game tinted). Tap one to open it.
+function m2Board(d, mineIdx, stamp) {
+  var row = function (t, o) { if (!t) return '<div class="sbt"><span>Bye</span></div>';
+    var rc = m2Rec(t, d.week, d.final), won = d.final ? t.pts > o.pts : o && t.pts > o.pts && (t.pts || o.pts);
+    return '<div class="sbt' + (won ? ' w' : '') + (t.owner === ME.owner ? ' me' : '') + '"><span>' + esc(t.team) + '<small>' + esc(oname(t.owner) || "") + (rc.rec ? ' · ' + esc(rc.rec) : '') + '</small></span><b>' + fmtPts(t.pts) + '</b></div>'; };
+  var cards = d.games.map(function (g, i) {
+    var a = g.away || g.home, b = g.away ? g.home : null, left = (a ? a.left || 0 : 0) + (b ? b.left || 0 : 0), z = !(a && a.pts) && !(b && b.pts);
+    var foot = d.final ? 'Final' : d.week !== d.current ? 'Upcoming' : z ? 'Not kicked off' : left + ' players left · projected ' + fmtPts(a && a.proj) + '–' + fmtPts(b && b.proj);
+    return '<button class="card sbg' + (i === mineIdx ? ' mine' : '') + '" onclick="go(\'match\',\'' + d.week + ':' + i + '\')">' + row(a, b) + row(b, a) + '<small class="sbf">' + (g.playoff ? 'Playoffs · ' : '') + foot + ' ›</small></button>';
+  }).join("");
+  return (stamp ? '<div style="display:flex;justify-content:flex-end;margin:-2px 0 8px">' + stamp + '</div>' : '') + (cards || '<div class="card"><p class="muted">No games this week.</p></div>') +
+    '<p class="muted" style="font-size:12px">From ESPN · ' + new Date(d.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + '</p>';
+}
 
 // ---- 🏈 Team: any SPL roster + keeper contracts
 var ROSTERS = null;
